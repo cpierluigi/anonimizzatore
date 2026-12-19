@@ -225,11 +225,11 @@ def _figure(p):
 
 def _apri(id_):
     import salva_pdf
+    info = file_caricati.get(id_)
+    if info is None:
+        raise salva_pdf.Scaduto()
+    info["caricato"] = time.time()               # prima di pulire: chi lo sta usando non scade
     _pulisci_vecchi()
-    if id_ not in file_caricati:
-        raise ValueError("Il file caricato è scaduto (dura un'ora): caricalo di nuovo.")
-    info = file_caricati[id_]
-    info["caricato"] = time.time()
     return salva_pdf.apri(info["pdf"], info["nome"])
 
 
@@ -244,7 +244,7 @@ def _pagina(doc, n):
 
 
 @_serializza_pdf
-def carica(nome, dati):
+def carica(nome, dati, id_=None):
     import salva_pdf
     _pulisci_vecchi()
     if not nome.lower().endswith(".pdf"):
@@ -264,7 +264,7 @@ def carica(nome, dati):
             del f["xref"]
         pagine.append({"w": p.rect.width, "h": p.rect.height, "righe": righe, "figure": figure,
                        "scansione": len(righe) < 3 and any(f["fondo"] and f["rect"][2] - f["rect"][0] > 3 for f in figure)})
-    id_ = uuid.uuid4().hex[:12]
+    id_ = id_ or uuid.uuid4().hex[:12]          # id gia' dato: la pagina sta rimettendo il suo PDF
     file_caricati[id_] = {"nome": nome, "pdf": dati, "caricato": time.time()}
     return {"id": id_, "nome": nome, "pagine": pagine, "famiglie": famiglie(), "firmato": firmato}
 

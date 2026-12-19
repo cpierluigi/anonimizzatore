@@ -385,7 +385,7 @@ document.getElementById("spegni").onclick = async () => {
     <div class="scelte"><button id="caricaFirma">Carica immagini…</button></div>
     <p id="erroreFirma" aria-live="polite" style="color:#b3261e"></p>
     <input type="file" id="fileFirma" accept="image/png,image/jpeg,image/webp,image/bmp" multiple hidden>
-    <p class="piccolo">È l'immagine della firma, non una firma digitale con certificato. Resta in questa pagina: alla chiusura si cancella. Per far firmare un'altra persona crea un campo in <a href="/moduli">Moduli</a>.</p>
+    <p class="piccolo">È l'immagine della firma, non una firma digitale con certificato. Resta su questo PC e si cancella quando salvi il PDF o chiudi la pagina; se il lavoro non è salvato, resta nella copia automatica cifrata. Per far firmare un'altra persona crea un campo in <a href="/moduli">Moduli</a>.</p>
     <div class="scelte" style="justify-content:end"><button id="chiudiFirma">Chiudi</button></div>
   </dialog>
   <dialog id="pdfProva" aria-label="PDF modificato"><div><button id="chiudiProva">Chiudi</button><span>Questo è il PDF vero, come uscirà.</span><a id="scaricaProva" download>⬇ Salva questo PDF</a></div><iframe title="PDF modificato"></iframe></dialog>
@@ -492,7 +492,7 @@ const GUIDA="Clicca una scritta per cambiarla · Tasto destro per altri comandi"
 const trova=uid=>oggetti.find(c=>c.uid===uid);
 
 // ------------------------------------------------------------ apertura
-const irraggiungibile="Il programma è chiuso o non raggiungibile. Lascia aperta la scheda e controlla che Anonimizzatore sia in esecuzione. Se lo hai chiuso, riavvialo con AVVIA.bat e ricarica il PDF originale. Le modifiche non salvate andranno rifatte.";
+const irraggiungibile="Il programma è chiuso o non raggiungibile. Lascia aperta la scheda e controlla che Anonimizzatore sia in esecuzione. Se lo hai chiuso, riavvialo con AVVIA.bat e riprova: questa pagina continua da dove eri.";
 // Solo richieste senza effetti permanenti. Il download avviene una sola volta, dopo la risposta.
 async function richiedi(url,opzioni){
   for(const attesa of [0,300,900]){
@@ -545,6 +545,10 @@ async function carica(f){
   try{
     const r=await (await fetch("/modifica/carica",{method:"POST",headers:{"Content-Type":"application/octet-stream","X-Nome":encodeURIComponent(f.name)},body:f})).json();
     if(r.errore){avviso("errore",esc(r.errore));return}
+    monta(r,f);
+  }catch(e){avviso("errore","Non riesco ad aprire il file: il programma è ancora aperto? ("+esc(e.message)+")")}
+}
+function monta(r,f){
     impostaModo(null);doc=r;ordine=r.pagine.map((_,i)=>i);ritagli={};miniScelte.clear();oggetti=[];filigrana=null;scelto=null;pannelloFiligrana=false;scrivendo=null;storia=[];futuro=[];
     pdfDiPartenza=f;
     ultimo=salvato=statoIniziale=fotografa();
@@ -558,7 +562,6 @@ async function carica(f){
       :foto.length?`📷 ${foto.length===doc.pagine.length?"Questo PDF è una scansione":"Pagine scansionate: "+foto.slice(0,12).join(", ")+(foto.length>12?"…":"")}: lì il testo è una foto. Usa «Cancella» per toglierlo e «Testo» per riscriverlo.`
       :"✅ Clicca su una scritta per cambiarla.");
     preparaCaratteri();impostaModo(null);$("zoom").value="larghezza";area.scrollTop=0;misura(true);mostraMini(ordine.length>1&&innerWidth>1150);pannello();
-  }catch(e){avviso("errore","Non riesco ad aprire il file: il programma è ancora aperto? ("+esc(e.message)+")")}
 }
 
 // ------------------------------------------------------------ stato, annulla e ripeti
@@ -1507,7 +1510,24 @@ $("vediPDF").onclick=()=>lavora($("vediPDF"),({blob,nome})=>{
 });
 $("chiudiProva").onclick=()=>$("pdfProva").close();
 $("pdfProva").onclose=()=>{const u=$("scaricaProva").href;$("pdfProva").querySelector("iframe").src="about:blank";URL.revokeObjectURL(u)};
+
+// ------------------------------------------------------------ salvataggio automatico (bozze.js)
+function immaginiUsate(){                          // con la versione gemella, con o senza sfondo
+  const v=new Set(modifiche().map(c=>c.immagine));if(filigrana)v.add(filigrana.immagine);
+  for(const i of [...v])if(immagini[i]?.altra)v.add(immagini[i].altra);
+  return Object.fromEntries([...v].filter(i=>immagini[i]).map(i=>[i,immagini[i]]));
+}
+window.lavoroBozza={tipo:"modifica",id:()=>doc?.id,nome:()=>doc.nome,file:()=>pdfDiPartenza,modificato:()=>fotografa()!==salvato,
+  stato:()=>JSON.parse(fotografa()),immagini:immaginiUsate,
+  ripristina(r,f){
+    monta(r.doc,f);Object.assign(immagini,r.immagini);
+    numeroImmagine=Math.max(numeroImmagine,...Object.keys(r.immagini).map(i=>parseInt(i.slice(1))+1));
+    for(const i of new Set(r.stato.oggetti.filter(c=>c.firma).map(c=>c.immagine)))if(!elencoFirme.includes(i))elencoFirme.push(i);
+    torna([JSON.stringify(r.stato)],[]);storia=[statoIniziale];futuro=[];bottoni();
+    avviso("ok","✅ Lavoro ripreso da dove eri rimasto. Quando hai finito premi «Salva PDF».");
+  }};
 </script>
+<script src="/bozze.js"></script>
 <script>
 (() => {
   const root = document.documentElement;

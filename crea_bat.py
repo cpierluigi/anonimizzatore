@@ -125,6 +125,21 @@ pause
 popd
 '''
 
+PROVA_TUTTO = r'''@echo off
+chcp 65001 >nul
+pushd "%~dp0.."
+cls
+if not defined ANON_VENV set "ANON_VENV=%LOCALAPPDATA%\Anonimizzatore_personale\venv"
+title Prova tutto l'Anonimizzatore
+echo.
+echo  Provo tutto il programma con documenti inventati: circa un minuto.
+echo.
+"%ANON_VENV%\Scripts\python.exe" -B test\prova_tutto.py
+echo.
+if not "%1"=="senza_pausa" pause
+popd
+'''
+
 LEGGIMI = """ANONIMIZZATORE PERSONALE (copia del prof, fuori dal corso)
 
 Doppio clic su AVVIA.bat. Si apre il browser su http://127.0.0.1:8771
@@ -226,6 +241,18 @@ CONTINUARE CON LO STESSO PDF IN UN ALTRO STRUMENTO
    «Continua con il PDF»: si apre una nuova scheda con una copia gia' aggiornata. Le due schede
    sono indipendenti: scarica la versione definitiva prima di chiudere il programma.
 
+SALVATAGGIO AUTOMATICO (in Modifica e Moduli)
+   Finche' ci sono modifiche non salvate, il programma ne tiene una copia su questo PC, aggiornata
+   ogni pochi secondi. Se si chiude la scheda, il programma o il PC, riapri lo strumento e premi
+   «Riprendi». La copia e' cifrata (la legge solo il tuo utente di Windows), comprende il PDF e le
+   immagini messe, firme comprese, e sparisce quando salvi il PDF, quando la elimini o dopo 7 giorni.
+   Per non tenerla togli la spunta «Salvataggio automatico» nella pagina iniziale dello strumento.
+   Se il programma viene riavviato con la scheda aperta, la scheda continua da dove eri.
+
+NUMERO DI VERSIONE
+   E' accanto al titolo di ogni pagina (per esempio v1.0). «Aggiornamenti» lo confronta con quello
+   pubblicato.
+
 CALCOLI NEI MODULI
    I totali partono vuoti e li calcola il lettore PDF, se ha JavaScript attivo. Per un documento
    definitivo spunta «Fissa importi e risultati nel PDF»: i valori restano scritti e bloccati.
@@ -252,7 +279,7 @@ CARTELLE
 """
 
 for nome, testo in (("INSTALLA.bat", INSTALLA), ("AVVIA.bat", AVVIA), ("AVVIA_CON_FINESTRA.bat", AVVIA_CON_FINESTRA), ("AGGIORNA.bat", AGGIORNA),
-                    ("CREA_ZIP.bat", CREA_ZIP), ("LEGGIMI.txt", LEGGIMI)):
+                    ("CREA_ZIP.bat", CREA_ZIP), ("test/PROVA_TUTTO.bat", PROVA_TUTTO), ("LEGGIMI.txt", LEGGIMI)):
     with open(QUI / nome, "w", encoding="utf-8", newline="\r\n") as f:
         f.write(testo)
 print("ok")

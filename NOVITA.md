@@ -1,5 +1,8 @@
 # Novità dell’Anonimizzatore
 
+- **Versione 1.0**: da ora il programma ha un numero di versione, accanto al titolo di ogni pagina e in Aggiornamenti.
+- Modifica e Moduli salvano da soli il lavoro: se si chiude la scheda, il programma o il PC, riapri lo strumento e premi «Riprendi». La copia resta su questo PC, cifrata, e sparisce quando salvi il PDF o dopo 7 giorni. Si può spegnere.
+- In Modifica e Moduli il file aperto non scade più dopo un’ora, e la scheda continua a funzionare anche se il programma viene riavviato.
 - Aggiornamenti mostra la versione del programma su GitHub, i file principali diversi, le modifiche recenti e le novità pubblicate.
 - Il menu resta su una riga e scorre nelle finestre strette. È disponibile la modalità a tutto schermo.
 - In Moduli puoi scegliere quante caselle usare per un codice e regolare l’interlinea nel riquadro libero.

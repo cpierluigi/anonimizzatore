@@ -369,7 +369,7 @@ document.getElementById("spegni").onclick = async () => {
     <input type="file" id="fileFirma" accept="image/png,image/jpeg,image/webp,image/bmp" multiple hidden>
     <p><b>Oppure fai firmare chi compila</b></p>
     <div class="scelte"><button data-firma="carica">Campo per la sua immagine</button> <button data-firma="digitale">Firma digitale con certificato</button></div>
-    <p class="piccolo">Le immagini restano in questa pagina: alla chiusura si cancellano.</p>
+    <p class="piccolo">Le immagini restano su questo PC e si cancellano quando crei il PDF o chiudi la pagina; se il lavoro non è salvato, restano nella copia automatica cifrata.</p>
     <div class="scelte" style="justify-content:end"><button id="chiudiFirma">Chiudi</button></div>
   </dialog>
 
@@ -516,7 +516,7 @@ document.getElementById("spegni").onclick = async () => {
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const FONT_CSS = { helv: "Arial, Helvetica, sans-serif", times: "'Times New Roman', Times, serif", cour: "'Courier New', Courier, monospace" };
-let doc = null, campi = [], scelti = new Set(), scala = 1.3, modoNuovo = null, storia = [], prossimo = 1;
+let doc = null, campi = [], scelti = new Set(), scala = 1.3, modoNuovo = null, storia = [], prossimo = 1, pdfDiPartenza = null;
 
 for (const d of [6,7,8,9,10,11,12,13,14,16,18,20,24,28,32]) $("p_dim").insertAdjacentHTML("beforeend", `<option value="${d}">${d}</option>`);
 
@@ -533,7 +533,11 @@ async function carica(f) {
   try {
     const r = await (await fetch("/moduli/carica", { method: "POST", headers: { "Content-Type": "application/octet-stream", "X-Nome": encodeURIComponent(f.name) }, body: f })).json();
     if (r.errore) { $("esito").innerHTML = `<div class="errore">${esc(r.errore)}</div>`; return; }
-    $("blocca-calcoli").checked=false;
+    monta(r, f);
+  } catch (e) { $("esito").innerHTML = `<div class="errore">Errore: il programma è ancora aperto? (${esc(e.message)})</div>`; }
+}
+function monta(r, f) {
+    $("blocca-calcoli").checked=false; pdfDiPartenza = f;
     doc = r; inizializzaVista(); storia = []; scelti.clear(); prossimo = 1;
     campi = r.esistenti.map(c => ({ ...c, uid: prossimo++, tipo_originale: c.tipo }));
     const uidDi = new Map(campi.map(c => [c.xref, c.uid]));
@@ -555,7 +559,6 @@ async function carica(f) {
     $("barra").style.display = "flex"; $("lavoro").style.display = "flex";
     $("trova").disabled = !r.trovati.length;
     impostaModo(null); modoOrdine(false); apriEditor();
-  } catch (e) { $("esito").innerHTML = `<div class="errore">Errore: il programma è ancora aperto? (${esc(e.message)})</div>`; }
 }
 
 // ------------------------------------------------------------ disegno
@@ -1480,7 +1483,7 @@ $("scollega").onclick=()=>{
 };
 
 // ------------------------------------------------------------ firme
-const firme={};                                    // id -> {src, w, h, altra}: restano solo in questa pagina, mai salvate sul PC
+const firme={};                                    // id -> {src, w, h, altra}: restano in questa pagina e, finche' il lavoro non e' salvato, nella bozza cifrata
 let firmaScelta=null, numeroFirma=1, firmaDaCambiare=null;
 const LARGA=45*MM;
 function corpoPDF(){
@@ -1803,7 +1806,25 @@ $("crea").onclick = async () => {
   } catch (e) { $("esito").innerHTML = `<div class="errore">Errore: il programma è ancora aperto? (${esc(e.message)})</div>`; }
   finally { b.disabled = false; }
 };
+
+// ------------------------------------------------------------ salvataggio automatico (bozze.js)
+function firmeUsate(){                             // con la versione gemella, con o senza sfondo
+  const v=new Set(campi.filter(firmaMessa).map(c=>c.immagine));
+  for(const i of [...v])if(firme[i].altra)v.add(firme[i].altra);
+  return Object.fromEntries([...v].map(i=>[i,firme[i]]));
+}
+window.lavoroBozza={tipo:"moduli",id:()=>doc?.id,nome:()=>doc.nome,file:()=>pdfDiPartenza,modificato:()=>storia.length>0,
+  stato:()=>JSON.parse(JSON.stringify({campi,contatori,trovati:doc.trovati,blocca:$("blocca-calcoli").checked})),immagini:firmeUsate,
+  ripristina(r,f){
+    monta(r.doc,f);salvaStato();                   // «Annulla» riporta al PDF appena aperto
+    Object.assign(firme,r.immagini);numeroFirma=Math.max(numeroFirma,...Object.keys(r.immagini).map(i=>parseInt(i.slice(1))+1));
+    ({campi,contatori}=r.stato);doc.trovati=r.stato.trovati;$("trova").disabled=!doc.trovati.length;$("blocca-calcoli").checked=r.stato.blocca;
+    for(const i of new Set(campi.filter(firmaMessa).map(c=>c.immagine)))if(!elencoFirme.includes(i))elencoFirme.push(i);
+    prossimo=Math.max(prossimo,...campi.map(c=>c.uid+1));aggiorna();
+    $("esito").innerHTML='<div class="ok">✅ Lavoro ripreso da dove eri rimasto. Quando hai finito premi <b>Crea PDF</b>.</div>';
+  }};
 </script>
+<script src="/bozze.js"></script>
 <script>
 (() => {
   const root = document.documentElement;

@@ -38,6 +38,9 @@ import immagini  # noqa: E402
 import modifica  # noqa: E402
 import esporta  # noqa: E402
 import moduli  # noqa: E402
+import bozze  # noqa: E402
+from versione import VERSIONE  # noqa: E402
+import salva_pdf  # noqa: E402
 
 stato = {"pronto": False, "errore": None, "opf": None, "versioni": []}
 blocco = threading.Lock()
@@ -54,6 +57,9 @@ def carica_modello():
     except Exception as e:  # mostrato nella pagina
         stato["errore"] = f"{type(e).__name__}: {e}"
         print("\n  ERRORE nel caricare il modello:", stato["errore"], "\n")
+
+
+NUMERO = (f' <small title="Versione {VERSIONE}" style="font-size:.62em;font-weight:500;opacity:.75;white-space:nowrap">v{VERSIONE}</small></h1>').encode()
 
 
 class Gestore(BaseHTTPRequestHandler):
@@ -110,14 +116,15 @@ class Gestore(BaseHTTPRequestHandler):
                                '<rect width="32" height="32" rx="7" fill="#202040"/>'
                                '<path d="M6 26L14 6H18L26 26H21L19 21H13L11 26Z M15 17H17L16 13Z" '
                                'fill="#ffd460" fill-rule="evenodd"/></svg>', "image/svg+xml")
-        if url.path == "/passaggio.js":
+        if url.path in ("/passaggio.js", "/bozze.js"):
             try:
-                return self._invia(200, (QUI / "passaggio.js").read_bytes(), "text/javascript; charset=utf-8")
+                return self._invia(200, (QUI / url.path[1:]).read_bytes(), "text/javascript; charset=utf-8")
             except FileNotFoundError:
                 return self._invia(404, "{}")
         if url.path in pagine:
             try:
-                self._invia(200, (QUI / pagine[url.path]).read_bytes(), "text/html; charset=utf-8")
+                # il numero accanto al titolo, uguale in tutte le pagine (versione.py)
+                self._invia(200, (QUI / pagine[url.path]).read_bytes().replace(b"</h1>", NUMERO, 1), "text/html; charset=utf-8")
             except OSError:
                 self._invia(500, f"<meta charset='utf-8'><p>Manca il file {pagine[url.path]}: il programma è incompleto. "
                                  "Rilancia SCARICA_E_INSTALLA.bat: liste e modello restano.</p>", "text/html; charset=utf-8")
@@ -130,13 +137,15 @@ class Gestore(BaseHTTPRequestHandler):
         elif url.path == "/aggiornamenti/stato":
             self._json(200, aggiorna.leggi_stato())
         elif url.path == "/stato":
-            self._json(200, {"pronto": stato["pronto"], "errore": stato["errore"], "pid": os.getpid()})
+            self._json(200, {"pronto": stato["pronto"], "errore": stato["errore"], "pid": os.getpid(), "versione": VERSIONE})
         elif url.path == "/documenti/stato":
             self._json(200, documenti.stato(parse_qs(url.query).get("id", [""])[0]))
         elif url.path == "/documenti/controllo":
             self._json(200, documenti.controllo(parse_qs(url.query).get("id", [""])[0]))
         elif url.path == "/liste":
             self._json(200, documenti.carica_liste())
+        elif url.path == "/bozze":
+            self._json(200, bozze.elenco(parse_qs(url.query).get("tipo", [None])[0]))
         elif url.path == "/lingue":
             self._json(200, lingue_ocr.elenco())
         else:
@@ -200,8 +209,10 @@ class Gestore(BaseHTTPRequestHandler):
                 dati, info = immagini.a_pdf(foto, r.get("pagina", "a4"))
                 base = (r.get("nome") or "foto.pdf").strip().rsplit(".", 1)[0] or "foto"
                 return self._file(dati, base + ".pdf", "application/pdf", info)
+            if self.path.startswith("/bozze/"):
+                return self._bozze()
             if self.path == "/modifica/carica":
-                return self._json(200, modifica.carica(self._nome(), self._leggi_o_errore()))
+                return self._json(200, modifica.carica(self._nome(), self._leggi_o_errore(), self._id_richiesto()))
             if self.path in ("/modifica/sfondo", "/modifica/figura"):
                 r = self._leggi_json(256 * 1024) or {}
                 if self.path.endswith("figura"):
@@ -229,7 +240,7 @@ class Gestore(BaseHTTPRequestHandler):
                 base = (r.get("nome") or "documento.pdf").strip().rsplit(".", 1)[0] or "documento"
                 return self._file(dati, base + est, mime, info)
             if self.path == "/moduli/carica":
-                return self._json(200, moduli.carica(self._nome(), self._leggi_o_errore()))
+                return self._json(200, moduli.carica(self._nome(), self._leggi_o_errore(), self._id_richiesto()))
             if self.path == "/moduli/crea":
                 r = self._leggi_json(20 * 1024 * 1024)
                 if r is None:
@@ -238,6 +249,8 @@ class Gestore(BaseHTTPRequestHandler):
                                          blocca_calcoli=r.get("bloccaCalcoli") is True)
                 base = (r.get("nome") or "modulo.pdf").strip().rsplit(".", 1)[0] or "modulo"
                 return self._file(dati, base + "_compilabile.pdf", "application/pdf", info)
+        except salva_pdf.Scaduto as e:
+            return self._invia(200, json.dumps({"errore": str(e)}, ensure_ascii=False), extra={"X-Scaduto": "1"})
         except ValueError as e:          # errori spiegati in italiano (file sbagliato, pagine non valide…)
             return self._json(200, {"errore": str(e)})
         except Exception as e:          # errore imprevisto: messaggio in italiano, dettaglio tecnico nel registro
@@ -247,10 +260,34 @@ class Gestore(BaseHTTPRequestHandler):
                                                f"rovinato o di un tipo non previsto. (Dettaglio tecnico: {type(e).__name__})"})
         self._invia(404, "{}")
 
+    def _dalla_pagina(self):
+        """Solo dalla nostra pagina: un altro sito aperto nel browser non puo' mandare questa intestazione."""
+        porta = self.server.server_port
+        return self.headers.get("X-Anonimizzatore") == "1" and self.headers.get("Host") in (f"127.0.0.1:{porta}", f"localhost:{porta}")
+
+    def _id_richiesto(self):
+        id_ = self.headers.get("X-Id")
+        return id_ if bozze.id_valido(id_) else None
+
+    def _bozze(self):
+        r = self._leggi_json(120 * 1024 * 1024)
+        if not self._dalla_pagina():
+            return self._json(403, {"errore": "Richiesta non valida."})
+        if self.path == "/bozze/salva":
+            return self._json(200, bozze.salva(r))
+        if self.path == "/bozze/apri":
+            return self._json(200, bozze.apri(r.get("id")))
+        if self.path == "/bozze/pdf":
+            return self._invia(200, bozze.pdf(r.get("id")), "application/pdf")
+        if self.path == "/bozze/elimina":
+            return self._json(200, bozze.elimina(r.get("id")))
+        if self.path == "/bozze/attivo":
+            return self._json(200, bozze.accendi(r.get("attivo") is True))
+        self._invia(404, "{}")
+
     def _aggiorna(self):
         richiesta = self._leggi_json(64 * 1024) or {}
-        # solo dalla nostra pagina: un altro sito aperto nel browser non puo' mandare questa intestazione
-        if self.headers.get("X-Anonimizzatore") != "1" or self.headers.get("Host") not in (f"127.0.0.1:{PORTA}", f"localhost:{PORTA}"):
+        if not self._dalla_pagina():
             return self._json(403, {"errore": "Richiesta non valida."})
         scelti = richiesta.get("cosa") or []
         # la versione da installare e' quella trovata dal controllo, non un dato che arriva da fuori
@@ -366,7 +403,7 @@ def main():
         print(stato["errore"])
     else:
         threading.Thread(target=carica_modello, daemon=True).start()
-    print(f"\n  Anonimizzatore personale: {url}\n"
+    print(f"\n  Anonimizzatore personale {VERSIONE}: {url}\n"
           f"  Il modello si carica (circa 30-60 secondi).\n  Per chiudere: pulsante «Chiudi il programma» nella pagina.\n")
     if os.environ.get("ANONIMIZZATORE_NO_BROWSER") != "1":
         webbrowser.open(url)

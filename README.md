@@ -11,6 +11,7 @@ Programma per Windows, in italiano, che lavora **tutto sul tuo computer** (nessu
 - 🖼️ **Immagini**: foto raddrizzate in PDF, PDF in immagini.
 - ✏️ **Modifica**: cambia le righe di un PDF, sposta o togli le immagini, aggiungi testo, logo, firma, filigrana e numeri di pagina; riordina, estrai e ritaglia le pagine; esporta in Word ed Excel.
 - 📝 **Moduli**: trasforma un PDF in un modulo compilabile, con formati, calcoli automatici e firme.
+- 💾 **Salvataggio automatico** in Modifica e Moduli: il lavoro non salvato si riprende, da una copia cifrata che resta sul PC.
 - 🔄 **Aggiornamenti** del programma, delle librerie e del modello, con un pulsante.
 
 ## Installazione veloce (consigliata)
@@ -58,3 +59,8 @@ Il programma è fornito **senza alcuna garanzia**. Leggi [`AVVISI_LEGALI.md`](AV
 ## Licenza
 
 [GNU Affero General Public License v3.0](LICENSE) — vedi [`AVVISI_LEGALI.md`](AVVISI_LEGALI.md) per i componenti di terze parti.
+
+## Per chi modifica il programma
+
+`test\PROVA_TUTTO.bat` prova in circa un minuto il motore, il server e le pagine (con Chrome o Edge) usando documenti inventati.
+Non prova il modello di intelligenza artificiale e l'OCR. Il numero di versione è in `versione.py`.

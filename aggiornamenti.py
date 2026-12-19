@@ -112,6 +112,12 @@ def versione_locale():
     return None
 
 
+def _numero(sorgente):
+    """Il numero scritto in versione.py; None per le versioni di prima, che non l'avevano."""
+    m = re.search(r'^VERSIONE = "([0-9]+(?:\.[0-9]+){1,2})"', sorgente, re.M)
+    return m and m.group(1)
+
+
 def _file_programma(tree):
     """Confronto locale dei sorgenti al primo livello. Gestisce anche checkout CRLF."""
     import hashlib
@@ -139,7 +145,8 @@ def _file_programma(tree):
 
 def programma():
     locale = versione_locale()
-    r = dict(programma=True, nome="Anonimizzatore", installata=locale and locale[:8],
+    from versione import VERSIONE
+    r = dict(programma=True, nome="Anonimizzatore", numero=VERSIONE, numero_ultima=None, installata=locale and locale[:8],
              ultima=None, stato="errore", nota="GitHub non raggiungibile. Riprova più tardi.",
              novita=[], diversi=[], sha=None, proposto=False, possibile=False)
     try:
@@ -181,6 +188,11 @@ def programma():
                 r["stato"] = "origine"
                 r["nota"] = "Questa è la cartella da cui si pubblica il programma: i suoi file non si sostituiscono da qui."
             r.update(possibile=False, proposto=False)
+        if any(x["path"] == "versione.py" for x in tree["tree"]):
+            try:
+                r["numero_ultima"] = _numero(_get(f"https://raw.githubusercontent.com/{REPO}/{r['sha']}/versione.py").decode("utf-8-sig"))
+            except Exception:
+                pass                             # resta la data
         if any(x["path"] == "NOVITA.md" for x in tree["tree"]):
             try:
                 testo = _get(f"https://raw.githubusercontent.com/{REPO}/{sha}/NOVITA.md").decode("utf-8-sig")

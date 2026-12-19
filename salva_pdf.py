@@ -14,6 +14,12 @@ il primo salvataggio o riparo il difetto conosciuto (file gia' rovinati in ingre
 import re
 
 
+class Scaduto(ValueError):
+    """Il server non ha piu' il PDF (un'ora di pausa, o programma riavviato): la pagina lo rimanda da sola (bozze.js)."""
+    def __init__(self):
+        super().__init__("Il file caricato è scaduto (dura un'ora): caricalo di nuovo.")
+
+
 def apri(dati, nome=None):
     """Apre un PDF con messaggi chiari in italiano: file rovinato o non PDF, password, nessuna pagina."""
     import pymupdf

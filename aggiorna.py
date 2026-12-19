@@ -423,6 +423,15 @@ def spiega(e):
     return f"Errore imprevisto ({type(e).__name__}: {e})."
 
 
+def numero_di(cartella):
+    """« alla versione 1.1», letto dai file nuovi."""
+    try:
+        m = re.search(r'^VERSIONE = "([0-9.]+)"', (cartella / "versione.py").read_text(encoding="utf-8"), re.M)
+        return f" alla versione {m.group(1)}" if m else ""
+    except OSError:
+        return ""
+
+
 def lavora(sha, cosa):
     """sha: versione del programma da installare (o None); cosa: componenti da aggiornare. True se e' andato bene."""
     stato.clear()
@@ -453,7 +462,7 @@ def lavora(sha, cosa):
         with pagina_di_attesa():
             if src:
                 di("Salvo una copia dei file e installo la versione nuova…")
-                fatti.append(f"Programma aggiornato (i file di prima sono in {installa_programma(src, sha, annulla)})")
+                fatti.append(f"Programma aggiornato{numero_di(src)} (i file di prima sono in {installa_programma(src, sha, annulla)})")
             if filtro:
                 di("Installo Privacy Filter…")
                 fatti.append(installa_filtro(filtro, annulla))

@@ -1,0 +1,186 @@
+"""Le pagine nel browser vero: modifiche, salvataggio automatico, programma riavviato, scheda chiusa."""
+import json
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+import browser
+import finti
+from programma import Programma
+
+
+@unittest.skipUnless(browser.trova(), "Chrome o Edge non trovati")
+class Pagine(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.p = Programma()
+        cls.addClassCleanup(cls.p.spegni)
+        cls.b = browser.Browser()
+        cls.addClassCleanup(cls.b.chiudi)
+        t = tempfile.TemporaryDirectory(prefix="anonimizzatore_test_")
+        cls.addClassCleanup(t.cleanup)
+        cls.dir = Path(t.name)
+        for nome, dati in (("lettera.pdf", finti.lettera()), ("modulo.pdf", finti.modulo()), ("firma.png", finti.firma())):
+            (cls.dir / nome).write_bytes(dati)
+
+    def setUp(self):
+        self.schede = []
+
+    def tearDown(self):
+        errori = [e for s in self.schede for e in s.errori]
+        for s in self.schede:
+            try:
+                s.chiudi()
+            except OSError:
+                pass
+        time.sleep(.5)                                    # una scheda che si chiude puo' finire l'ultima copia
+        for b in self.bozze():
+            self.p.chiedi("/bozze/elimina", {"id": b["id"]}, X_Anonimizzatore="1")
+        self.assertEqual(errori, [], "errori JavaScript nella pagina")
+
+    def apri(self, pagina):
+        s = self.b.scheda(self.p.url + pagina)
+        self.schede.append(s)
+        return s
+
+    def bozze(self):
+        return json.loads(self.p.chiedi("/bozze")[2])["bozze"]
+
+    def cambia_riga(self, s, vecchio, nuovo):
+        """Come una persona: clic sulla scritta, si riscrive, Invio."""
+        for _ in range(40):                               # appena aperto, il foglio si sta ancora sistemando
+            x, y = s.js(f"""(()=>{{for(const [n,p] of doc.pagine.entries())for(const r of p.righe)if(r.testo.includes({json.dumps(vecchio)})){{
+                const b=document.querySelector('.pagina[data-n="'+n+'"]').getBoundingClientRect();return [b.x+(r.rect[0]+20)*scala,b.y+(r.rect[1]+r.rect[3])/2*scala]}}}})()""")
+            s.punto(x, y)
+            if s.js("document.activeElement.classList.contains('penna')"):
+                break
+            time.sleep(.2)
+        s.js("document.activeElement.select()")
+        s.scrivi(nuovo)
+
+    def test_tutte_le_pagine_si_aprono(self):
+        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/immagini", "/moduli", "/modifica", "/aggiornamenti"):
+            s = self.apri(x)
+            self.assertGreater(s.js("document.body.innerText.length"), 100, x)
+            self.assertTrue(s.js("document.documentElement.scrollWidth<=innerWidth+1"), x)
+
+    def test_modifica_dall_inizio_alla_fine(self):
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "lettera.pdf")
+        s.aspetta("doc&&doc.pagine.length===3")
+        self.cambia_riga(s, "Importo totale", "Importo totale 777 euro")
+        s.aspetta("document.querySelector('#copiaAuto').textContent.startsWith('Copia automatica')")
+        self.assertEqual(len(self.bozze()), 1)
+
+        # mentre e' aperto qui, un'altra scheda non lo propone
+        altra = self.apri("/modifica")
+        altra.js("new Promise(r=>setTimeout(r,700))")
+        self.assertEqual(altra.js("document.querySelectorAll('#bozze .bozza').length"), 0)
+
+        # la scheda si chiude di colpo e il programma si riavvia: il lavoro si riprende
+        s.chiudi()
+        self.schede.remove(s)
+        self.p.spegni()
+        self.p.accendi()
+        s = self.apri("/modifica")
+        s.aspetta("document.querySelector('#bozze .riprendi')")
+        s.clic("#bozze .riprendi")
+        s.aspetta("doc&&oggetti.length")
+        self.assertEqual(s.js("oggetti[0].testo"), "Importo totale 777 euro")
+        s.js("bozzeProva.giro()")
+        s.clic("#crea")
+        t = finti.testo(s.scaricato("lettera_modificato.pdf"))
+        self.assertIn("777 euro", t)
+        self.assertNotIn("250 euro", t)
+        s.js("bozzeProva.giro()")
+        self.assertEqual(self.bozze(), [])                # salvato: la copia sparisce
+
+        # Annulla riporta al PDF di partenza
+        s.clic("#annulla")
+        self.assertEqual(s.js("modifiche().length"), 0)
+
+    def test_programma_riavviato_con_la_scheda_aperta(self):
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "lettera.pdf")
+        s.aspetta("doc")
+        self.cambia_riga(s, "Importo totale", "Importo totale 555 euro")
+        self.p.spegni()
+        self.p.accendi()
+        s.clic("#crea")
+        self.assertIn("555 euro", finti.testo(s.scaricato("lettera_modificato.pdf")))
+
+    def test_firma_ripresa(self):
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "lettera.pdf")
+        s.aspetta("doc")
+        s.clic("#btnFirma")
+        s.file("#fileFirma", self.dir / "firma.png")
+        s.aspetta("modo==='firma'")
+        x, y = s.js("(r=>[r.x+r.width/2,r.y+300])(document.querySelector('.pagina').getBoundingClientRect())")
+        s.punto(x, y)
+        s.aspetta("oggetti.some(c=>c.firma)")
+        s.js("bozzeProva.giro()")
+        s.chiudi()
+        self.schede.remove(s)
+        s = self.apri("/modifica")
+        s.aspetta("document.querySelector('#bozze .riprendi')")
+        s.clic("#bozze .riprendi")
+        s.aspetta("doc&&oggetti.some(c=>c.firma)")
+        self.assertEqual(s.js("elencoFirme.length"), 1)
+        self.assertTrue(s.js("(i=>!immagini[i+'s']&&!immagini[i])('i'+numeroImmagine)"))      # la prossima immagine non copre la firma
+        s.clic("#crea")
+        import pymupdf
+        with pymupdf.open(stream=s.scaricato("lettera_modificato.pdf"), filetype="pdf") as d:
+            self.assertEqual(len(d[0].get_images()), 1)
+
+    def test_elimina_e_spegni(self):
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "lettera.pdf")
+        s.aspetta("doc")
+        self.cambia_riga(s, "Importo totale", "Altro testo")
+        s.js("bozzeProva.giro()")
+        self.assertEqual(len(self.bozze()), 1)
+        s.chiudi()
+        self.schede.remove(s)
+        s = self.apri("/modifica")
+        s.aspetta("document.querySelector('#bozze .bozza')")
+        s.risposta = False
+        s.clic("#bozze .bozza button:last-child")         # alla domanda rispondo no
+        self.assertEqual(len(self.bozze()), 1)
+        s.risposta = True
+        s.clic("#bozze .bozza button:last-child")
+        s.aspetta("!document.querySelector('#bozze .bozza')")
+        self.assertEqual(self.bozze(), [])
+        s.clic("#autosalva input")
+        s.aspetta("fetch('/bozze').then(r=>r.json()).then(r=>!r.attivo)")
+        s.clic("#autosalva input")
+        s.aspetta("fetch('/bozze').then(r=>r.json()).then(r=>r.attivo)")
+
+    def test_moduli_dall_inizio_alla_fine(self):
+        import pymupdf
+        s = self.apri("/moduli")
+        s.file("#file", self.dir / "modulo.pdf")
+        s.aspetta("doc&&campi.length===3")
+        s.js("salvaStato();campi[0].nome='cognome_prova';campi.splice(2,1);$('blocca-calcoli').checked=true;aggiorna()")
+        s.aspetta("document.querySelector('#copiaAuto').textContent.startsWith('Copia automatica')")
+        s.chiudi()
+        self.schede.remove(s)
+        self.p.spegni()
+        self.p.accendi()
+        s = self.apri("/moduli")
+        s.aspetta("document.querySelector('#bozze .riprendi')")
+        s.clic("#bozze .riprendi")
+        s.aspetta("doc&&campi.length===2")
+        self.assertTrue(s.js("$('blocca-calcoli').checked"))
+        s.clic("#crea")
+        with pymupdf.open(stream=s.scaricato("modulo_compilabile.pdf"), filetype="pdf") as d:
+            nomi = [w.field_name for w in d[0].widgets()]
+        self.assertEqual(len(nomi), 2)
+        self.assertIn("cognome_prova", nomi)
+        s.js("bozzeProva.giro()")
+        self.assertEqual(self.bozze(), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

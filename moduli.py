@@ -63,7 +63,7 @@ def _pulisci_vecchi():
 
 # ---------------------------------------------------------------- caricamento
 
-def carica(nome, dati):
+def carica(nome, dati, id_=None):
     import pymupdf
     _pulisci_vecchi()
     if not nome.lower().endswith(".pdf"):
@@ -86,7 +86,7 @@ def carica(nome, dati):
                        "img": base64.b64encode(pix.tobytes("jpg", jpg_quality=85)).decode()})
     esistenti = _campi_esistenti(doc)
     trovati = rileva(doc, esistenti)
-    id_ = uuid.uuid4().hex[:12]
+    id_ = id_ or uuid.uuid4().hex[:12]
     file_caricati[id_] = {"nome": nome, "pdf": dati, "caricato": time.time()}
     return {"id": id_, "nome": nome, "pagine": pagine, "esistenti": esistenti, "trovati": trovati,
             "caratteri": sorted({p_font for p_font in _caratteri_documento(doc)})}
@@ -1610,9 +1610,10 @@ def _riquadro_in_righe(c):
 def crea(id_, campi, firme=None, *, blocca_calcoli=False):
     import pymupdf
     import salva_pdf
-    if id_ not in file_caricati:
-        raise ValueError("Il file non è più in memoria (passata un'ora o programma riavviato): ricaricalo.")
-    info = file_caricati[id_]
+    info = file_caricati.get(id_)
+    if info is None:
+        raise salva_pdf.Scaduto()
+    info["caricato"] = time.time()
     doc = pymupdf.open(stream=info["pdf"], filetype="pdf")
     rotazioni = [p.rotation for p in doc]
     for p in doc:

@@ -1,0 +1,56 @@
+"""Il programma acceso davvero: pagine, protezioni, file scaduti e bozze."""
+import json
+import unittest
+
+import finti
+from programma import Programma
+from versione import VERSIONE
+
+NOSTRA = {"X_Anonimizzatore": "1"}
+
+
+class Server(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.p = Programma()
+        cls.addClassCleanup(cls.p.spegni)
+
+    def test_pagine(self):
+        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/immagini", "/moduli", "/modifica", "/aggiornamenti", "/passaggio.js", "/bozze.js"):
+            codice, _, corpo = self.p.chiedi(x)
+            self.assertEqual(codice, 200, x)
+            self.assertGreater(len(corpo), 1000, x)
+            if not x.endswith(".js"):
+                self.assertEqual(corpo.count(f">v{VERSIONE}</small></h1>".encode()), 1, x)
+        self.assertEqual(json.loads(self.p.chiedi("/stato")[2])["versione"], VERSIONE)
+
+    def test_file_del_programma_non_si_leggono(self):
+        for x in ("/app.py", "/bozze.py", "/liste_personali.json", "/../app.py", "/..%2Fapp.py"):
+            self.assertEqual(self.p.chiedi(x)[0], 404, x)
+
+    def test_scaduto_e_rimesso(self):
+        c, h, corpo = self.p.chiedi("/modifica/crea", {"id": "0" * 12, "oggetti": []})
+        self.assertEqual((c, h["X-Scaduto"]), (200, "1"))
+        self.assertIn("scaduto", json.loads(corpo)["errore"])
+        for strumento in ("modifica", "moduli"):
+            r = json.loads(self.p.chiedi(f"/{strumento}/carica", finti.modulo(), X_Nome="a.pdf", X_Id="abcdefabcdef")[2])
+            self.assertEqual(r["id"], "abcdefabcdef")
+            r = json.loads(self.p.chiedi(f"/{strumento}/carica", finti.modulo(), X_Nome="a.pdf", X_Id="../../x")[2])
+            self.assertRegex(r["id"], "^[0-9a-f]{12}$")
+        c, h, corpo = self.p.chiedi("/moduli/crea", {"id": "0" * 12, "nome": "a.pdf", "campi": []})
+        self.assertEqual(h["X-Scaduto"], "1")
+
+    def test_bozze_solo_dalla_nostra_pagina(self):
+        for azione in ("salva", "apri", "pdf", "elimina", "attivo"):
+            self.assertEqual(self.p.chiedi("/bozze/" + azione, {"id": "0" * 12})[0], 403)
+            self.assertEqual(self.p.chiedi("/bozze/" + azione, {"id": "0" * 12}, Host="sito.example", **NOSTRA)[0], 403)
+        self.assertTrue(json.loads(self.p.chiedi("/bozze?tipo=moduli")[2])["attivo"])
+
+    def test_errori_chiari(self):
+        c, _, corpo = self.p.chiedi("/comprimi/pdf", b"non sono un pdf", X_Nome="a.pdf")
+        self.assertIn("errore", json.loads(corpo))
+        self.assertLess(c, 500)
+
+
+if __name__ == "__main__":
+    unittest.main()
