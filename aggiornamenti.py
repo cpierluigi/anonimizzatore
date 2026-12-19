@@ -171,6 +171,8 @@ def programma():
                     stato = "unknown"
             if stato == "ahead":
                 r.update(stato="aggiornabile", nota="Dei file di prima resta una copia.", proposto=True)
+            elif stato == "behind":              # appena pubblicata: GitHub per un minuto indica ancora quella di prima
+                r.update(stato="ok", nota="Hai l'ultima versione.", ultima=locale[:8], sha=locale, data=None, diversi=[])
             else:
                 r.update(stato="diversa", nota="È diversa da quella installata. Dei file di prima resta una copia.", proposto=True)
         r["possibile"] = r["stato"] in ("aggiornabile", "diversa")

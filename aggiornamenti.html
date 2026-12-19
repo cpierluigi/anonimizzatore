@@ -153,7 +153,7 @@ function mostraProgramma(p) {
   const stato = { ok: "✅ Programma aggiornato", coincide: "✅ Programma aggiornato", aggiornabile: "⬆️ C’è una versione nuova", diversa: "⬆️ C’è un’altra versione", errore: "⚠️ Controllo non riuscito", origine: "📁 Copia di sviluppo" };
   const nuove = (p.novita || []).map(t => "<li>" + esc(t) + "</li>").join("");
   return '<section class="versione"><h2>Programma</h2><p>' + casella("programma", p, "<b>" + esc(stato[p.stato]) + "</b>") + '</p><p>' + esc(p.nota) + '</p>' +
-    (p.ultima ? '<p class="piccolo">Ultima versione: <b>' + esc(giorno(p.data)) + '</b> (' + esc(p.ultima) + ')' +
+    (p.ultima && p.data ? '<p class="piccolo">Ultima versione: <b>' + esc(giorno(p.data)) + '</b> (' + esc(p.ultima) + ')' +
       (p.installata && p.installata !== p.ultima ? ' · installata: ' + esc(p.installata) : '') + '</p>' : '') +
     (nuove ? '<h3>Novità</h3><ul>' + nuove + '</ul>' : '') + '</section>';
 }
