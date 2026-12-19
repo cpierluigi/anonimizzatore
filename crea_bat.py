@@ -1,0 +1,214 @@
+"""Scrive INSTALLA.bat, AVVIA.bat e LEGGIMI.txt della versione personale (CRLF)."""
+from pathlib import Path
+QUI = Path(__file__).resolve().parent
+
+COMUNE = r'''@echo off
+chcp 65001 >nul
+rem pushd funziona anche se la cartella e' sul NAS (\\NAS\cartella)
+pushd "%~dp0"
+rem dal NAS Windows stampa un avviso sui "percorsi UNC": e' innocuo, pushd lo risolve. Pulisco lo schermo.
+cls
+rem L'ambiente Python sta su QUESTO PC (piu' veloce, anche se il programma e' sul NAS)
+if not defined ANON_VENV set "ANON_VENV=%LOCALAPPDATA%\Anonimizzatore_personale\venv"
+set "PY=%ANON_VENV%\Scripts\python.exe"
+'''
+
+INSTALLA = COMUNE + r'''echo.
+echo  === Installazione Anonimizzatore personale ===
+echo  Serve Python 3.10 o piu' recente e internet, solo questa volta (5-15 minuti).
+echo  L'ambiente va in: %ANON_VENV%
+echo.
+set "PYBASE="
+python --version >nul 2>nul && set "PYBASE=python"
+if not defined PYBASE if exist "%LOCALAPPDATA%\Programs\Python\Python312\python.exe" set "PYBASE=%LOCALAPPDATA%\Programs\Python\Python312\python.exe"
+if not defined PYBASE (
+  echo  Python non trovato: provo a installarlo...
+  winget install -e --id Python.Python.3.12 --scope user --silent --accept-package-agreements --accept-source-agreements
+  if exist "%LOCALAPPDATA%\Programs\Python\Python312\python.exe" set "PYBASE=%LOCALAPPDATA%\Programs\Python\Python312\python.exe"
+)
+if not defined PYBASE (echo  Installa Python da python.org spuntando "Add python.exe to PATH" e riprova. & pause & popd & exit /b 1)
+if not exist "%PY%" "%PYBASE%" -m venv "%ANON_VENV%" || goto errore
+rem Se l'ambiente esiste ma e' senza pip (installazione interrotta), lo ripara o lo rifa'
+"%PY%" -m pip --version >nul 2>nul && goto pip_ok
+echo  Ambiente senza pip: lo riparo...
+"%PY%" -m ensurepip --upgrade >nul 2>nul
+"%PY%" -m pip --version >nul 2>nul && goto pip_ok
+echo  Riparazione non riuscita: ricreo l'ambiente da zero...
+rmdir /s /q "%ANON_VENV%"
+"%PYBASE%" -m venv "%ANON_VENV%" || goto errore
+"%PY%" -m pip --version >nul 2>nul || goto errore
+:pip_ok
+"%PY%" -m pip install --upgrade pip --quiet
+echo  [1/3] PyTorch (il motore dell'IA)...
+"%PY%" -m pip install torch --index-url https://download.pytorch.org/whl/cpu || goto errore
+echo  [2/3] OpenAI Privacy Filter...
+"%PY%" -m pip install .\privacy-filter || goto errore
+echo  [3/3] Lettori di PDF e Word...
+"%PY%" -m pip install pymupdf==2.3 python-docx pillow || goto errore
+if not exist "modello\config.json" (
+  echo  Scarico il modello ^(2,7 GB^)...
+  "%PY%" scarica_modello.py || goto errore
+)
+echo.
+echo  Tutto pronto. Da ora usa AVVIA.bat (funziona anche senza internet).
+pause
+popd
+exit /b 0
+:errore
+echo.
+echo  Qualcosa e' andato storto: controlla internet e riprova.
+pause
+popd
+exit /b 1
+'''
+
+AVVIA = COMUNE + r'''title Anonimizzatore personale: avvio...
+if not exist "%PY%" (
+  echo  Su questo PC manca l'installazione: parte INSTALLA.bat ^(una volta sola^).
+  call "%~dp0INSTALLA.bat" || (popd & exit /b 1)
+)
+rem PyMuPDF: la versione provata (se manca o e' un'altra, la sistemo; se non c'e' internet si continua con quella che c'e')
+"%PY%" -c "import pymupdf, docx; assert pymupdf.VersionBind == '2.3'" >nul 2>nul || (
+  echo  Aggiorno la libreria dei PDF alla versione provata ^(una volta sola^)...
+  "%PY%" -m pip install pymupdf==2.3 python-docx --quiet
+)
+rem Pillow serve alla compressione in JPEG 2000 (se manca si comprime lo stesso, ma meno): la aggiungo una volta sola
+"%PY%" -c "import PIL" >nul 2>nul || (
+  echo  Aggiungo la libreria per comprimere meglio le immagini ^(una volta sola^)...
+  "%PY%" -m pip install pillow --quiet
+)
+rem Se il programma e' sul NAS, il modello letto dalla rete e' lento (oltre 2 minuti):
+rem lo copio su questo PC (solo la prima volta o se e' cambiato) e lo uso da qui.
+set "CARTELLA=%~dp0"
+if "%CARTELLA:~0,2%"=="\\" if exist "modello\config.json" (
+  echo  Controllo la copia locale del modello ^(la prima volta la crea: circa 2,8 GB^)...
+  robocopy "modello" "%LOCALAPPDATA%\Anonimizzatore_personale\modello" /E /NFL /NDL /NJH /NJS /NP >nul
+  if exist "%LOCALAPPDATA%\Anonimizzatore_personale\modello\config.json" set "ANONIMIZZATORE_MODELLO=%LOCALAPPDATA%\Anonimizzatore_personale\modello"
+)
+'''
+
+# AVVIA: senza finestra (pythonw). Il percorso completo (anche \\NAS\...) perche' popd toglie l'unita' temporanea.
+AVVIA_SENZA = AVVIA + r'''set "PYW=%ANON_VENV%\Scripts\pythonw.exe"
+if not exist "%PYW%" set "PYW=%PY%"
+start "" /D "%CARTELLA%" "%PYW%" "%CARTELLA%app.py"
+popd
+exit /b 0
+'''
+
+# Per i problemi: stessa cosa ma con la finestra nera, che mostra i messaggi e gli errori
+AVVIA_CON_FINESTRA = AVVIA + r'''echo  Versione con finestra (per vedere gli errori). Per chiudere: chiudi questa finestra.
+"%PY%" "%CARTELLA%app.py"
+pause
+popd
+'''
+AVVIA = AVVIA_SENZA
+
+AGGIORNA = COMUNE + r'''title Aggiornamenti Anonimizzatore personale
+echo.
+echo  Chiudi prima il programma (pulsante "Chiudi il programma" nella pagina), se e' aperto.
+echo.
+if not exist "%PY%" (echo  Su questo PC manca l'installazione: lancia prima AVVIA.bat. & pause & popd & exit /b 1)
+"%PY%" aggiorna.py
+pause
+popd
+'''
+
+CREA_ZIP = r'''@echo off
+chcp 65001 >nul
+pushd "%~dp0"
+echo.
+echo  Crea uno zip con il minimo indispensabile per spostare il programma.
+echo.
+echo   1 = SENZA modello: circa 20 MB. Sul nuovo PC il modello si riscarica (serve internet).
+echo   2 = CON modello: circa 2,7 GB. Funziona anche su un PC senza internet.
+echo.
+choice /c 12 /n /m "  Scegli 1 o 2: "
+set "PYZ=python"
+if exist "%LOCALAPPDATA%\Anonimizzatore_personale\venv\Scripts\python.exe" set "PYZ=%LOCALAPPDATA%\Anonimizzatore_personale\venv\Scripts\python.exe"
+if errorlevel 2 ("%PYZ%" crea_zip.py con_modello) else ("%PYZ%" crea_zip.py)
+pause
+popd
+'''
+
+LEGGIMI = """ANONIMIZZATORE PERSONALE (copia del prof, fuori dal corso)
+
+Doppio clic su AVVIA.bat. Si apre il browser su http://127.0.0.1:8771
+(la prima volta su un PC nuovo parte da solo INSTALLA.bat: serve internet una volta).
+Il programma lavora senza finestre aperte. Per spegnerlo: pulsante «⏻ Chiudi il programma»
+in alto a destra in ogni pagina. Se lo riapri mentre e' acceso, si apre solo il browser.
+Se qualcosa non va: AVVIA_CON_FINESTRA.bat mostra i messaggi e gli errori
+(che finiscono comunque anche in %LOCALAPPDATA%\\Anonimizzatore_personale\\registro.txt).
+
+STRUMENTI, tutto su questo PC, nessun file va su internet:
+
+1) 🕵️ ANONIMIZZA (pagina principale)
+   - trascina un PDF (anche scansionato), un Word .docx o un .txt, oppure incolla un testo;
+   - controlla l'elenco dei dati trovati: togli la spunta agli errori, aggiungi cio' che manca;
+     con ⭐ e 🚫 li metti nelle liste «copri sempre» / «non coprire mai» (file liste_personali.json);
+   - scegli pseudonimi («Persona A»...) o segnaposto ([PERSONA]);
+     per i PDF: testo sostituito oppure riquadro nero;
+   - Anteprima, poi «Crea e scarica»: il file va nella cartella Download.
+   I dati vengono TOLTI davvero dal file (anche dai pixel delle scansioni).
+   Rileggi sempre il file prima di condividerlo.
+
+2) 🗜️ COMPRIMI PDF (http://127.0.0.1:8771/comprimi)
+   - Senza perdita / Qualita' alta (consigliata) / Equilibrata / Massima;
+   - riduce soprattutto le immagini; il testo resta testo, nitido e copiabile;
+   - se il PDF e' gia' compresso al massimo, ti restituisce l'originale.
+
+   Nell'anteprima dei PDF: «✏️ Copri una zona a mano» per firme, timbri e foto
+   (trascini un rettangolo; quante zone vuoi; ognuna con la sua ✕).
+
+3) 📑 PAGINE (http://127.0.0.1:8771/pagine)
+   - trascina piu' PDF e foto: compaiono le miniature di tutte le pagine;
+   - trascina le miniature per cambiare l'ordine, ↻ per girarle, ✕ per toglierle,
+     «Tieni solo le pagine» (es. 3-5) per estrarne alcune, «Annulla» se sbagli;
+   - «Salva tutto in un unico PDF» oppure «Dividi: un PDF per ogni pagina» (zip).
+
+4) 🧹 DATI NASCOSTI (http://127.0.0.1:8771/pulisci)
+   - per PDF e Word (.docx): mostra autore, programma, commenti, revisioni non accettate
+     (anche il testo cancellato che resta dentro!), allegati, script;
+   - «Togli tutto» scarica una copia pulita (nome_pulito.pdf/.docx) e la ricontrolla.
+     Le revisioni vengono accettate. L'originale non si tocca.
+
+5) 🖼️ IMMAGINI (http://127.0.0.1:8771/immagini)
+   - FOTO -> PDF: trova da solo i 4 angoli del foglio e lo raddrizza; se sbaglia, sposti
+     i pallini. «Effetto scanner»: sfondo bianco e scritta nera, anche con le ombre;
+   - PDF -> IMMAGINI: ogni pagina diventa un JPG o PNG (zip se sono piu' pagine).
+   Le foto .HEIC dell'iPhone vanno prima salvate come JPG.
+
+6) 🔄 AGGIORNAMENTI (http://127.0.0.1:8771/aggiornamenti)
+   - «Controlla adesso» confronta le versioni installate con le ultime pubblicate
+     (internet solo in quel momento, nessun documento esce dal PC);
+   - per aggiornare: chiudi il programma e lancia AGGIORNA.bat, che chiede conferma
+     componente per componente. Codice e modello vecchi vengono rinominati con la data,
+     non cancellati;
+   - PyMuPDF e' tenuta alla 2.3, l'ultima provata a fondo. Le 2.x hanno un difetto che fa
+     scivolare il testo dopo le cancellazioni: il programma lo corregge da solo (spezza_testo.py).
+     Le versioni nuove vanno provate prima di usarle.
+
+SPOSTARE IL PROGRAMMA: CREA_ZIP.bat
+   Crea sul Desktop uno zip con il minimo indispensabile:
+   1 = senza modello (circa 20 MB, sul nuovo PC il modello si riscarica);
+   2 = con modello (circa 2,7 GB, funziona anche senza internet).
+   Sul nuovo PC: estrai lo zip e fai doppio clic su AVVIA.bat.
+   Le tue liste «copri sempre / non coprire mai» viaggiano nello zip.
+
+SUL NAS
+   Puoi tenere questa cartella sul NAS e avviare AVVIA.bat da qualsiasi PC di casa/scuola:
+   l'ambiente Python si crea su ogni PC (in %LOCALAPPDATA%\\Anonimizzatore_personale),
+   il programma e il modello restano sul NAS. All'avvio il modello (2,7 GB) viene letto
+   dal NAS: con la rete via cavo ci mette circa mezzo minuto in piu'.
+   Il programma gira sul PC che lo avvia (non sul NAS) e risponde solo a quel PC.
+
+CARTELLE
+   modello\\        il modello di OpenAI Privacy Filter (2,7 GB)
+   privacy-filter\\ il codice open source del filtro
+   tessdata\\       italiano e inglese per leggere le scansioni (OCR)
+"""
+
+for nome, testo in (("INSTALLA.bat", INSTALLA), ("AVVIA.bat", AVVIA), ("AVVIA_CON_FINESTRA.bat", AVVIA_CON_FINESTRA), ("AGGIORNA.bat", AGGIORNA),
+                    ("CREA_ZIP.bat", CREA_ZIP), ("LEGGIMI.txt", LEGGIMI)):
+    with open(QUI / nome, "w", encoding="utf-8", newline="\r\n") as f:
+        f.write(testo)
+print("ok")

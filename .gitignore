@@ -1,0 +1,24 @@
+# Dati personali del prof: MAI su GitHub
+liste_personali.json
+registro*.txt
+
+# Modello (2,8 GB): si scarica con INSTALLA.bat / scarica_modello.py
+modello/
+
+# Ambienti, cache e copie vecchie
+__pycache__/
+*.pyc
+venv/
+.venv/
+*_vecchio_*
+privacy-filter/build/
+privacy-filter/*.egg-info/
+*.zip
+
+# Lingue OCR scaricate dalla pagina e scelta delle lingue (restano solo sul NAS)
+tessdata/*.traineddata
+!tessdata/ita.traineddata
+!tessdata/eng.traineddata
+tessdata/*.tmp
+lingue_ocr.json
+lingue_ocr.tmp

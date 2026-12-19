@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aggiornamenti</title>
+<style>
+  :root { --navy:#1E1E3F; --viola:#7B5CFA; --teal:#2EC4B6; --giallo:#FFD166; --chiaro:#F2F2FA; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", Calibri, Arial, sans-serif; background: var(--chiaro); color: var(--navy); }
+  header { background: var(--navy); color:#fff; padding: 14px 24px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size: 1.5rem; }
+  nav a { color:#fff; text-decoration:none; font-weight:600; padding: 6px 12px; border-radius: 99px; }
+  nav a.attivo { background: var(--giallo); color: var(--navy); }
+  main { max-width: 1000px; margin: 0 auto; padding: 18px; }
+  .card { background:#fff; border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  button { font: inherit; border: 0; border-radius: 10px; padding: 12px 22px; cursor: pointer; background: var(--viola); color:#fff; font-weight: 600; font-size: 1.05rem; }
+  button:disabled { opacity: .5; cursor: wait; }
+  table { border-collapse: collapse; width: 100%; margin-top: 12px; }
+  td, th { border-bottom: 1px solid #ececf5; padding: 8px; text-align: left; vertical-align: top; }
+  th { background: var(--chiaro); }
+  .s { font-weight: 700; border-radius: 6px; padding: 2px 8px; white-space: nowrap; }
+  .ok { background: #D9F5E8; } .aggiornabile { background: #FFF3C4; } .bloccata { background: #E6E0FF; } .manca, .errore { background: #FFE0E0; }
+  .piccolo { font-size: .9rem; color: #4A4A68; }
+  code { background: var(--chiaro); padding: 2px 6px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🔄 Aggiornamenti</h1>
+  <nav><a href="/">🕵️ Anonimizza</a> <a href="/comprimi">🗜️ Comprimi</a> <a href="/pagine">📑 Pagine</a> <a href="/pulisci">🧹 Dati nascosti</a> <a href="/immagini">🖼️ Immagini</a> <a href="/aggiornamenti" class="attivo">🔄 Aggiornamenti</a></nav>
+  <button id="spegni" title="Spegne il programma su questo PC" style="margin-left:auto;background:#ffffff22;color:#fff">⏻ Chiudi il programma</button>
+<script>
+document.getElementById("spegni").onclick = async () => {
+  if (!confirm("Chiudo il programma? Per riaprirlo: doppio clic su AVVIA.bat.")) return;
+  try { await fetch("/chiudi", { method: "POST" }); } catch (e) {}
+  document.body.innerHTML = '<div style="font-family:Segoe UI,Arial;max-width:560px;margin:80px auto;text-align:center;color:#1E1E3F">' +
+    '<h1>⏻ Programma chiuso</h1><p>Puoi chiudere questa scheda.<br>Per riaprirlo: doppio clic su <b>AVVIA.bat</b>.</p></div>';
+};
+</script>
+</header>
+<main>
+  <div class="card">
+    <p>Confronta i componenti installati con le ultime versioni pubblicate. Serve internet <b>solo per questo controllo</b>: vengono chiesti i numeri di versione pubblici a PyPI, GitHub e Hugging Face, e <b>nessun tuo documento</b> lascia il PC.</p>
+    <button id="controlla">🔍 Controlla adesso</button>
+    <div id="esito"></div>
+  </div>
+  <div class="card piccolo">
+    <b>Per aggiornare:</b> chiudi il programma (la finestra nera) e fai doppio clic su <code>AGGIORNA.bat</code>: ti chiede conferma componente per componente.
+    Il codice e il modello vecchi non vengono cancellati ma rinominati con la data, così puoi tornare indietro.
+    Dopo un aggiornamento, prova con un documento inventato prima di usarlo sul serio.
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "—").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const NOMI = { ok: "✅ aggiornato", aggiornabile: "⬆️ aggiornabile", bloccata: "🔒 tenuto fermo", manca: "❌ manca", errore: "⚠️ non controllato" };
+$("controlla").onclick = async () => {
+  $("controlla").disabled = true; $("esito").innerHTML = '<p class="piccolo">Controllo… (qualche secondo)</p>';
+  try {
+    const r = await (await fetch("/aggiornamenti/controlla")).json();
+    if (r.errore) { $("esito").innerHTML = `<p>❌ ${esc(r.errore)}</p>`; }
+    else {
+      const da = r.filter(x => x.stato === "aggiornabile").length;
+      $("esito").innerHTML = `<p><b>${da ? `${da} componente/i da aggiornare: chiudi il programma e lancia AGGIORNA.bat.` : "Tutto a posto: non c'è niente da aggiornare."}</b></p>
+        <table><tr><th>Componente</th><th>Installato</th><th>Ultimo</th><th>Stato</th></tr>` +
+        r.map(x => `<tr><td><b>${esc(x.nome)}</b><br><span class="piccolo">${esc(x.nota)}</span></td><td>${esc(x.installata)}</td><td>${esc(x.ultima)}</td><td><span class="s ${x.stato}">${NOMI[x.stato] || x.stato}</span></td></tr>`).join("") + "</table>";
+    }
+  } catch (e) { $("esito").innerHTML = `<p>❌ Errore: il programma è ancora aperto? (${esc(e.message)})</p>`; }
+  $("controlla").disabled = false;
+};
+</script>
+</body>
+</html>

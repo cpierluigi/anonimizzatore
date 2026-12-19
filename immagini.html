@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF e immagini</title>
+<style>
+  :root { --navy:#1E1E3F; --viola:#7B5CFA; --teal:#2EC4B6; --giallo:#FFD166; --chiaro:#F2F2FA; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", Calibri, Arial, sans-serif; background: var(--chiaro); color: var(--navy); }
+  header { background: var(--navy); color:#fff; padding: 14px 24px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size: 1.5rem; }
+  nav a { color:#fff; text-decoration:none; font-weight:600; padding: 6px 12px; border-radius: 99px; }
+  nav a.attivo { background: var(--giallo); color: var(--navy); }
+  main { max-width: 1000px; margin: 0 auto; padding: 18px; }
+  .card { background:#fff; border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  h2 { margin: 0 0 10px; font-size: 1.2rem; }
+  .zona { border: 3px dashed #c9c9e0; border-radius: 14px; padding: 22px; text-align: center; cursor: pointer; background: #fafaff; }
+  .zona.sopra { border-color: var(--viola); background: #EDE7FF; }
+  .zona b { font-size: 1.1rem; }
+  button { font: inherit; border: 0; border-radius: 10px; padding: 7px 12px; cursor: pointer; background: var(--chiaro); color: var(--navy); font-weight: 600; }
+  button:disabled { opacity: .35; cursor: default; }
+  button.grande { background: var(--viola); color:#fff; font-size: 1.05rem; padding: 10px 18px; }
+  select, input[type=text] { font: inherit; padding: 6px 8px; border: 1px solid #c9c9e0; border-radius: 8px; }
+  .piccolo { font-size: .9rem; color: #4A4A68; }
+  .avviso { background: #FFF3C4; border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+  .errore { background: #FFE0E0; border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+  .ok { background: #D9F5E8; border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+  .riga { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .foto { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; border: 2px solid #e4e4f0; border-radius: 12px; padding: 10px; margin: 12px 0; }
+  .foto .lato { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+  .foto canvas.sorgente { cursor: crosshair; border: 1px solid #ccc; touch-action: none; }
+  .foto canvas.risultato { border: 1px solid #ccc; background: #fff; max-width: 260px; max-height: 340px; }
+  .foto .tasti { display: flex; flex-direction: column; gap: 6px; }
+  .foto .n { font-weight: 700; color: var(--viola); font-size: 1.2rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🖼️ PDF e immagini</h1>
+  <nav><a href="/">🕵️ Anonimizza</a> <a href="/comprimi">🗜️ Comprimi</a> <a href="/pagine">📑 Pagine</a> <a href="/pulisci">🧹 Dati nascosti</a> <a href="/immagini" class="attivo">🖼️ Immagini</a> <a href="/aggiornamenti">🔄 Aggiornamenti</a></nav>
+  <button id="spegni" title="Spegne il programma su questo PC" style="margin-left:auto;background:#ffffff22;color:#fff">⏻ Chiudi il programma</button>
+<script>
+document.getElementById("spegni").onclick = async () => {
+  if (!confirm("Chiudo il programma? Per riaprirlo: doppio clic su AVVIA.bat.")) return;
+  try { await fetch("/chiudi", { method: "POST" }); } catch (e) {}
+  document.body.innerHTML = '<div style="font-family:Segoe UI,Arial;max-width:560px;margin:80px auto;text-align:center;color:#1E1E3F">' +
+    '<h1>⏻ Programma chiuso</h1><p>Puoi chiudere questa scheda.<br>Per riaprirlo: doppio clic su <b>AVVIA.bat</b>.</p></div>';
+};
+</script>
+</header>
+<main>
+  <!-- ======================= FOTO -> PDF ======================= -->
+  <div class="card">
+    <h2>📷 Foto → PDF (con raddrizzamento)</h2>
+    <p class="piccolo">Per le verifiche o i documenti fotografati col telefono. Trovo da solo i 4 angoli del foglio:
+      se sbaglio, <b>trascina i pallini</b> sugli angoli giusti. A destra vedi il risultato.</p>
+    <div class="zona" id="zona-foto"><b>📂 Trascina qui le foto (JPG, PNG…) oppure clicca</b><br><span class="piccolo">anche tante insieme · resta tutto su questo PC</span></div>
+    <input type="file" id="file-foto" accept="image/*" multiple hidden>
+    <div id="msg-foto"></div>
+    <div id="elenco-foto"></div>
+    <div class="riga">
+      <label><input type="checkbox" id="scanner" checked> <b>Effetto scanner</b> (sfondo bianco, scritta nera: si legge meglio e pesa meno)</label>
+    </div>
+    <div class="riga">
+      <label>Pagina: <select id="pagina"><option value="a4">foglio A4 (consigliato)</option><option value="foto">grande come la foto</option></select></label>
+      <label>Nome: <input type="text" id="nome-pdf" value="foto.pdf" size="24"></label>
+      <button class="grande" id="crea-pdf" disabled>📄 Crea il PDF</button>
+    </div>
+    <div id="esito-foto"></div>
+  </div>
+
+  <!-- ======================= PDF -> IMMAGINI ======================= -->
+  <div class="card">
+    <h2>🖼️ PDF → immagini</h2>
+    <p class="piccolo">Ogni pagina diventa un'immagine (se le pagine sono più di una, ricevi uno zip).</p>
+    <div class="riga">
+      <label>Qualità: <select id="qualita"><option value="schermo">per lo schermo (leggera)</option><option value="buona" selected>buona</option><option value="stampa">per la stampa (pesante)</option></select></label>
+      <label>Formato: <select id="formato"><option value="jpg">JPG</option><option value="png">PNG (testo più nitido)</option></select></label>
+    </div>
+    <div class="zona" id="zona-pdf" style="margin-top:10px"><b>📂 Trascina qui un PDF oppure clicca</b></div>
+    <input type="file" id="file-pdf" accept=".pdf" multiple hidden>
+    <div id="esito-pdf"></div>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const mb = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.round(n / 1024) + " KB";
+const MAX_LATO = 2400;     // lato lungo massimo delle foto lavorate (circa 280 dpi su un A4)
+const VISTA = 340;         // lato lungo della foto mostrata per spostare gli angoli
+function zona(idZona, idFile, fn) {
+  $(idZona).onclick = () => $(idFile).click();
+  $(idZona).ondragover = e => { e.preventDefault(); $(idZona).classList.add("sopra"); };
+  $(idZona).ondragleave = () => $(idZona).classList.remove("sopra");
+  $(idZona).ondrop = e => { e.preventDefault(); $(idZona).classList.remove("sopra"); fn([...e.dataTransfer.files]); };
+  $(idFile).onchange = e => { fn([...e.target.files]); e.target.value = ""; };
+}
+async function scarica(risp, box) {
+  if ((risp.headers.get("Content-Type") || "").startsWith("application/json")) {
+    const r = await risp.json(); box.innerHTML = `<div class="errore">${esc(r.errore)}</div>`; return null;
+  }
+  const nome = decodeURIComponent(risp.headers.get("X-Nome-File"));
+  const info = JSON.parse(decodeURIComponent(risp.headers.get("X-Info")));
+  const a = document.createElement("a"); a.href = URL.createObjectURL(await risp.blob()); a.download = nome; a.click();
+  return { nome, info };
+}
+
+// ======================= geometria =======================
+// omografia che porta il rettangolo (0,0)-(W,H) sui 4 angoli della foto [tl, tr, br, bl]
+function omografia(W, H, q) {
+  const src = [[0, 0], [W, 0], [W, H], [0, H]], A = [], b = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i], [u, v] = q[i];
+    A.push([x, y, 1, 0, 0, 0, -x * u, -y * u]); b.push(u);
+    A.push([0, 0, 0, x, y, 1, -x * v, -y * v]); b.push(v);
+  }
+  for (let c = 0; c < 8; c++) {                       // eliminazione di Gauss con pivot
+    let m = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[m][c])) m = r;
+    [A[c], A[m]] = [A[m], A[c]]; [b[c], b[m]] = [b[m], b[c]];
+    if (Math.abs(A[c][c]) < 1e-12) return null;
+    for (let r = 0; r < 8; r++) if (r !== c) {
+      const f = A[r][c] / A[c][c];
+      for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k];
+      b[r] -= f * b[c];
+    }
+  }
+  return b.map((v, i) => v / A[i][i]);
+}
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+// raddrizza: sorgente = canvas, q = angoli in pixel della sorgente. Restituisce un canvas nuovo.
+function raddrizza(sorgente, q, scanner, rot) {
+  let W = Math.round(Math.max(dist(q[0], q[1]), dist(q[3], q[2])));
+  let H = Math.round(Math.max(dist(q[0], q[3]), dist(q[1], q[2])));
+  W = Math.max(8, W); H = Math.max(8, H);
+  const h = omografia(W, H, q);
+  const sw = sorgente.width, sh = sorgente.height;
+  const s = sorgente.getContext("2d").getImageData(0, 0, sw, sh).data;
+  const out = document.createElement("canvas"); out.width = W; out.height = H;
+  const ctx = out.getContext("2d"), img = ctx.createImageData(W, H), d = img.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const z = h[6] * x + h[7] * y + 1;
+    let u = (h[0] * x + h[1] * y + h[2]) / z, v = (h[3] * x + h[4] * y + h[5]) / z;
+    u = Math.min(sw - 1.001, Math.max(0, u)); v = Math.min(sh - 1.001, Math.max(0, v));
+    const x0 = u | 0, y0 = v | 0, fx = u - x0, fy = v - y0, i = (y * W + x) * 4;
+    const a = (y0 * sw + x0) * 4, b = a + 4, c = a + sw * 4, e = c + 4;
+    for (let k = 0; k < 3; k++)                    // interpolazione bilineare: le lettere restano lisce
+      d[i + k] = (s[a + k] * (1 - fx) + s[b + k] * fx) * (1 - fy) + (s[c + k] * (1 - fx) + s[e + k] * fx) * fy;
+    d[i + 3] = 255;
+  }
+  if (scanner) effettoScanner(d, W, H);
+  ctx.putImageData(img, 0, 0);
+  if (!rot) return out;
+  const r = document.createElement("canvas");
+  r.width = rot % 180 ? H : W; r.height = rot % 180 ? W : H;
+  const rc = r.getContext("2d"); rc.translate(r.width / 2, r.height / 2); rc.rotate(rot * Math.PI / 180); rc.drawImage(out, -W / 2, -H / 2);
+  return r;
+}
+
+// sfondo bianco e scritta nera: luminosita' corretta zona per zona (le foto hanno ombre)
+function effettoScanner(d, W, H) {
+  const n = W * H, g = new Uint8ClampedArray(n);
+  for (let i = 0; i < n; i++) g[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+  // 1) colore della carta zona per zona: in ogni quadretto il 90° percentile (la carta, non la scrittura)
+  const L = Math.max(16, Math.round(Math.max(W, H) / 40)), cw = Math.ceil(W / L), ch = Math.ceil(H / L);
+  let carta = new Float32Array(cw * ch);
+  for (let cy = 0; cy < ch; cy++) for (let cx = 0; cx < cw; cx++) {
+    const ist = new Uint32Array(256); let tot = 0;
+    for (let y = cy * L; y < Math.min(H, cy * L + L); y++) for (let x = cx * L; x < Math.min(W, cx * L + L); x++) { ist[g[y * W + x]]++; tot++; }
+    let c = 0, v = 255; for (let k = 0; k < 256; k++) { c += ist[k]; if (c >= tot * 0.9) { v = k; break; } }
+    carta[cy * cw + cx] = Math.max(v, 30);
+  }
+  // 2) ammorbidisco (cosi' non si vedono i quadretti) …
+  for (let giro = 0; giro < 2; giro++) {
+    const m = new Float32Array(cw * ch);
+    for (let cy = 0; cy < ch; cy++) for (let cx = 0; cx < cw; cx++) {
+      let s = 0, k = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const X = cx + dx, Y = cy + dy; if (X >= 0 && Y >= 0 && X < cw && Y < ch) { s += carta[Y * cw + X]; k++; }
+      }
+      m[cy * cw + cx] = s / k;
+    }
+    carta = m;
+  }
+  // 3) … e divido ogni pixel per il colore della carta li' sotto: l'ombra sparisce
+  for (let y = 0; y < H; y++) {
+    const fy = Math.min(ch - 1.001, Math.max(0, y / L - 0.5)), y0 = fy | 0, ty = fy - y0;
+    for (let x = 0; x < W; x++) {
+      const fx = Math.min(cw - 1.001, Math.max(0, x / L - 0.5)), x0 = fx | 0, tx = fx - x0;
+      const a = carta[y0 * cw + x0], b = carta[y0 * cw + x0 + (cw > 1 ? 1 : 0)];
+      const c = carta[(y0 + (ch > 1 ? 1 : 0)) * cw + x0], e = carta[(y0 + (ch > 1 ? 1 : 0)) * cw + x0 + (cw > 1 ? 1 : 0)];
+      const sfondo = (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + e * tx) * ty;
+      let r = g[y * W + x] / sfondo;                      // 1 = carta, meno = scrittura
+      r = (r - 0.45) / (0.88 - 0.45);
+      r = r > 1 ? 1 : r < 0 ? 0 : r;
+      const v = 255 * Math.pow(r, 1.5), i = (y * W + x) * 4;   // scrittura un po' piu' scura
+      d[i] = d[i + 1] = d[i + 2] = v;
+    }
+  }
+}
+
+// trova il foglio: zona chiara piu' grande (soglia di Otsu su una copia piccola)
+function trovaFoglio(c) {
+  const k = Math.min(1, 300 / Math.max(c.width, c.height));
+  const w = Math.max(2, Math.round(c.width * k)), h = Math.max(2, Math.round(c.height * k));
+  const p = document.createElement("canvas"); p.width = w; p.height = h;
+  const px = p.getContext("2d"); px.drawImage(c, 0, 0, w, h);
+  const d = px.getImageData(0, 0, w, h).data, g = new Uint8Array(w * h), ist = new Array(256).fill(0);
+  for (let i = 0; i < w * h; i++) { g[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]; ist[g[i]]++; }
+  let tot = 0; for (let v = 0; v < 256; v++) tot += v * ist[v];
+  let sB = 0, wB = 0, best = 0, soglia = 128;
+  for (let t = 0; t < 256; t++) {
+    wB += ist[t]; if (!wB) continue; const wF = w * h - wB; if (!wF) break;
+    sB += t * ist[t]; const mB = sB / wB, mF = (tot - sB) / wF, v = wB * wF * (mB - mF) ** 2;
+    if (v > best) { best = v; soglia = t; }
+  }
+  const vis = new Uint8Array(w * h); let migliore = null;
+  for (let i0 = 0; i0 < w * h; i0++) {
+    if (vis[i0] || g[i0] <= soglia) continue;
+    const pila = [i0]; vis[i0] = 1; const pezzo = [];
+    while (pila.length) {
+      const i = pila.pop(); pezzo.push(i); const x = i % w, y = (i / w) | 0;
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1])
+        if (j >= 0 && !vis[j] && g[j] > soglia) { vis[j] = 1; pila.push(j); }
+    }
+    if (!migliore || pezzo.length > migliore.length) migliore = pezzo;
+  }
+  const tutto = [[0, 0], [c.width, 0], [c.width, c.height], [0, c.height]];
+  if (!migliore || migliore.length < 0.15 * w * h || migliore.length > 0.97 * w * h) return { angoli: tutto, trovato: false };
+  let tl, tr, br, bl, a = Infinity, b = -Infinity, e = -Infinity, f = Infinity;
+  for (const i of migliore) {
+    const x = i % w, y = (i / w) | 0;
+    if (x + y < a) { a = x + y; tl = [x, y]; }
+    if (x + y > e) { e = x + y; br = [x + 1, y + 1]; }
+    if (x - y > b) { b = x - y; tr = [x + 1, y]; }
+    if (x - y < f) { f = x - y; bl = [x, y + 1]; }
+  }
+  return { angoli: [tl, tr, br, bl].map(([x, y]) => [x / k, y / k]), trovato: true };
+}
+
+// ======================= FOTO -> PDF =======================
+let foto = [];   // {nome, sorgente (canvas), angoli [[x,y]x4], rot, trovato}
+zona("zona-foto", "file-foto", caricaFoto);
+$("scanner").onchange = () => foto.forEach(aggiornaRisultato);
+
+async function caricaFoto(lista) {
+  lista.sort((a, b) => a.name.localeCompare(b.name, "it", { numeric: true }));
+  for (const f of lista) {
+    $("msg-foto").innerHTML = `<div class="avviso">⏳ Apro <b>${esc(f.name)}</b>…</div>`;
+    try {
+      const bmp = await createImageBitmap(f);          // rispetta la rotazione salvata dal telefono (EXIF)
+      const k = Math.min(1, MAX_LATO / Math.max(bmp.width, bmp.height));
+      const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
+      const t = trovaFoglio(c);
+      foto.push({ nome: f.name, sorgente: c, angoli: t.angoli, rot: 0, trovato: t.trovato });
+      $("msg-foto").innerHTML = "";
+    } catch (e) {
+      $("msg-foto").innerHTML = `<div class="errore">Non riesco ad aprire <b>${esc(f.name)}</b>. Se è una foto iPhone (.HEIC), salvala come JPG (o imposta la fotocamera su «Più compatibile»).</div>`;
+    }
+    disegnaFoto();
+  }
+}
+
+function disegnaFoto() {
+  $("elenco-foto").innerHTML = "";
+  foto.forEach((v, i) => {
+    const box = document.createElement("div"); box.className = "foto";
+    box.innerHTML = `<span class="n">${i + 1}</span>
+      <div class="lato"><canvas class="sorgente"></canvas><span class="piccolo">${esc(v.nome)}${v.trovato ? "" : " · foglio non trovato: sposta i pallini"}</span></div>
+      <div class="lato"><canvas class="risultato"></canvas><span class="piccolo">risultato</span></div>
+      <div class="tasti">
+        <button data-a="gira" title="Gira il risultato di 90°">↻ Gira</button>
+        <button data-a="tutta" title="Usa tutta la foto, senza ritagliare">⬜ Tutta la foto</button>
+        <button data-a="trova" title="Cerca di nuovo il foglio">🔍 Trova il foglio</button>
+        <button data-a="su" ${i === 0 ? "disabled" : ""}>⬆️ Su</button>
+        <button data-a="giu" ${i === foto.length - 1 ? "disabled" : ""}>⬇️ Giù</button>
+        <button data-a="via" style="color:#B00020">✕ Togli</button>
+      </div>`;
+    $("elenco-foto").appendChild(box);
+    v.box = box;
+    box.querySelectorAll("[data-a]").forEach(b => b.onclick = () => {
+      const a = b.dataset.a;
+      if (a === "gira") { v.rot = (v.rot + 90) % 360; return aggiornaRisultato(v); }
+      if (a === "tutta") { const c = v.sorgente; v.angoli = [[0, 0], [c.width, 0], [c.width, c.height], [0, c.height]]; }
+      if (a === "trova") { const t = trovaFoglio(v.sorgente); v.angoli = t.angoli; v.trovato = t.trovato; return disegnaFoto(); }
+      if (a === "su") [foto[i - 1], foto[i]] = [foto[i], foto[i - 1]];
+      if (a === "giu") [foto[i + 1], foto[i]] = [foto[i], foto[i + 1]];
+      if (a === "via") foto.splice(i, 1);
+      disegnaFoto();
+    });
+    preparaManiglie(v);
+    aggiornaRisultato(v);
+  });
+  $("crea-pdf").disabled = !foto.length;
+  if (foto.length && $("nome-pdf").value === "foto.pdf") $("nome-pdf").value = foto[0].nome.replace(/\.[^.]+$/, "") + ".pdf";
+}
+
+function preparaManiglie(v) {
+  const cv = v.box.querySelector("canvas.sorgente"), src = v.sorgente;
+  const k = VISTA / Math.max(src.width, src.height);
+  cv.width = Math.round(src.width * k); cv.height = Math.round(src.height * k);
+  const ctx = cv.getContext("2d");
+  const disegna = () => {
+    ctx.drawImage(src, 0, 0, cv.width, cv.height);
+    const p = v.angoli.map(([x, y]) => [x * k, y * k]);
+    ctx.fillStyle = "rgba(123,92,250,.18)"; ctx.strokeStyle = "#7B5CFA"; ctx.lineWidth = 2;
+    ctx.beginPath(); p.forEach(([x, y], j) => j ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill(); ctx.stroke();
+    p.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); ctx.lineWidth = 3; ctx.stroke(); });
+  };
+  disegna();
+  let presa = -1;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+  cv.onpointerdown = e => {
+    const [x, y] = pos(e); let m = 1e9;
+    v.angoli.forEach(([ax, ay], j) => { const dd = Math.hypot(ax * k - x, ay * k - y); if (dd < m) { m = dd; presa = j; } });
+    if (m > 30) { presa = -1; return; }
+    cv.setPointerCapture(e.pointerId);
+  };
+  cv.onpointermove = e => {
+    if (presa < 0) return;
+    const [x, y] = pos(e);
+    v.angoli[presa] = [Math.min(src.width, Math.max(0, x / k)), Math.min(src.height, Math.max(0, y / k))];
+    disegna();
+  };
+  cv.onpointerup = () => { if (presa >= 0) { presa = -1; aggiornaRisultato(v); } };
+}
+
+// anteprima del risultato: raddrizzo una copia piccola (veloce)
+function aggiornaRisultato(v) {
+  if (!v.box) return;
+  const src = v.sorgente, k = Math.min(1, 520 / Math.max(src.width, src.height));
+  const piccola = document.createElement("canvas"); piccola.width = Math.round(src.width * k); piccola.height = Math.round(src.height * k);
+  piccola.getContext("2d").drawImage(src, 0, 0, piccola.width, piccola.height);
+  const r = raddrizza(piccola, v.angoli.map(([x, y]) => [x * k, y * k]), $("scanner").checked, v.rot);
+  const cv = v.box.querySelector("canvas.risultato"); cv.width = r.width; cv.height = r.height;
+  cv.getContext("2d").drawImage(r, 0, 0);
+}
+
+$("crea-pdf").onclick = async () => {
+  $("crea-pdf").disabled = true;
+  const immagini = [];
+  for (let i = 0; i < foto.length; i++) {
+    $("esito-foto").innerHTML = `<div class="avviso">⏳ Raddrizzo la foto ${i + 1} di ${foto.length}…</div>`;
+    await new Promise(r => setTimeout(r, 20));      // lascio aggiornare la pagina
+    const v = foto[i], c = raddrizza(v.sorgente, v.angoli, $("scanner").checked, v.rot);
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", $("scanner").checked ? 0.8 : 0.88));
+    immagini.push(await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(",")[1]); fr.readAsDataURL(blob); }));
+  }
+  $("esito-foto").innerHTML = '<div class="avviso">⏳ Creo il PDF…</div>';
+  try {
+    const risp = await fetch("/immagini/a_pdf", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ immagini, pagina: $("pagina").value, nome: $("nome-pdf").value }) });
+    const r = await scarica(risp, $("esito-foto"));
+    if (r) $("esito-foto").innerHTML = `<div class="ok">✅ <b>${esc(r.nome)}</b> nella cartella Download: ${r.info.pagine} pagin${r.info.pagine === 1 ? "a" : "e"}, ${mb(r.info.dimensione)}.</div>`;
+  } catch (e) { $("esito-foto").innerHTML = `<div class="errore">Errore: il programma è ancora aperto? (${esc(e.message)})</div>`; }
+  $("crea-pdf").disabled = !foto.length;
+};
+
+// ======================= PDF -> IMMAGINI =======================
+zona("zona-pdf", "file-pdf", async lista => {
+  for (const f of lista) {
+    $("esito-pdf").innerHTML = `<div class="avviso">⏳ Trasformo <b>${esc(f.name)}</b>…</div>`;
+    try {
+      const risp = await fetch("/immagini/da_pdf", { method: "POST", body: f, headers: { "Content-Type": "application/octet-stream",
+        "X-Nome": encodeURIComponent(f.name), "X-Qualita": $("qualita").value, "X-Formato": $("formato").value } });
+      const r = await scarica(risp, $("esito-pdf"));
+      if (r) $("esito-pdf").innerHTML = `<div class="ok">✅ <b>${esc(r.nome)}</b> nella cartella Download: ${r.info.pagine} immagin${r.info.pagine === 1 ? "e" : "i"} (${r.info.dpi} dpi), ${mb(r.info.dimensione)}.</div>`;
+    } catch (e) { $("esito-pdf").innerHTML = `<div class="errore">Errore: il programma è ancora aperto? (${esc(e.message)})</div>`; }
+  }
+});
+</script>
+</body>
+</html>

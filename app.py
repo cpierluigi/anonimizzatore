@@ -1,0 +1,283 @@
+"""Anonimizzatore personale (versione del prof, fuori dal corso).
+
+Tutto su questo PC, senza mandare nulla su internet:
+  /               -> anonimizzare documenti (PDF anche scansionati, Word, testo) o un testo incollato
+  /comprimi       -> comprimere i PDF con la minor perdita di qualita'
+  /pagine         -> unire, dividere, riordinare, ruotare, togliere pagine di PDF e foto
+  /pulisci        -> togliere i dati nascosti (autore, commenti, revisioni, allegati…) da PDF e Word
+  /immagini       -> PDF in immagini e foto (raddrizzate) in PDF
+  /aggiornamenti  -> controllare se ci sono versioni nuove (internet solo quando premi il pulsante)
+
+Usa OpenAI Privacy Filter (open source, Apache-2.0) + un filtro a regole.
+Si avvia con AVVIA.bat. Indirizzo: http://127.0.0.1:8771
+"""
+import base64
+import json
+import os
+import sys
+import threading
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, quote, unquote, urlparse
+
+QUI = Path(__file__).resolve().parent
+MODELLO = Path(os.environ.get("ANONIMIZZATORE_MODELLO", QUI / "modello"))
+PORTA = int(os.environ.get("ANONIMIZZATORE_PORTA", 8771))
+sys.path.insert(0, str(QUI))
+import documenti  # noqa: E402
+import lingue_ocr  # noqa: E402
+import comprimi  # noqa: E402
+import aggiornamenti  # noqa: E402
+import unisci  # noqa: E402
+import pulisci  # noqa: E402
+import immagini  # noqa: E402
+
+stato = {"pronto": False, "errore": None, "opf": None}
+blocco = threading.Lock()
+
+
+def carica_modello():
+    try:
+        from opf import OPF
+        m = OPF(model=str(MODELLO), device="cpu")
+        m.redact("Prova di avvio: Mario Rossi, mario@example.com")  # scalda il modello
+        stato["opf"] = m
+        stato["pronto"] = True
+        print("\n  Modello pronto. Puoi usare la pagina nel browser.\n")
+    except Exception as e:  # mostrato nella pagina
+        stato["errore"] = f"{type(e).__name__}: {e}"
+        print("\n  ERRORE nel caricare il modello:", stato["errore"], "\n")
+
+
+class Gestore(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def _invia(self, codice, corpo, tipo="application/json; charset=utf-8", extra=None):
+        dati = corpo.encode("utf-8") if isinstance(corpo, str) else corpo
+        self.send_response(codice)
+        self.send_header("Content-Type", tipo)
+        self.send_header("Content-Length", str(len(dati)))
+        self.send_header("Cache-Control", "no-store")
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(dati)
+
+    def _json(self, codice, oggetto):
+        self._invia(codice, json.dumps(oggetto, ensure_ascii=False))
+
+    def _leggi(self, massimo):
+        n = int(self.headers.get("Content-Length", 0))
+        if n > massimo:
+            # leggo e butto via il resto: cosi' il browser riceve il messaggio d'errore invece di «connessione interrotta»
+            resto = n
+            while resto > 0 and n <= 2 * 1024 ** 3:
+                pezzo = self.rfile.read(min(resto, 1024 * 1024))
+                if not pezzo:
+                    break
+                resto -= len(pezzo)
+            return None
+        return self.rfile.read(n)
+
+    def _leggi_json(self, massimo):
+        dati = self._leggi(massimo)
+        return None if dati is None else json.loads(dati.decode("utf-8"))
+
+    def do_GET(self):
+        url = urlparse(self.path)
+        pagine = {"/": "anonimizza.html", "/comprimi": "comprimi.html", "/aggiornamenti": "aggiornamenti.html",
+                  "/pagine": "unisci.html", "/unisci": "unisci.html", "/pulisci": "pulisci.html", "/immagini": "immagini.html"}
+        if url.path in pagine:
+            self._invia(200, (QUI / pagine[url.path]).read_bytes(), "text/html; charset=utf-8")
+        elif url.path == "/aggiornamenti/controlla":
+            try:
+                self._json(200, aggiornamenti.controlla())
+            except Exception as e:
+                self._json(200, {"errore": f"{type(e).__name__}: {e}"})
+        elif url.path == "/stato":
+            self._json(200, {"pronto": stato["pronto"], "errore": stato["errore"]})
+        elif url.path == "/documenti/stato":
+            self._json(200, documenti.stato(parse_qs(url.query).get("id", [""])[0]))
+        elif url.path == "/documenti/controllo":
+            self._json(200, documenti.controllo(parse_qs(url.query).get("id", [""])[0]))
+        elif url.path == "/liste":
+            self._json(200, documenti.carica_liste())
+        elif url.path == "/lingue":
+            self._json(200, lingue_ocr.elenco())
+        else:
+            self._invia(404, "{}")
+
+    def do_POST(self):
+        try:
+            if self.path == "/documenti/analizza":
+                return self._analizza_documento()
+            if self.path == "/documenti/crea":
+                return self._crea_documento()
+            if self.path == "/documenti/anteprima":
+                r = self._leggi_json(5 * 1024 * 1024)
+                return self._json(200, documenti.anteprima(r["id"], r["elementi"], r.get("opzioni")))
+            if self.path == "/liste":
+                r = self._leggi_json(20 * 1024 * 1024)
+                if r is None:
+                    raise ValueError("Liste troppo grandi: non salvate (quelle salvate sono rimaste come prima).")
+                return self._json(200, documenti.salva_liste(r))
+            if self.path == "/lingue/scegli":
+                return self._json(200, lingue_ocr.scegli((self._leggi_json(64 * 1024) or {}).get("lingue")))
+            if self.path == "/lingue/scarica":
+                return self._json(200, lingue_ocr.scarica((self._leggi_json(64 * 1024) or {}).get("codice", "")))
+            if self.path == "/comprimi/pdf":
+                return self._comprimi()
+            if self.path == "/chiudi":
+                self._json(200, {"ok": True})
+                # spengo dopo aver risposto (shutdown aspetta la fine di serve_forever: va in un altro thread)
+                threading.Thread(target=stato["server"].shutdown, daemon=True).start()
+                return
+            if self.path == "/unisci/carica":
+                return self._json(200, unisci.carica(self._nome(), self._leggi_o_errore()))
+            if self.path == "/unisci/crea":
+                r = self._leggi_json(10 * 1024 * 1024) or {}
+                base = (r.get("nome") or "documento.pdf").strip().rsplit(".", 1)[0] or "documento"
+                if r.get("dividi"):
+                    dati, info = unisci.dividi(r.get("sequenza") or [], base)
+                    return self._file(dati, base + "_pagine.zip", "application/zip", info)
+                dati, info = unisci.crea(r.get("sequenza") or [])
+                return self._file(dati, base + ".pdf", "application/pdf", info)
+            if self.path == "/pulisci/analizza":
+                return self._json(200, pulisci.analizza(self._nome(), self._leggi_o_errore()))
+            if self.path == "/pulisci/crea":
+                nome = self._nome()
+                dati, nuovo_nome, rimasti = pulisci.pulisci(nome, self._leggi_o_errore())
+                mime = "application/pdf" if nome.lower().endswith(".pdf") else \
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                return self._file(dati, nuovo_nome, mime, rimasti)
+            if self.path == "/immagini/da_pdf":
+                dati, nome, mime, info = immagini.da_pdf(self._nome(), self._leggi_o_errore(),
+                                                         self.headers.get("X-Qualita", "buona"), self.headers.get("X-Formato", "jpg"))
+                return self._file(dati, nome, mime, info)
+            if self.path == "/immagini/a_pdf":
+                r = self._leggi_json(400 * 1024 * 1024)
+                if r is None:
+                    raise ValueError("Troppe foto insieme: dividile in due PDF.")
+                foto = [base64.b64decode(x) for x in r.get("immagini") or []]
+                dati, info = immagini.a_pdf(foto, r.get("pagina", "a4"))
+                base = (r.get("nome") or "foto.pdf").strip().rsplit(".", 1)[0] or "foto"
+                return self._file(dati, base + ".pdf", "application/pdf", info)
+        except ValueError as e:          # errori spiegati in italiano (file sbagliato, pagine non valide…)
+            return self._json(200, {"errore": str(e)})
+        except Exception as e:
+            return self._json(200, {"errore": f"{type(e).__name__}: {e}"})
+        self._invia(404, "{}")
+
+    def _analizza_documento(self):
+        richiesta = self._leggi_json(60 * 1024 * 1024)
+        if richiesta is None:
+            return self._json(413, {"errore": "File troppo grande (massimo 40 MB)."})
+        if not stato["pronto"]:
+            return self._json(200, {"errore": stato["errore"] or "Il modello si sta ancora caricando: aspetta qualche secondo e riprova."})
+        dati = base64.b64decode(richiesta["dati"])
+        self._json(200, {"id": documenti.avvia_analisi(richiesta["nome"], dati, stato["opf"], blocco)})
+
+    def _crea_documento(self):
+        richiesta = self._leggi_json(5 * 1024 * 1024)
+        # il file vero si ricontrolla anche con l'OCR (pixel delle pagine scansionate); l'anteprima no, per velocita'
+        opzioni = {**(richiesta.get("opzioni") or {}), "controllo_ocr": True}
+        dati, nome, tipo, non_trovati, _ = documenti.crea(richiesta["id"], richiesta["elementi"], opzioni)
+        self._invia(200, dati, tipo, {
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(nome)}",
+            "X-Nome-File": quote(nome),
+            "X-Non-Trovati": quote(json.dumps(non_trovati[:50], ensure_ascii=False)),
+        })
+
+    def _nome(self):
+        return unquote(self.headers.get("X-Nome", "documento.pdf"))
+
+    def _leggi_o_errore(self):
+        dati = self._leggi(300 * 1024 * 1024)
+        if dati is None:
+            raise ValueError("File troppo grande (massimo 300 MB).")
+        return dati
+
+    def _file(self, dati, nome, mime, info):
+        self._invia(200, dati, mime, {
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(nome)}",
+            "X-Nome-File": quote(nome),
+            "X-Info": quote(json.dumps(info, ensure_ascii=False)),
+        })
+
+    def _comprimi(self):
+        dati = self._leggi(300 * 1024 * 1024)
+        if dati is None:
+            return self._json(413, {"errore": "File troppo grande (massimo 300 MB)."})
+        nome = unquote(self.headers.get("X-Nome", "documento.pdf"))
+        pdf, info = comprimi.comprimi(dati, self.headers.get("X-Livello", "alta"))
+        nuovo_nome = nome.rsplit(".", 1)[0] + ("" if info["originale"] else "_compresso") + ".pdf"
+        self._invia(200, pdf, "application/pdf", {
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(nuovo_nome)}",
+            "X-Nome-File": quote(nuovo_nome),
+            "X-Info": quote(json.dumps(info, ensure_ascii=False)),
+        })
+
+
+class Server(ThreadingHTTPServer):
+    """Su Windows il server standard puo' aprire DUE volte la stessa porta (SO_REUSEADDR):
+    cosi' un secondo avvio partirebbe in doppio. Qui la porta e' esclusiva."""
+    allow_reuse_address = False
+    daemon_threads = True
+
+    def server_bind(self):
+        import socket
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+def _registro_se_senza_finestra():
+    """Avviato senza finestra (pythonw): i messaggi e gli errori vanno in un file di registro."""
+    if sys.stdout is not None and sys.stderr is not None:
+        # con la finestra: un carattere che la finestra non sa scrivere non deve mai bloccare il programma
+        for flusso in (sys.stdout, sys.stderr):
+            try:
+                flusso.reconfigure(errors="replace")
+            except Exception:
+                pass
+        return
+    cartella = Path(os.environ.get("LOCALAPPDATA", QUI)) / "Anonimizzatore_personale"
+    cartella.mkdir(parents=True, exist_ok=True)
+    reg = cartella / "registro.txt"
+    if reg.exists() and reg.stat().st_size > 1_000_000:      # non lo lascio crescere all'infinito
+        reg.replace(cartella / "registro_vecchio.txt")
+    f = open(reg, "a", encoding="utf-8", buffering=1)
+    import time
+    f.write(f"\n=== avvio {time.strftime('%d/%m/%Y %H:%M:%S')} ===\n")
+    sys.stdout = sys.stderr = f
+
+
+def main():
+    _registro_se_senza_finestra()
+    url = f"http://127.0.0.1:{PORTA}"
+    try:
+        server = Server(("127.0.0.1", PORTA), Gestore)
+    except OSError:
+        # e' gia' acceso (doppio clic su AVVIA una seconda volta): apro solo il browser
+        print("Il programma è già acceso: apro il browser.")
+        if os.environ.get("ANONIMIZZATORE_NO_BROWSER") != "1":
+            webbrowser.open(url)
+        return
+    stato["server"] = server
+    if not (MODELLO / "config.json").exists():
+        stato["errore"] = "Manca il modello: esegui INSTALLA.bat (gli altri strumenti funzionano lo stesso)."
+        print(stato["errore"])
+    else:
+        threading.Thread(target=carica_modello, daemon=True).start()
+    print(f"\n  Anonimizzatore personale: {url}\n"
+          f"  Il modello si carica (circa 30-60 secondi).\n  Per chiudere: pulsante «Chiudi il programma» nella pagina.\n")
+    if os.environ.get("ANONIMIZZATORE_NO_BROWSER") != "1":
+        webbrowser.open(url)
+    server.serve_forever()
+    print("Programma chiuso.")
+
+
+if __name__ == "__main__":
+    main()

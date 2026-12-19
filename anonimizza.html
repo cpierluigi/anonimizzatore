@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anonimizzatore personale</title>
+<style>
+  :root { --navy:#1E1E3F; --viola:#7B5CFA; --teal:#2EC4B6; --corallo:#FF6B6B; --giallo:#FFD166; --chiaro:#F2F2FA; --verde:#06D6A0; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", Calibri, Arial, sans-serif; background: var(--chiaro); color: var(--navy); }
+  header { background: var(--navy); color:#fff; padding: 14px 24px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size: 1.5rem; }
+  header a { color: var(--giallo); font-weight: 600; }
+  .pill { background: var(--giallo); color: var(--navy); border-radius: 99px; padding: 4px 12px; font-weight: 700; font-size: .85rem; }
+  #stato { margin-left:auto; font-weight:600; }
+  main { max-width: 1100px; margin: 0 auto; padding: 18px; }
+  .card { background:#fff; border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  h2 { margin: 0 0 10px; font-size: 1.15rem; }
+  button { font: inherit; border: 0; border-radius: 10px; padding: 9px 14px; cursor: pointer; background: var(--chiaro); color: var(--navy); font-weight: 600; }
+  button.grande { background: var(--viola); color:#fff; font-size: 1.1rem; padding: 12px 22px; }
+  button.medio { background: var(--teal); color:#fff; font-size: 1.05rem; padding: 12px 18px; }
+  button.mini { padding: 2px 8px; font-size: .8rem; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: wait; }
+  #zona { border: 3px dashed #c9c9e0; border-radius: 14px; padding: 30px; text-align: center; cursor: pointer; background: #fafaff; }
+  #zona.sopra { border-color: var(--viola); background: #EDE7FF; }
+  #zona b { font-size: 1.15rem; }
+  .barra-fondo { background: var(--chiaro); border-radius: 10px; height: 26px; overflow: hidden; margin: 10px 0 4px; }
+  .barra { background: var(--viola); height: 100%; width: 0; color:#fff; font-weight: 700; line-height: 26px; padding-left: 10px; transition: width .4s; white-space: nowrap; }
+  .avviso { background: #FFF3C4; border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+  .errore { background: #FFE0E0; border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+  .ok { background: #D9F5E8; border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+  .controllo { line-height: 1.7; }
+  .controllo button { padding: 1px 8px; margin: 0 2px; }
+  .foglio.evidenzia { outline: 4px solid #E0457B; outline-offset: 3px; transition: outline-color .3s; }
+  .piccolo { font-size: .9rem; color: #4A4A68; }
+  .riga { display:flex; gap:8px; flex-wrap: wrap; align-items:center; margin: 8px 0; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border-bottom: 1px solid #ececf5; padding: 6px 8px; text-align: left; vertical-align: middle; }
+  th { background: var(--chiaro); position: sticky; top: 0; }
+  tr.spento td { opacity: .45; }
+  tr.spento td b { text-decoration: line-through; }
+  .et { display:inline-block; border-radius: 6px; padding: 1px 8px; font-size: .85rem; font-weight: 700; }
+  .gruppo { margin: 6px 0; }
+  .gruppo button { padding: 4px 10px; font-size: .85rem; }
+  input[type=text] { font: inherit; padding: 8px; border: 2px solid #d6d6e6; border-radius: 8px; flex: 1; min-width: 220px; }
+  textarea { width: 100%; min-height: 110px; font: 1rem/1.4 Calibri, Arial, sans-serif; padding: 8px; border: 2px solid #d6d6e6; border-radius: 8px; }
+  .nascosto { display: none; }
+  .tabella { max-height: 460px; overflow: auto; border: 1px solid #ececf5; border-radius: 10px; }
+  .due { display:grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 800px) { .due { grid-template-columns: 1fr; } }
+  details > summary { cursor: pointer; font-weight: 700; font-size: 1.1rem; }
+  label.opz { display:block; margin: 6px 0; }
+  #pagine { display:flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+  #pagine figure { margin:0; text-align:center; font-size:.85rem; color:#4A4A68; }
+  #pagine img { width: 320px; max-width: 100%; border: 1px solid #ccc; box-shadow: 0 2px 6px rgba(0,0,0,.12); cursor: zoom-in; background:#fff; }
+  #pagine img.grande { width: 100%; cursor: zoom-out; }
+  .barra-zone { flex-basis: 100%; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  #btn-zona.attivo { background: var(--giallo); }
+  .foglio { position: relative; display: inline-block; line-height: 0; }
+  .foglio img { display: block; }
+  #pagine.disegno .foglio img { width: 640px; cursor: crosshair; }
+  #pagine.disegno figure { flex-basis: 100%; }
+  .zona { position: absolute; border: 2px dashed #E53935; background: rgba(229, 57, 53, .15); box-sizing: border-box; line-height: 1; }
+  .zona.nuova { background: rgba(229, 57, 53, .3); }
+  .zona button.x { position: absolute; top: -10px; right: -10px; padding: 0 6px; border-radius: 99px; background: #fff; color: #B00020; font-size: .75rem; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  nav a { color:#fff; text-decoration:none; font-weight:600; padding: 6px 12px; border-radius: 99px; }
+  nav a.attivo { background: var(--giallo); color: var(--navy); }
+  #incolla { min-height: 120px; margin-bottom: 6px; }
+  #testo-anteprima { white-space: pre-wrap; background: var(--chiaro); border-radius: 10px; padding: 12px; max-height: 420px; overflow: auto; line-height: 1.6; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; background: var(--chiaro); border-radius: 99px; padding: 3px 4px 3px 10px; margin: 2px 0; font-size: .92rem; }
+  .chip button.x { padding: 0 7px; border-radius: 99px; background: #fff; color: #B00020; font-size: .8rem; line-height: 1.5; }
+  .chip button.x:hover { background: #FFE0E0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🕵️ Anonimizzatore</h1>
+  <nav><a href="/" class="attivo">🕵️ Anonimizza</a> <a href="/comprimi">🗜️ Comprimi</a> <a href="/pagine">📑 Pagine</a> <a href="/pulisci">🧹 Dati nascosti</a> <a href="/immagini">🖼️ Immagini</a> <a href="/aggiornamenti">🔄 Aggiornamenti</a></nav>
+  <button id="spegni" title="Spegne il programma su questo PC" style="margin-left:auto;background:#ffffff22;color:#fff">⏻ Chiudi il programma</button>
+<script>
+document.getElementById("spegni").onclick = async () => {
+  if (!confirm("Chiudo il programma? Per riaprirlo: doppio clic su AVVIA.bat.")) return;
+  try { await fetch("/chiudi", { method: "POST" }); } catch (e) {}
+  document.body.innerHTML = '<div style="font-family:Segoe UI,Arial;max-width:560px;margin:80px auto;text-align:center;color:#1E1E3F">' +
+    '<h1>⏻ Programma chiuso</h1><p>Puoi chiudere questa scheda.<br>Per riaprirlo: doppio clic su <b>AVVIA.bat</b>.</p></div>';
+};
+</script>
+  <span id="stato">⏳ Il modello si sta caricando…</span>
+</header>
+<main>
+  <div class="card">
+    <h2>1 · Trascina un documento o incolla un testo</h2>
+    <div class="due">
+      <div id="zona">
+        <b>📂 Trascina qui un file oppure clicca</b><br>
+        <span class="piccolo">PDF (anche scansionato) · Word .docx · testo .txt · max 40 MB</span>
+      </div>
+      <div>
+        <textarea id="incolla" placeholder="…oppure incolla qui un testo (email, messaggio, verbale)"></textarea>
+        <button id="vai-testo">🕵️ Anonimizza il testo</button>
+      </div>
+    </div>
+    <input type="file" id="file" accept=".pdf,.docx,.txt,.md,.csv" hidden>
+    <p class="piccolo">🔒 Il file non lascia questo computer: il modello e la lettura delle scansioni (OCR) girano qui, senza internet.</p>
+  </div>
+
+  <div class="card">
+    <details id="box-liste">
+      <summary>⭐ Le tue liste (si ricordano anche la prossima volta)</summary>
+      <div class="due" style="margin-top:10px">
+        <div><b>Copri sempre</b> <span class="piccolo">— una parola per riga: nome della scuola, soprannomi, targhe…</span>
+          <div id="chip-sempre" class="chips"></div>
+          <textarea id="lista-sempre" placeholder="ITIS Galileo Inventato&#10;Sezione 4B"></textarea></div>
+        <div><b>Non coprire mai</b> <span class="piccolo">— parole che l'IA copre per sbaglio: la tua città, nomi di materie…</span>
+          <div id="chip-mai" class="chips"></div>
+          <textarea id="lista-mai" placeholder="Torino&#10;Matematica"></textarea></div>
+      </div>
+      <div class="riga"><button id="salva-liste">💾 Salva le liste</button> <span id="msg-liste" class="piccolo"></span></div>
+      <p class="piccolo">Per eliminare una voce salvata clicca la <b>✕</b> sulla sua etichetta (si salva da sola). Puoi anche scrivere nei riquadri e premere «Salva».
+        Le liste valgono per i prossimi documenti che carichi. Sono salvate nella cartella del programma (file <i>liste_personali.json</i>): se il programma è sul NAS, sono sul NAS e valgono da tutti i PC. Non vanno mai su internet.</p>
+    </details>
+    <details id="box-lingue" style="margin-top:10px">
+      <summary>🌍 Lingue delle scansioni (OCR)</summary>
+      <p class="piccolo">Spunta le lingue in cui sono scritti i tuoi documenti scansionati (l'italiano è sempre attivo). Meglio poche: con troppe lingue l'OCR è più lento e sbaglia di più.
+        Una lingua che manca si può <b>scaricare</b> (qualche MB, dal sito ufficiale di Tesseract): serve internet solo per quel file, i tuoi documenti non escono dal computer.</p>
+      <div id="elenco-lingue" class="chips">Carico…</div>
+      <span id="msg-lingue" class="piccolo"></span>
+    </details>
+  </div>
+
+  <div class="card nascosto" id="card-analisi">
+    <h2>2 · Cerco i dati personali in <span id="nome-file"></span></h2>
+    <div class="barra-fondo"><div class="barra" id="barra">0%</div></div>
+    <p class="piccolo" id="avanzamento"></p>
+    <div id="msg-analisi"></div>
+  </div>
+
+  <div class="card nascosto" id="card-controllo">
+    <h2>3 · Controlla: cosa vuoi coprire?</h2>
+    <p>L'IA può sbagliare. <b>Togli la spunta</b> a ciò che non è un dato personale e <b>aggiungi</b> ciò che ha dimenticato. Le righe spuntate verranno coperte in <b>tutto</b> il documento, ovunque compaiano.</p>
+    <div id="gruppi"></div>
+    <div class="tabella"><table>
+      <thead><tr><th>Copri</th><th>Testo trovato</th><th>Tipo</th><th>Pagine</th><th>Trovato da</th><th>Liste</th></tr></thead>
+      <tbody id="righe"></tbody>
+    </table></div>
+    <div class="riga">
+      <input type="text" id="extra" placeholder="Altro da coprire (es. un soprannome, il nome della scuola, una targa)">
+      <button id="aggiungi">➕ Aggiungi</button>
+    </div>
+    <p class="piccolo">Consiglio: aggiungi anche i dettagli che fanno riconoscere una persona senza il nome (un ruolo unico, un luogo preciso). Con ⭐ e 🚫 lo metti nelle tue liste per la prossima volta.</p>
+  </div>
+
+  <div class="card nascosto" id="card-crea">
+    <h2>4 · Guarda l'anteprima e crea il file anonimo</h2>
+    <label class="opz"><input type="checkbox" id="opz-pseudo" checked> <b>Pseudonimi coerenti</b>: al posto dei nomi scrivi «Persona A», «Persona B»… (la stessa persona ha sempre la stessa lettera). Senza spunta: [PERSONA], [EMAIL]…</label>
+    <label class="opz"><input type="checkbox" id="opz-singoli" checked> <b>Copri anche nome o cognome da soli</b> (se l'IA ha trovato «Davide Russo», copre anche «prof. Russo»)</label>
+    <div id="scelta-stile" class="nascosto" style="margin:8px 0">
+      <b>Nel PDF:</b>
+      <label class="opz"><input type="radio" name="stile" value="testo" checked> ✍️ <b>Testo sostituito</b>: sfondo bianco e il sostituto scritto al posto del dato («prof.ssa Persona A»). Si legge come un documento normale.</label>
+      <label class="opz"><input type="radio" name="stile" value="nero"> ⬛ <b>Riquadro nero</b>: si vede chiaramente che qualcosa è stato tolto (lo pseudonimo è scritto in bianco dentro, se c'è spazio).</label>
+    </div>
+    <p class="piccolo" id="spiega-uscita"></p>
+    <div class="riga">
+      <button class="medio" id="anteprima">👁 Anteprima</button>
+      <button class="grande" id="crea">🛡️ Crea e scarica il file anonimo</button>
+      <span id="conta"></span>
+    </div>
+    <div id="msg-crea"></div>
+    <div id="box-anteprima" class="nascosto">
+      <div id="mappa"></div>
+      <div id="pagine"></div>
+      <div id="testo-anteprima" class="nascosto"></div>
+    </div>
+    <p class="avviso">✋ Prima di condividerlo, <b>apri il file creato e rileggilo</b>. Nessun filtro è perfetto: l'ultima parola spetta a te.</p>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const COLORI = { PERSONA:"#FFD166", EMAIL:"#9EE6DF", TELEFONO:"#C9BBFF", INDIRIZZO:"#FFB3B3", DATA:"#B8E2FF", LINK:"#D2F5C4",
+  CONTO:"#FFC98A", SEGRETO:"#FF9EC4", CODICE_FISCALE:"#FFC98A", IBAN:"#FFC98A", CARTA:"#FFC98A", AGGIUNTO:"#E0E0E0", LISTA:"#FFE89A" };
+const NOMI = { PERSONA:"Persone", EMAIL:"Email", TELEFONO:"Telefoni", INDIRIZZO:"Indirizzi", DATA:"Date", LINK:"Link", CONTO:"Conti e carte",
+  SEGRETO:"Password e chiavi", CODICE_FISCALE:"Codici fiscali", IBAN:"IBAN", CARTA:"Carte", AGGIUNTO:"Aggiunti da te", LISTA:"Dalla tua lista" };
+const FONTI = { ia: "IA", regole: "regole", te: "te", lista: "lista ⭐", maiuscolo: "IA? (testo MAIUSCOLO: controlla tu)", colonna: "colonna di nomi? (controlla tu)", periodo: "mese/anno (di solito non è un dato personale: controlla tu)",modulo: "modulo (dopo «Cognome:», «IBAN:»…)" };
+let lavoro = null, tipoFile = "", elementi = [], pronto = false, liste = { sempre: [], mai: [] };
+let zone = {}, disegno = false;   // zone manuali: { pagina: [{x0,y0,x1,y1} in frazioni 0-1] }
+
+async function controllaStato() {
+  try {
+    const r = await (await fetch("/stato")).json();
+    if (r.pronto) { pronto = true; $("stato").textContent = "✅ Modello pronto"; return; }
+    $("stato").textContent = r.errore ? "❌ " + r.errore : "⏳ Il modello si sta caricando…";
+  } catch { $("stato").textContent = "❌ Programma chiuso: riapri AVVIA.bat"; return; }
+  setTimeout(controllaStato, 2000);
+}
+controllaStato();
+
+// --- liste personali
+function mostraListe() {
+  $("lista-sempre").value = liste.sempre.join("\n"); $("lista-mai").value = liste.mai.join("\n");
+  for (const q of ["sempre", "mai"]) {
+    $("chip-" + q).innerHTML = liste[q].length
+      ? liste[q].map((t, i) => `<span class="chip">${esc(t)} <button class="x" title="Elimina dalla lista" data-togli="${q}" data-i="${i}">✕</button></span>`).join("")
+      : '<span class="piccolo">(vuota)</span>';
+  }
+  document.querySelectorAll("[data-togli]").forEach(b => b.onclick = () => {
+    const t = liste[b.dataset.togli][+b.dataset.i];
+    togliDaLista(b.dataset.togli, t);
+  });
+}
+async function togliDaLista(quale, testo) {
+  if (!listeLette && !(await caricaListe())) return;
+  liste[quale] = liste[quale].filter(x => x.toLowerCase() !== testo.toLowerCase());
+  mostraListe();
+  salvaListe(`🗑 «${testo}» eliminato da «${quale === "sempre" ? "Copri sempre" : "Non coprire mai"}».`);
+}
+// le liste si salvano SOLO dopo averle lette davvero: se la lettura non riesce (NAS lento, file rovinato)
+// salvare partirebbe da liste vuote e cancellerebbe quelle vere
+let listeLette = false;
+async function caricaListe() {
+  try {
+    const r = await (await fetch("/liste")).json();
+    if (r.errore) { $("msg-liste").textContent = "❌ " + r.errore; return false; }
+    liste = r; listeLette = true; mostraListe(); return true;
+  } catch { $("msg-liste").textContent = "❌ Non riesco a leggere le liste salvate: per sicurezza non le modifico."; return false; }
+}
+// i salvataggi vanno in fila, uno alla volta: con tanti ⭐ di seguito non si accavallano
+// (prima la risposta di un salvataggio vecchio poteva cancellare una voce appena aggiunta)
+let codaListe = Promise.resolve(), salvataggiInAttesa = 0;
+function salvaListe(msg) {
+  salvataggiInAttesa++;
+  codaListe = codaListe.then(() => salvaOra(msg)).catch(() => {}).finally(() => salvataggiInAttesa--);
+  return codaListe;
+}
+async function salvaOra(msg) {
+  if (!listeLette && !(await caricaListe())) return;
+  const daSalvare = { sempre: $("lista-sempre").value.split("\n"), mai: $("lista-mai").value.split("\n") };
+  let r;
+  try {
+    r = await (await fetch("/liste", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(daSalvare) })).json();
+  } catch { r = { errore: "Liste non salvate (il programma non risponde). Quelle salvate sono rimaste come prima." }; }
+  if (r.errore) { $("msg-liste").textContent = "❌ " + r.errore; return; }
+  if (salvataggiInAttesa <= 1) { liste = r; mostraListe(); }   // se ne arriva un altro, vale quello
+  $("msg-liste").textContent = msg || "✅ Salvate. Valgono dal prossimo documento.";
+}
+$("salva-liste").onclick = () => salvaListe();
+caricaListe();
+async function inLista(quale, testo) {
+  if (!listeLette && !(await caricaListe())) return;
+  if (!liste[quale].some(x => x.toLowerCase() === testo.toLowerCase())) liste[quale].push(testo);
+  const altra = quale === "sempre" ? "mai" : "sempre";
+  liste[altra] = liste[altra].filter(x => x.toLowerCase() !== testo.toLowerCase());
+  mostraListe(); salvaListe(`✅ «${testo}» aggiunto a «${quale === "sempre" ? "Copri sempre" : "Non coprire mai"}».`);
+}
+
+// --- 1 · scelta del file
+$("zona").onclick = () => $("file").click();
+$("zona").ondragover = e => { e.preventDefault(); $("zona").classList.add("sopra"); };
+$("zona").ondragleave = () => $("zona").classList.remove("sopra");
+$("zona").ondrop = e => { e.preventDefault(); $("zona").classList.remove("sopra"); if (e.dataTransfer.files[0]) carica(e.dataTransfer.files[0]); };
+$("file").onchange = e => { if (e.target.files[0]) carica(e.target.files[0]); e.target.value = ""; };
+$("vai-testo").onclick = () => {
+  const t = $("incolla").value; if (!t.trim()) { $("incolla").focus(); return; }
+  carica(new File([t], "testo_incollato.txt", { type: "text/plain" }));
+};
+
+function aB64(file) {
+  return new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.onerror = ko; r.readAsDataURL(file); });
+}
+
+async function carica(file) {
+  ["card-controllo", "card-crea", "box-anteprima"].forEach(id => $(id).classList.add("nascosto"));
+  $("card-analisi").classList.remove("nascosto"); $("msg-analisi").innerHTML = ""; $("msg-crea").innerHTML = "";
+  $("nome-file").textContent = file.name; $("barra").style.width = "0"; $("barra").textContent = "0%";
+  if (!pronto) { $("msg-analisi").innerHTML = '<div class="avviso">Il modello si sta ancora caricando: aspetta «✅ Modello pronto» in alto e riprova.</div>'; return; }
+  if (file.size > 40 * 1024 * 1024) { $("msg-analisi").innerHTML = '<div class="errore">File troppo grande (massimo 40 MB).</div>'; return; }
+  $("avanzamento").textContent = "Leggo il file…";
+  try {
+    const r = await (await fetch("/documenti/analizza", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nome: file.name, dati: await aB64(file) }) })).json();
+    if (r.errore) { $("msg-analisi").innerHTML = `<div class="errore">${esc(r.errore)}</div>`; $("avanzamento").textContent = ""; return; }
+    lavoro = r.id; zone = {}; disegno = false; segui();
+  } catch (e) { $("msg-analisi").innerHTML = `<div class="errore">Errore: il programma è ancora aperto? (${esc(e.message)})</div>`; }
+}
+
+// --- 2 · avanzamento
+async function segui() {
+  const r = await (await fetch("/documenti/stato?id=" + lavoro)).json();
+  if (r.errore && !r.finito) { $("msg-analisi").innerHTML = `<div class="errore">${esc(r.errore)}</div>`; return; }
+  let pct, testo;
+  if (r.fase === "lettura") {
+    pct = Math.round(r.pagine_lette / Math.max(r.pagine, 1) * 30);
+    testo = `Leggo la pagina ${Math.min(r.pagine_lette + 1, r.pagine)} di ${r.pagine}` + (r.ocr.length ? ` · ${r.ocr.length} scansionate lette con l'OCR (qualche secondo l'una)` : "");
+  } else {
+    pct = 30 + Math.round((r.totale ? r.fatti / r.totale : 1) * 70);
+    testo = (r.tipo === "pdf" ? `${r.pagine} pagine · ` : "") + `cerco i dati: pezzo ${r.fatti} di ${r.totale}` + (r.finito ? ` · finito in ${r.secondi} secondi` : " · circa 5 secondi a pezzo");
+  }
+  if (r.finito) pct = 100;
+  $("barra").style.width = Math.max(pct, 3) + "%"; $("barra").textContent = pct + "%"; $("avanzamento").textContent = testo;
+  if (!r.finito) { setTimeout(segui, 1000); return; }
+  tipoFile = r.tipo;
+  let msg = "";
+  if (r.errore) {
+    // analisi incompleta: non faccio creare il file (potrebbe mancare qualche dato)
+    $("msg-analisi").innerHTML = `<div class="errore">Si è fermato: ${esc(r.errore)}<br>Per sicurezza non creo il file anonimo: potrebbe non aver trovato tutti i dati. Ricarica il documento (se succede ancora, riavvia il programma).</div>`;
+    return;
+  }
+  for (const a of (r.avvisi || [])) msg += `<div class="avviso">⚠️ ${esc(a)}</div>`;
+  if (r.ocr && r.ocr.length) msg += `<div class="avviso">📷 ${r.ocr.length === r.pagine ? "Tutte le pagine erano scansionate" : "Pagine scansionate: " + r.ocr.join(", ")}: le ho lette con l'<b>OCR</b>. L'OCR può sbagliare qualche lettera (soprattutto con scansioni storte o scritte a mano): guarda bene l'anteprima.</div>`;
+  if (r.vuote && r.vuote.length) msg += `<div class="avviso">⚠️ ${r.vuote.length === r.pagine ? "Il documento non contiene testo leggibile" : "Pagine senza testo leggibile: " + r.vuote.join(", ")}. Controllale tu.</div>`;
+  $("msg-analisi").innerHTML = msg;
+  elementi = (r.trovati || []).map(t => ({ ...t }));
+  disegna();
+  $("card-controllo").classList.remove("nascosto"); $("card-crea").classList.remove("nascosto");
+  $("scelta-stile").classList.toggle("nascosto", tipoFile !== "pdf");
+  $("spiega-uscita").innerHTML = {
+    pdf: "Avrai lo <b>stesso PDF</b>. In tutti e due i casi i dati vengono <b>tolti davvero</b> dal file (anche dai pixel delle pagine scansionate) e vengono cancellati autore e titolo nascosti. Se il sostituto è più lungo del dato, viene scritto più piccolo o accorciato («P. A»).",
+    docx: "Avrai lo <b>stesso documento Word</b>, con i dati sostituiti: formattazione e immagini restano. Vengono coperti anche intestazioni, note, commenti, revisioni e i nomi di chi ha scritto commenti e revisioni.",
+    txt: "Avrai lo stesso testo, con i dati sostituiti." }[tipoFile];
+}
+
+// --- 3 · controllo
+function disegna() {
+  const tipi = [...new Set(elementi.map(e => e.etichetta))];
+  $("gruppi").innerHTML = tipi.map(t => {
+    const n = elementi.filter(e => e.etichetta === t), si = n.filter(e => e.copri).length;
+    return `<span class="gruppo"><span class="et" style="background:${COLORI[t] || "#ddd"}">${NOMI[t] || t}: ${si}/${n.length}</span>
+      <button data-tutti="${t}">tutti</button> <button data-nessuno="${t}">nessuno</button></span>`;
+  }).join(" &nbsp; ") || '<div class="ok">Nessun dato personale trovato. Controlla comunque il documento, e aggiungi qui sotto ciò che vuoi coprire.</div>';
+  $("righe").innerHTML = elementi.map((e, i) => `<tr class="${e.copri ? "" : "spento"}">
+    <td><input type="checkbox" data-i="${i}" ${e.copri ? "checked" : ""}></td>
+    <td><b>${esc(e.testo)}</b>${e.volte > 1 ? ` <span class="piccolo">×${e.volte}</span>` : ""}</td>
+    <td><span class="et" style="background:${COLORI[e.etichetta] || "#ddd"}">${NOMI[e.etichetta] || e.etichetta}</span></td>
+    <td class="piccolo">${(e.pagine || []).slice(0, 8).join(", ")}${(e.pagine || []).length > 8 ? "…" : ""}</td>
+    <td class="piccolo">${(e.fonti || []).map(f => FONTI[f] || f).join(" + ")}</td>
+    <td><button class="mini" title="Copri sempre, anche nei prossimi documenti" data-sempre="${i}">⭐</button>
+        <button class="mini" title="Non coprire mai, anche nei prossimi documenti" data-mai="${i}">🚫</button></td></tr>`).join("");
+  document.querySelectorAll("[data-i]").forEach(c => c.onchange = () => { elementi[+c.dataset.i].copri = c.checked; disegna(); });
+  document.querySelectorAll("[data-tutti]").forEach(b => b.onclick = () => { elementi.forEach(e => { if (e.etichetta === b.dataset.tutti) e.copri = true; }); disegna(); });
+  document.querySelectorAll("[data-nessuno]").forEach(b => b.onclick = () => { elementi.forEach(e => { if (e.etichetta === b.dataset.nessuno) e.copri = false; }); disegna(); });
+  document.querySelectorAll("[data-sempre]").forEach(b => b.onclick = () => { const e = elementi[+b.dataset.sempre]; e.copri = true; inLista("sempre", e.testo); disegna(); });
+  document.querySelectorAll("[data-mai]").forEach(b => b.onclick = () => { const e = elementi[+b.dataset.mai]; e.copri = false; inLista("mai", e.testo); disegna(); });
+  $("conta").textContent = `${elementi.filter(e => e.copri).length} dati da coprire`;
+}
+function aggiungi() {
+  const t = $("extra").value.trim(); if (t.length < 2) return;
+  elementi.unshift({ testo: t, etichetta: "AGGIUNTO", pagine: [], fonti: ["te"], volte: 1, copri: true });
+  $("extra").value = ""; disegna();
+}
+$("aggiungi").onclick = aggiungi;
+$("extra").onkeydown = e => { if (e.key === "Enter") aggiungi(); };
+
+// --- 4 · anteprima e creazione
+function richiesta() {
+  return JSON.stringify({ id: lavoro,
+    elementi: elementi.filter(e => e.copri).map(e => ({ testo: e.testo, etichetta: e.etichetta === "AGGIUNTO" ? "DATO" : e.etichetta,
+      singoli: !(e.fonti && e.fonti.length && e.fonti.every(f => f === "maiuscolo" || f === "colonna")) })),
+    opzioni: { pseudonimi: $("opz-pseudo").checked, nomi_singoli: $("opz-singoli").checked,
+               stile: document.querySelector("input[name=stile]:checked").value, zone } });
+}
+// --- zone manuali sull'anteprima (firme, timbri, foto…)
+let ultimaAnteprima = null;
+function quanteZone() { return Object.values(zone).reduce((n, l) => n + l.length, 0); }
+function mostraPagine(r) {
+  ultimaAnteprima = r;
+  const n = quanteZone();
+  $("pagine").className = disegno ? "disegno" : "";
+  $("pagine").innerHTML =
+    `<div class="barra-zone">
+       <button id="btn-zona" class="${disegno ? "attivo" : ""}">${disegno ? "✅ Ho finito di disegnare" : "✏️ Copri una zona a mano"}</button>
+       <span class="piccolo">${disegno ? "Trascina col mouse sulla pagina per coprire una zona (firma, timbro, foto…). Puoi farne quante vuoi." : "Per firme, timbri, foto e tutto ciò che l'IA non vede."}</span>
+       ${n ? `<span class="chip">${n} zon${n === 1 ? "a" : "e"} a mano <button class="x" id="togli-zone" title="Togli tutte le zone">✕</button></span>` : ""}
+     </div>` +
+    r.immagini.map((b, i) => `<figure><div class="foglio" data-p="${i}"><img src="data:image/png;base64,${b}" alt="pagina ${i + 1}" draggable="false">
+       ${(zone[i] || []).map((z, k) => `<div class="zona" style="left:${z.x0 * 100}%;top:${z.y0 * 100}%;width:${(z.x1 - z.x0) * 100}%;height:${(z.y1 - z.y0) * 100}%">
+          <button class="x" data-zp="${i}" data-zk="${k}" title="Togli questa zona">✕</button></div>`).join("")}
+       </div><figcaption>pagina ${i + 1}</figcaption></figure>`).join("") +
+    (r.pagine_totali > r.immagini.length ? `<p class="piccolo">Mostro le prime ${r.immagini.length} pagine di ${r.pagine_totali} (le zone a mano si possono disegnare solo su queste).</p>` : "");
+  $("btn-zona").onclick = () => { disegno = !disegno; mostraPagine(ultimaAnteprima); };
+  if ($("togli-zone")) $("togli-zone").onclick = () => { zone = {}; $("anteprima").click(); };
+  document.querySelectorAll("[data-zk]").forEach(b => b.onclick = ev => {
+    ev.stopPropagation(); zone[b.dataset.zp].splice(+b.dataset.zk, 1); $("anteprima").click();
+  });
+  document.querySelectorAll("#pagine .foglio").forEach(f => {
+    const im = f.querySelector("img");
+    if (!disegno) { im.onclick = () => im.classList.toggle("grande"); return; }
+    f.onmousedown = ev => {
+      if (ev.target.closest("button")) return;
+      ev.preventDefault();
+      const box = f.getBoundingClientRect();
+      const fr = e => ({ x: Math.min(1, Math.max(0, (e.clientX - box.left) / box.width)), y: Math.min(1, Math.max(0, (e.clientY - box.top) / box.height)) });
+      const a = fr(ev), nuovo = document.createElement("div");
+      nuovo.className = "zona nuova"; f.appendChild(nuovo);
+      const muovi = e => {
+        const b = fr(e);
+        Object.assign(nuovo.style, { left: Math.min(a.x, b.x) * 100 + "%", top: Math.min(a.y, b.y) * 100 + "%",
+          width: Math.abs(b.x - a.x) * 100 + "%", height: Math.abs(b.y - a.y) * 100 + "%" });
+      };
+      const fine = e => {
+        document.removeEventListener("mousemove", muovi); document.removeEventListener("mouseup", fine);
+        const b = fr(e);
+        const z = { x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) };
+        if (z.x1 - z.x0 < 0.005 || z.y1 - z.y0 < 0.003) { nuovo.remove(); return; }   // clic senza trascinare
+        (zone[f.dataset.p] = zone[f.dataset.p] || []).push(z);
+        $("anteprima").click();     // rifaccio l'anteprima: la zona compare coperta
+      };
+      document.addEventListener("mousemove", muovi); document.addEventListener("mouseup", fine);
+    };
+  });
+}
+// --- lingue dell'OCR
+async function caricaLingue() {
+  try { mostraLingue(await (await fetch("/lingue")).json()); }
+  catch { $("elenco-lingue").textContent = "Non riesco a leggere le lingue: riavvia il programma."; }
+}
+function mostraLingue(r) {
+  if (r.errore) { $("msg-lingue").textContent = "⚠️ " + r.errore; return; }
+  const ordinate = [...r.lingue].sort((a, b) => (b.installata - a.installata));
+  $("elenco-lingue").innerHTML = ordinate.map(l => l.installata
+    ? `<label class="chip"><input type="checkbox" data-lingua="${l.codice}" ${l.usata ? "checked" : ""} ${l.codice === "ita" ? "disabled" : ""}> ${esc(l.nome)}</label>`
+    : `<button class="chip" data-scarica="${l.codice}">⬇️ ${esc(l.nome)}</button>`).join(" ");
+  document.querySelectorAll("[data-lingua]").forEach(c => c.onchange = async () => {
+    const lingue = [...document.querySelectorAll("[data-lingua]:checked")].map(x => x.dataset.lingua);
+    const r = await (await fetch("/lingue/scegli", { method: "POST", body: JSON.stringify({ lingue }) })).json();
+    if (r.errore) { $("msg-lingue").textContent = "⚠️ " + r.errore; caricaLingue(); return; }
+    mostraLingue(r);
+    $("msg-lingue").textContent = "✅ Salvato: vale dal prossimo documento che carichi.";
+  });
+  document.querySelectorAll("[data-scarica]").forEach(b => b.onclick = async () => {
+    document.querySelectorAll("[data-scarica]").forEach(x => x.disabled = true);
+    $("msg-lingue").textContent = `⏳ Scarico ${b.textContent.slice(3)}… (qualche secondo, dipende dalla connessione)`;
+    try {
+      const r = await (await fetch("/lingue/scarica", { method: "POST", body: JSON.stringify({ codice: b.dataset.scarica }) })).json();
+      if (r.errore) { $("msg-lingue").textContent = "⚠️ " + r.errore; caricaLingue(); return; }
+      $("msg-lingue").textContent = `✅ ${b.textContent.slice(3)} scaricato e attivato: vale dal prossimo documento che carichi.`;
+      mostraLingue(r);
+    } catch { $("msg-lingue").textContent = "⚠️ Il programma non risponde: riavvialo e riprova."; caricaLingue(); }
+  });
+}
+caricaLingue();
+
+// --- controllo finale: il file creato viene riletto e si cerca ogni dato che doveva sparire
+let ultimoRapportoFinale = "";
+function rapportoControllo(c, finale) {
+  if (!c || c.errore) return "";
+  const righe = [`<b>🔍 Controllo ${finale ? "finale del file creato" : "dell'anteprima"}</b>`];
+  righe.push(`✅ Coperti <b>${c.dati}</b> dati su ${c.dati_totali} (${c.volte} punti in tutto).`);
+  if (tipoFile === "pdf") {
+    let r = `✅ Ho riletto ${c.pagine === 1 ? "la pagina" : `tutte le ${c.pagine} pagine`}`;
+    if (c.da_ocr) r += c.con_ocr ? `, e ${c.pagine_ocr} di ${c.da_ocr} con scansioni o immagini anche con l'<b>OCR</b> (i pixel).`
+                                 : `. Le ${c.da_ocr} con scansioni o immagini le ricontrollo con l'OCR quando crei il file.`;
+    righe.push(r + (r.endsWith(".") ? "" : "."));
+  } else righe.push("✅ Ho riletto tutto il documento (anche intestazioni, note e commenti).");
+  for (const x of c.leggibili)
+    righe.push(`🔴 <b>${esc(x.testo)}</b> si legge ancora` + (x.pagine.length
+      ? ` a pagina ${x.pagine.map(p => `${p} <button class="piccolo" data-vai="${p}">👁 Vai</button>`).join(", ")}` : "") + ".");
+  if (c.non_trovati.length)
+    righe.push(`⚠️ Non li ho ritrovati nel documento (spezzati su due righe o scritti diversamente): <b>${c.non_trovati.map(esc).join(" · ")}</b>. Cercali tu e coprili con una zona a mano.`);
+  for (const a of c.avvisi) righe.push("⚠️ " + esc(a));
+  righe.push(c.nascosti.length
+    ? `ℹ️ Restano dati nascosti nel file: ${c.nascosti.map(n => esc(n.cosa)).join(" · ")}. Per toglierli usa <a href="/pulisci">🧹 Dati nascosti</a>.`
+    : "✅ Dati nascosti (autore, commenti, allegati…): nessuno.");
+  const tuttoOk = c.esito === "ok";
+  righe.push(tuttoOk ? "<b>✅ Nessun dato da coprire si legge ancora.</b> Dai comunque un'occhiata all'anteprima."
+                     : "<b>🔴 Controlla i punti segnalati prima di condividere il file.</b>");
+  return `<div class="${tuttoOk ? "ok" : "errore"} controllo">${righe.join("<br>")}</div>`;
+}
+function attivaVai() {
+  document.querySelectorAll("[data-vai]").forEach(b => b.onclick = () => vaiPagina(+b.dataset.vai));
+}
+async function vaiPagina(n) {
+  const rapporto = $("msg-crea").innerHTML;
+  if (!document.querySelector(`#pagine .foglio[data-p="${n - 1}"]`)) {
+    await $("anteprima").onclick();               // rifaccio l'anteprima con le scelte attuali
+    $("msg-crea").innerHTML = rapporto; attivaVai();   // tengo il rapporto che c'era
+  }
+  const f = document.querySelector(`#pagine .foglio[data-p="${n - 1}"]`);
+  if (!f) { alert(`La pagina ${n} non è nell'anteprima (mostro solo le prime 30 pagine): aprila nel file creato.`); return; }
+  f.scrollIntoView({ behavior: "smooth", block: "center" });
+  f.classList.add("evidenzia"); setTimeout(() => f.classList.remove("evidenzia"), 2500);
+}
+function avvisoNonTrovati(l) {
+  return l.length ? `<div class="errore">⚠️ Attenzione: questi dati <b>non sono coperti</b> (non li ho ritrovati, oppure rileggendo il file creato si leggono ancora; di solito sono spezzati su due righe o scritti in modo diverso): <b>${l.map(esc).join(" · ")}</b>. Controlla quei punti e coprili con una zona a mano.</div>` : "";
+}
+$("anteprima").onclick = async () => {
+  $("anteprima").disabled = true; $("msg-crea").innerHTML = '<div class="avviso">Preparo l\'anteprima…</div>';
+  try {
+    const r = await (await fetch("/documenti/anteprima", { method: "POST", headers: { "Content-Type": "application/json" }, body: richiesta() })).json();
+    if (r.errore) { $("msg-crea").innerHTML = `<div class="errore">${esc(r.errore)}</div>`; }
+    else {
+      $("msg-crea").innerHTML = r.controllo ? rapportoControllo(r.controllo, false) : avvisoNonTrovati(r.non_trovati);
+      attivaVai();
+      const voci = Object.entries(r.mappa || {}).sort((a, b) => a[0].localeCompare(b[0], "it", { numeric: true }));
+      const aperta = $("mappa").querySelector("details")?.open;
+      const valore = o => {
+        const inEl = elementi.some(e => e.copri && e.testo.toLowerCase() === o.toLowerCase());
+        const inLista = liste.sempre.some(x => x.toLowerCase() === o.toLowerCase());
+        return `<span class="chip">${inLista ? "⭐ " : ""}${esc(o)}${inEl || inLista ? ` <button class="x" title="Non coprire più${inLista ? " e togli dalla lista ⭐" : ""}" data-scopri="${esc(o)}">✕</button>` : ""}</span>`;
+      };
+      $("mappa").innerHTML = voci.length ? `<details ${aperta ? "open" : ""}><summary>🔑 Chi è chi (questa tabella resta qui: NON finisce nel file)</summary>
+        <p class="piccolo">La ✕ toglie quel testo da ciò che viene coperto (e dalla lista ⭐, se c'era) e rifà l'anteprima.</p>
+        <table>${voci.map(([p, o]) => `<tr><td><b>${esc(p)}</b></td><td>${o.map(valore).join(" ")}</td></tr>`).join("")}</table></details>` : "";
+      document.querySelectorAll("[data-scopri]").forEach(b => b.onclick = () => {
+        const t = b.dataset.scopri.toLowerCase();
+        elementi.forEach(e => { if (e.testo.toLowerCase() === t) e.copri = false; });
+        if (liste.sempre.some(x => x.toLowerCase() === t)) togliDaLista("sempre", b.dataset.scopri);
+        disegna(); $("anteprima").click();
+      });
+      if (r.immagini) {
+        $("testo-anteprima").classList.add("nascosto");
+        mostraPagine(r);
+      } else {
+        $("pagine").innerHTML = '<button id="copia-testo">📋 Copia il testo anonimo</button>';
+        $("copia-testo").onclick = () => { navigator.clipboard.writeText(r.testo); $("copia-testo").textContent = "✅ Copiato"; };
+        $("testo-anteprima").classList.remove("nascosto"); $("testo-anteprima").textContent = r.testo;
+      }
+      $("box-anteprima").classList.remove("nascosto");
+    }
+  } catch (e) { $("msg-crea").innerHTML = `<div class="errore">Errore: ${esc(e.message)}</div>`; }
+  $("anteprima").disabled = false;
+};
+$("crea").onclick = async () => {
+  $("crea").disabled = true; $("msg-crea").innerHTML = '<div class="avviso">Creo il file e poi lo ricontrollo tutto (con le pagine scansionate ci vuole qualche secondo in più)…</div>';
+  try {
+    const risp = await fetch("/documenti/crea", { method: "POST", headers: { "Content-Type": "application/json" }, body: richiesta() });
+    if ((risp.headers.get("Content-Type") || "").startsWith("application/json")) {
+      const r = await risp.json(); $("msg-crea").innerHTML = `<div class="errore">${esc(r.errore)}</div>`;
+    } else {
+      const nome = decodeURIComponent(risp.headers.get("X-Nome-File") || "documento_anonimo");
+      const nonTrovati = JSON.parse(decodeURIComponent(risp.headers.get("X-Non-Trovati") || "%5B%5D"));
+      const a = document.createElement("a"); a.href = URL.createObjectURL(await risp.blob()); a.download = nome; a.click();
+      let c = null;
+      try { c = await (await fetch("/documenti/controllo?id=" + lavoro)).json(); } catch {}
+      ultimoRapportoFinale = c && !c.errore ? rapportoControllo(c, true) : avvisoNonTrovati(nonTrovati);
+      $("msg-crea").innerHTML = `<div class="ok">✅ Creato <b>${esc(nome)}</b>: lo trovi nella cartella Download.</div>` + ultimoRapportoFinale;
+      attivaVai();
+    }
+  } catch (e) { $("msg-crea").innerHTML = `<div class="errore">Errore: ${esc(e.message)}</div>`; }
+  $("crea").disabled = false;
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pagine PDF</title>
+<style>
+  :root { --navy:#1E1E3F; --viola:#7B5CFA; --teal:#2EC4B6; --giallo:#FFD166; --chiaro:#F2F2FA; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", Calibri, Arial, sans-serif; background: var(--chiaro); color: var(--navy); }
+  header { background: var(--navy); color:#fff; padding: 14px 24px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size: 1.5rem; }
+  nav a { color:#fff; text-decoration:none; font-weight:600; padding: 6px 12px; border-radius: 99px; }
+  nav a.attivo { background: var(--giallo); color: var(--navy); }
+  main { max-width: 1100px; margin: 0 auto; padding: 18px; }
+  .card { background:#fff; border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  h2 { margin: 0 0 10px; font-size: 1.15rem; }
+  #zona { border: 3px dashed #c9c9e0; border-radius: 14px; padding: 22px; text-align: center; cursor: pointer; background: #fafaff; }
+  #zona.sopra { border-color: var(--viola); background: #EDE7FF; }
+  #zona b { font-size: 1.15rem; }
+  button { font: inherit; border: 0; border-radius: 10px; padding: 7px 12px; cursor: pointer; background: var(--chiaro); color: var(--navy); font-weight: 600; }
+  button:disabled { opacity: .35; cursor: default; }
+  button.grande { background: var(--viola); color:#fff; font-size: 1.05rem; padding: 11px 18px; }
+  button.verde { background: var(--teal); color:#fff; }
+  input[type=text] { font: inherit; padding: 7px 9px; border: 1px solid #c9c9e0; border-radius: 8px; }
+  .piccolo { font-size: .9rem; color: #4A4A68; }
+  .avviso { background: #FFF3C4; border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+  .errore { background: #FFE0E0; border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+  .ok { background: #D9F5E8; border-radius: 10px; padding: 12px 14px; margin: 8px 0; font-size: 1.05rem; }
+  .riga { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  #file-caricati { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 99px; color: #fff; font-size: .9rem; }
+  .chip button { background: rgba(255,255,255,.25); color: #fff; padding: 0 7px; border-radius: 99px; }
+  #griglia { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; min-height: 60px; }
+  .tessera { width: 136px; background: #fff; border: 3px solid #e4e4f0; border-radius: 12px; padding: 6px; text-align: center; cursor: grab; position: relative; user-select: none; }
+  .tessera.trascino { opacity: .4; }
+  .tessera.qui { border-color: var(--viola); box-shadow: -6px 0 0 var(--viola); }
+  .tessera .imm { height: 120px; display: flex; align-items: center; justify-content: center; }
+  .tessera img { max-width: 110px; max-height: 110px; border: 1px solid #ccc; background: #fff; transition: transform .2s; pointer-events: none; }
+  .tessera .num { position: absolute; top: 4px; left: 6px; font-weight: 700; color: var(--viola); font-size: .85rem; }
+  .tessera .eti { font-size: .75rem; color: #4A4A68; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tessera .tasti { display: flex; justify-content: center; gap: 4px; margin-top: 4px; }
+  .tessera .tasti button { padding: 2px 8px; font-size: .85rem; }
+  .tessera .tasti .x { color: #B00020; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📑 Pagine PDF</h1>
+  <nav><a href="/">🕵️ Anonimizza</a> <a href="/comprimi">🗜️ Comprimi</a> <a href="/pagine" class="attivo">📑 Pagine</a> <a href="/pulisci">🧹 Dati nascosti</a> <a href="/immagini">🖼️ Immagini</a> <a href="/aggiornamenti">🔄 Aggiornamenti</a></nav>
+  <button id="spegni" title="Spegne il programma su questo PC" style="margin-left:auto;background:#ffffff22;color:#fff">⏻ Chiudi il programma</button>
+<script>
+document.getElementById("spegni").onclick = async () => {
+  if (!confirm("Chiudo il programma? Per riaprirlo: doppio clic su AVVIA.bat.")) return;
+  try { await fetch("/chiudi", { method: "POST" }); } catch (e) {}
+  document.body.innerHTML = '<div style="font-family:Segoe UI,Arial;max-width:560px;margin:80px auto;text-align:center;color:#1E1E3F">' +
+    '<h1>⏻ Programma chiuso</h1><p>Puoi chiudere questa scheda.<br>Per riaprirlo: doppio clic su <b>AVVIA.bat</b>.</p></div>';
+};
+</script>
+</header>
+<main>
+  <div class="card">
+    <h2>1 · Aggiungi i file</h2>
+    <div id="zona"><b>📂 Trascina qui i PDF (anche tanti insieme) oppure clicca per sceglierli</b><br>
+      <span class="piccolo">anche foto JPG/PNG: diventano pagine · resta tutto su questo PC</span></div>
+    <input type="file" id="file" accept=".pdf,.jpg,.jpeg,.png,.bmp,.gif,.tif,.tiff,.webp" multiple hidden>
+    <div id="msg-carica"></div>
+    <div id="file-caricati"></div>
+  </div>
+  <div class="card">
+    <h2>2 · Sistema le pagine</h2>
+    <p class="piccolo"><b>Trascina</b> una pagina per spostarla · <b>↻</b> la gira · <b>✕</b> la toglie.
+      Per tenere solo alcune pagine scrivi qui sotto (es. <b>3-5</b> oppure <b>1, 4-6, 9-</b>).</p>
+    <div class="riga">
+      <label>Tieni solo le pagine <input type="text" id="tieni" placeholder="es. 3-5" size="14"></label>
+      <button id="btn-tieni">✂️ Applica</button>
+      <button id="btn-annulla" disabled>↩️ Annulla l'ultima modifica</button>
+      <span id="conta" class="piccolo"></span>
+    </div>
+    <div id="griglia"><p class="piccolo">Nessuna pagina ancora.</p></div>
+  </div>
+  <div class="card">
+    <h2>3 · Salva</h2>
+    <div class="riga">
+      <label>Nome del file: <input type="text" id="nome-uscita" value="documento.pdf" size="28"></label>
+    </div>
+    <div class="riga">
+      <button class="grande" id="crea" disabled>📎 Salva tutto in un unico PDF</button>
+      <button class="grande verde" id="dividi" disabled>✂️ Dividi: un PDF per ogni pagina (zip)</button>
+    </div>
+    <div id="msg"></div>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const mb = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.round(n / 1024) + " KB";
+const COLORI = ["#7B5CFA", "#2EC4B6", "#EF476F", "#F78C00", "#118AB2", "#06A77D", "#8338EC", "#B5179E"];
+let files = {};        // id -> {nome, pagine, miniature, colore, sigla}
+let pagine = [];       // [{id, p, rot}]
+let storia = [];       // per «annulla»
+let trascinata = null;
+
+$("zona").onclick = () => $("file").click();
+$("zona").ondragover = e => { e.preventDefault(); $("zona").classList.add("sopra"); };
+$("zona").ondragleave = () => $("zona").classList.remove("sopra");
+$("zona").ondrop = e => { e.preventDefault(); $("zona").classList.remove("sopra"); carica([...e.dataTransfer.files]); };
+$("file").onchange = e => { carica([...e.target.files]); e.target.value = ""; };
+
+function ricorda() { storia.push(JSON.stringify(pagine)); if (storia.length > 50) storia.shift(); $("btn-annulla").disabled = false; }
+$("btn-annulla").onclick = () => { if (storia.length) pagine = JSON.parse(storia.pop()); $("btn-annulla").disabled = !storia.length; disegna(); };
+
+async function carica(lista) {
+  // in ordine alfabetico, cosi' «01_…», «02_…» arrivano gia' giusti
+  lista.sort((a, b) => a.name.localeCompare(b.name, "it", { numeric: true }));
+  for (const f of lista) {
+    $("msg-carica").innerHTML = `<div class="avviso">⏳ Leggo <b>${esc(f.name)}</b>…</div>`;
+    try {
+      const r = await (await fetch("/unisci/carica", { method: "POST", headers: { "Content-Type": "application/octet-stream", "X-Nome": encodeURIComponent(f.name) }, body: f })).json();
+      if (r.errore) { $("msg-carica").innerHTML = `<div class="errore">${esc(r.errore)}</div>`; continue; }
+      const n = Object.keys(files).length;
+      files[r.id] = { ...r, colore: COLORI[n % COLORI.length], sigla: String.fromCharCode(65 + n % 26) };
+      ricorda();
+      for (let p = 0; p < r.pagine; p++) pagine.push({ id: r.id, p, rot: 0 });
+      if (Object.keys(files).length === 1) $("nome-uscita").value = r.nome.replace(/\.[^.]+$/, "") + "_pagine.pdf";
+      $("msg-carica").innerHTML = "";
+    } catch (e) { $("msg-carica").innerHTML = `<div class="errore">Errore: il programma è ancora aperto? (${esc(e.message)})</div>`; }
+    disegna();
+  }
+}
+
+function disegna() {
+  $("file-caricati").innerHTML = Object.values(files).map(f =>
+    `<span class="chip" style="background:${f.colore}"><b>${f.sigla}</b> ${esc(f.nome)} (${f.pagine} p.)
+       <button data-via-file="${f.id}" title="Togli tutte le pagine di questo file">✕</button></span>`).join("");
+  $("griglia").innerHTML = pagine.length ? pagine.map((v, i) => {
+    const f = files[v.id], mini = f.miniature[v.p];
+    return `<div class="tessera" draggable="true" data-i="${i}" style="border-top-color:${f.colore}">
+      <span class="num">${i + 1}</span>
+      <div class="imm">${mini ? `<img src="data:image/png;base64,${mini}" style="transform:rotate(${v.rot}deg)" alt="">` : `<span class="piccolo">pag. ${v.p + 1}</span>`}</div>
+      <div class="eti" title="${esc(f.nome)}"><b style="color:${f.colore}">${f.sigla}</b> · pag. ${v.p + 1}</div>
+      <div class="tasti"><button data-gira="${i}" title="Gira di 90°">↻</button><button class="x" data-via="${i}" title="Togli la pagina">✕</button></div>
+    </div>`;
+  }).join("") : '<p class="piccolo">Nessuna pagina ancora.</p>';
+  $("conta").textContent = pagine.length ? `${pagine.length} pagin${pagine.length === 1 ? "a" : "e"}` : "";
+  $("crea").disabled = $("dividi").disabled = !pagine.length;
+
+  document.querySelectorAll("[data-gira]").forEach(b => b.onclick = () => { ricorda(); const v = pagine[+b.dataset.gira]; v.rot = (v.rot + 90) % 360; disegna(); });
+  document.querySelectorAll("[data-via]").forEach(b => b.onclick = () => { ricorda(); pagine.splice(+b.dataset.via, 1); disegna(); });
+  document.querySelectorAll("[data-via-file]").forEach(b => b.onclick = () => {
+    ricorda(); pagine = pagine.filter(v => v.id !== b.dataset.viaFile); delete files[b.dataset.viaFile]; disegna();
+  });
+  document.querySelectorAll(".tessera").forEach(t => {
+    t.ondragstart = e => { trascinata = +t.dataset.i; t.classList.add("trascino"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", t.dataset.i); };
+    t.ondragend = () => { t.classList.remove("trascino"); document.querySelectorAll(".qui").forEach(x => x.classList.remove("qui")); };
+    t.ondragover = e => { if (trascinata === null) return; e.preventDefault(); document.querySelectorAll(".qui").forEach(x => x.classList.remove("qui")); t.classList.add("qui"); };
+    t.ondrop = e => {
+      e.preventDefault();
+      if (trascinata === null) return;
+      const a = trascinata, b = +t.dataset.i; trascinata = null;
+      if (a === b) return disegna();
+      ricorda();
+      const [v] = pagine.splice(a, 1);
+      pagine.splice(a < b ? b - 1 : b, 0, v);      // la pagina va PRIMA di quella su cui la lasci
+      disegna();
+    };
+  });
+}
+// lasciata nello spazio vuoto dopo l'ultima pagina: va in fondo
+$("griglia").ondragover = e => { if (trascinata !== null) e.preventDefault(); };
+$("griglia").ondrop = e => {
+  if (trascinata === null || e.target.closest(".tessera")) return;
+  e.preventDefault(); ricorda(); pagine.push(...pagine.splice(trascinata, 1)); trascinata = null; disegna();
+};
+
+$("btn-tieni").onclick = () => {
+  const testo = $("tieni").value.replace(/\s/g, "");
+  if (!testo) return;
+  const tot = pagine.length, scelte = [];
+  for (const parte of testo.split(",").filter(Boolean)) {
+    const m = parte.match(/^(\d*)(-?)(\d*)$/);
+    if (!m || (!m[1] && !m[3])) { $("msg").innerHTML = `<div class="errore">«${esc(parte)}» non va bene. Esempi: 3-5 · 1, 4-6 · 9-</div>`; return; }
+    const da = m[1] ? +m[1] : 1, a = m[2] ? (m[3] ? +m[3] : tot) : da;
+    if (da < 1 || a > tot || da > a) { $("msg").innerHTML = `<div class="errore">Pagine «${esc(parte)}» fuori dal documento (ha ${tot} pagine).</div>`; return; }
+    for (let k = da; k <= a; k++) scelte.push(k - 1);
+  }
+  ricorda(); pagine = scelte.map(k => ({ ...pagine[k] })); $("tieni").value = ""; $("msg").innerHTML = ""; disegna();
+};
+
+async function salva(dividi) {
+  $("crea").disabled = $("dividi").disabled = true; $("msg").innerHTML = '<div class="avviso">⏳ Preparo il file…</div>';
+  try {
+    const risp = await fetch("/unisci/crea", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sequenza: pagine, nome: $("nome-uscita").value, dividi }) });
+    if ((risp.headers.get("Content-Type") || "").startsWith("application/json")) {
+      const r = await risp.json(); $("msg").innerHTML = `<div class="errore">${esc(r.errore)}</div>`;
+    } else {
+      const info = JSON.parse(decodeURIComponent(risp.headers.get("X-Info")));
+      const nome = decodeURIComponent(risp.headers.get("X-Nome-File"));
+      const a = document.createElement("a"); a.href = URL.createObjectURL(await risp.blob()); a.download = nome; a.click();
+      $("msg").innerHTML = `<div class="ok">✅ <b>${esc(nome)}</b> nella cartella Download: ${dividi ? `${info.file} PDF da una pagina` : `${info.pagine} pagin${info.pagine === 1 ? "a" : "e"}`}, ${mb(info.dimensione)}.</div>
+        ${dividi ? "" : '<p class="piccolo">Se è troppo pesante, passalo da 🗜️ Comprimi.</p>'}`;
+    }
+  } catch (e) { $("msg").innerHTML = `<div class="errore">Errore: il programma è ancora aperto? (${esc(e.message)})</div>`; }
+  $("crea").disabled = $("dividi").disabled = !pagine.length;
+}
+$("crea").onclick = () => salva(false);
+$("dividi").onclick = () => salva(true);
+</script>
+</body>
+</html>

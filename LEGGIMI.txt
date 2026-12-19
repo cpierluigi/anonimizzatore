@@ -1,0 +1,75 @@
+ANONIMIZZATORE PERSONALE (copia del prof, fuori dal corso)
+
+Doppio clic su AVVIA.bat. Si apre il browser su http://127.0.0.1:8771
+(la prima volta su un PC nuovo parte da solo INSTALLA.bat: serve internet una volta).
+Il programma lavora senza finestre aperte. Per spegnerlo: pulsante «⏻ Chiudi il programma»
+in alto a destra in ogni pagina. Se lo riapri mentre e' acceso, si apre solo il browser.
+Se qualcosa non va: AVVIA_CON_FINESTRA.bat mostra i messaggi e gli errori
+(che finiscono comunque anche in %LOCALAPPDATA%\Anonimizzatore_personale\registro.txt).
+
+STRUMENTI, tutto su questo PC, nessun file va su internet:
+
+1) 🕵️ ANONIMIZZA (pagina principale)
+   - trascina un PDF (anche scansionato), un Word .docx o un .txt, oppure incolla un testo;
+   - controlla l'elenco dei dati trovati: togli la spunta agli errori, aggiungi cio' che manca;
+     con ⭐ e 🚫 li metti nelle liste «copri sempre» / «non coprire mai» (file liste_personali.json);
+   - scegli pseudonimi («Persona A»...) o segnaposto ([PERSONA]);
+     per i PDF: testo sostituito oppure riquadro nero;
+   - Anteprima, poi «Crea e scarica»: il file va nella cartella Download.
+   I dati vengono TOLTI davvero dal file (anche dai pixel delle scansioni).
+   Rileggi sempre il file prima di condividerlo.
+
+2) 🗜️ COMPRIMI PDF (http://127.0.0.1:8771/comprimi)
+   - Senza perdita / Qualita' alta (consigliata) / Equilibrata / Massima;
+   - riduce soprattutto le immagini; il testo resta testo, nitido e copiabile;
+   - se il PDF e' gia' compresso al massimo, ti restituisce l'originale.
+
+   Nell'anteprima dei PDF: «✏️ Copri una zona a mano» per firme, timbri e foto
+   (trascini un rettangolo; quante zone vuoi; ognuna con la sua ✕).
+
+3) 📑 PAGINE (http://127.0.0.1:8771/pagine)
+   - trascina piu' PDF e foto: compaiono le miniature di tutte le pagine;
+   - trascina le miniature per cambiare l'ordine, ↻ per girarle, ✕ per toglierle,
+     «Tieni solo le pagine» (es. 3-5) per estrarne alcune, «Annulla» se sbagli;
+   - «Salva tutto in un unico PDF» oppure «Dividi: un PDF per ogni pagina» (zip).
+
+4) 🧹 DATI NASCOSTI (http://127.0.0.1:8771/pulisci)
+   - per PDF e Word (.docx): mostra autore, programma, commenti, revisioni non accettate
+     (anche il testo cancellato che resta dentro!), allegati, script;
+   - «Togli tutto» scarica una copia pulita (nome_pulito.pdf/.docx) e la ricontrolla.
+     Le revisioni vengono accettate. L'originale non si tocca.
+
+5) 🖼️ IMMAGINI (http://127.0.0.1:8771/immagini)
+   - FOTO -> PDF: trova da solo i 4 angoli del foglio e lo raddrizza; se sbaglia, sposti
+     i pallini. «Effetto scanner»: sfondo bianco e scritta nera, anche con le ombre;
+   - PDF -> IMMAGINI: ogni pagina diventa un JPG o PNG (zip se sono piu' pagine).
+   Le foto .HEIC dell'iPhone vanno prima salvate come JPG.
+
+6) 🔄 AGGIORNAMENTI (http://127.0.0.1:8771/aggiornamenti)
+   - «Controlla adesso» confronta le versioni installate con le ultime pubblicate
+     (internet solo in quel momento, nessun documento esce dal PC);
+   - per aggiornare: chiudi il programma e lancia AGGIORNA.bat, che chiede conferma
+     componente per componente. Codice e modello vecchi vengono rinominati con la data,
+     non cancellati;
+   - PyMuPDF e' tenuta alla 2.3, l'ultima provata a fondo. Le 2.x hanno un difetto che fa
+     scivolare il testo dopo le cancellazioni: il programma lo corregge da solo (spezza_testo.py).
+     Le versioni nuove vanno provate prima di usarle.
+
+SPOSTARE IL PROGRAMMA: CREA_ZIP.bat
+   Crea sul Desktop uno zip con il minimo indispensabile:
+   1 = senza modello (circa 20 MB, sul nuovo PC il modello si riscarica);
+   2 = con modello (circa 2,7 GB, funziona anche senza internet).
+   Sul nuovo PC: estrai lo zip e fai doppio clic su AVVIA.bat.
+   Le tue liste «copri sempre / non coprire mai» viaggiano nello zip.
+
+SUL NAS
+   Puoi tenere questa cartella sul NAS e avviare AVVIA.bat da qualsiasi PC di casa/scuola:
+   l'ambiente Python si crea su ogni PC (in %LOCALAPPDATA%\Anonimizzatore_personale),
+   il programma e il modello restano sul NAS. All'avvio il modello (2,7 GB) viene letto
+   dal NAS: con la rete via cavo ci mette circa mezzo minuto in piu'.
+   Il programma gira sul PC che lo avvia (non sul NAS) e risponde solo a quel PC.
+
+CARTELLE
+   modello\        il modello di OpenAI Privacy Filter (2,7 GB)
+   privacy-filter\ il codice open source del filtro
+   tessdata\       italiano e inglese per leggere le scansioni (OCR)

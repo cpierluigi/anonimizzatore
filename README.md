@@ -1,0 +1,31 @@
+# Anonimizzatore
+
+Programma per Windows, in italiano, che lavora **tutto sul tuo computer** (nessun documento va su internet):
+
+- 🕵️ **Anonimizza** PDF (anche scansionati), Word e testi: trova nomi, indirizzi, email, telefoni, codici fiscali,
+  IBAN… con un modello di intelligenza artificiale open source ([OpenAI Privacy Filter](https://github.com/openai/privacy-filter))
+  e un filtro a regole; tu controlli l'elenco e scegli pseudonimi, segnaposto o riquadri neri.
+- 🗜️ **Comprimi** PDF (immagini in JPEG 2000).
+- 📑 **Pagine**: unisci, dividi, riordina, ruota, togli pagine di PDF e foto.
+- 🧹 **Dati nascosti**: togli autore, commenti, revisioni, allegati e script da PDF e Word.
+- 🖼️ **Immagini**: foto raddrizzate in PDF, PDF in immagini.
+- 🔄 **Aggiornamenti** delle librerie e del modello.
+
+## Installazione
+
+1. Serve Windows 10/11 e [Python 3.11 o più recente](https://www.python.org/downloads/).
+2. Scarica questa repository (pulsante verde **Code → Download ZIP**) ed estraila in una cartella.
+3. Doppio clic su **`AVVIA.bat`**: la prima volta parte da solo `INSTALLA.bat`, che installa le librerie e scarica
+   il modello (circa 3 GB, serve internet una volta sola).
+4. Si apre il browser su `http://127.0.0.1:8771`.
+
+Le istruzioni complete sono in [`LEGGIMI.txt`](LEGGIMI.txt).
+
+## ⚠️ Importante
+
+L'anonimizzazione automatica **non è mai perfetta**: controlla sempre il risultato prima di condividere un documento.
+Il programma è fornito **senza alcuna garanzia**. Leggi [`AVVISI_LEGALI.md`](AVVISI_LEGALI.md).
+
+## Licenza
+
+[GNU Affero General Public License v3.0](LICENSE) — vedi [`AVVISI_LEGALI.md`](AVVISI_LEGALI.md) per i componenti di terze parti.
