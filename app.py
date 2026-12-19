@@ -6,7 +6,7 @@ Tutto su questo PC, senza mandare nulla su internet:
   /pagine         -> unire, dividere, riordinare, ruotare, togliere pagine di PDF e foto
   /pulisci        -> togliere i dati nascosti (autore, commenti, revisioni, allegati…) da PDF e Word
   /immagini       -> PDF in immagini e foto (raddrizzate) in PDF
-  /modifica       -> modifica PDF: testo, immagini, logo, filigrana, numeri di pagina
+  /modifica       -> modifica PDF: testo, immagini, firma, filigrana, pagine (sposta, estrai, ritaglia), Word ed Excel
   /moduli         -> prepara modulo: PDF con campi compilabili (caratteri, dimensioni, interlinea)
   /aggiornamenti  -> cercare versioni nuove e installarle (internet solo quando premi il pulsante)
 
@@ -36,6 +36,7 @@ import unisci  # noqa: E402
 import pulisci  # noqa: E402
 import immagini  # noqa: E402
 import modifica  # noqa: E402
+import esporta  # noqa: E402
 import moduli  # noqa: E402
 
 stato = {"pronto": False, "errore": None, "opf": None, "versioni": []}
@@ -191,7 +192,8 @@ class Gestore(BaseHTTPRequestHandler):
                 r = self._leggi_json(256 * 1024) or {}
                 if self.path.endswith("figura"):
                     return self._json(200, modifica.figura(r.get("id", ""), r.get("pagina", 0), r.get("indice", 0)))
-                return self._json(200, modifica.sfondo(r.get("id", ""), r.get("pagina", 0), r.get("righe") or [], r.get("figure") or []))
+                return self._json(200, modifica.sfondo(r.get("id", ""), r.get("pagina", 0), r.get("righe") or [], r.get("figure") or [],
+                                                       r.get("zoom") or 1.8))
             if self.path == "/modifica/crea":
                 r = self._leggi_json(80 * 1024 * 1024)
                 if r is None:
@@ -199,6 +201,19 @@ class Gestore(BaseHTTPRequestHandler):
                 dati, info = modifica.crea(r.get("id", ""), r)
                 base = (r.get("nome") or "documento.pdf").strip().rsplit(".", 1)[0] or "documento"
                 return self._file(dati, base + "_modificato.pdf", "application/pdf", info)
+            if self.path == "/modifica/estrai":
+                r = self._leggi_json(80 * 1024 * 1024)
+                if r is None:
+                    raise ValueError("Troppe immagini in una volta sola: salva il PDF, poi riaprilo ed estrai le pagine.")
+                dati, info, nome, mime = modifica.estrai(r.get("id", ""), r)
+                return self._file(dati, nome, mime, info)
+            if self.path == "/modifica/esporta":
+                r = self._leggi_json(80 * 1024 * 1024)
+                if r is None:
+                    raise ValueError("Troppe immagini in una volta sola: salva il PDF, poi riaprilo ed esportalo.")
+                dati, info, est, mime = esporta.da_modifica(r.get("id", ""), r)
+                base = (r.get("nome") or "documento.pdf").strip().rsplit(".", 1)[0] or "documento"
+                return self._file(dati, base + est, mime, info)
             if self.path == "/moduli/carica":
                 return self._json(200, moduli.carica(self._nome(), self._leggi_o_errore()))
             if self.path == "/moduli/crea":

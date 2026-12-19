@@ -9,7 +9,7 @@ Programma per Windows, in italiano, che lavora **tutto sul tuo computer** (nessu
 - 📑 **Pagine**: unisci, dividi, riordina, ruota, togli pagine di PDF e foto.
 - 🧹 **Dati nascosti**: togli autore, commenti, revisioni, allegati e script da PDF e Word.
 - 🖼️ **Immagini**: foto raddrizzate in PDF, PDF in immagini.
-- ✏️ **Modifica**: cambia le righe di un PDF, sposta o togli le immagini, aggiungi testo, logo, filigrana e numeri di pagina.
+- ✏️ **Modifica**: cambia le righe di un PDF, sposta o togli le immagini, aggiungi testo, logo, firma, filigrana e numeri di pagina; riordina, estrai e ritaglia le pagine; esporta in Word ed Excel.
 - 📝 **Moduli**: trasforma un PDF in un modulo compilabile, con formati, calcoli automatici e firme.
 - 🔄 **Aggiornamenti** del programma, delle librerie e del modello, con un pulsante.
 

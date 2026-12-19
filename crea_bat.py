@@ -205,6 +205,18 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
      spostano, si ridimensionano e si tolgono. Quello che togli sparisce davvero dal file;
    - aggiungi testo, LOGO o immagini (sfondo trasparente se vuoi), FILIGRANA (testo o immagine),
      numeri di pagina, evidenziature, riquadri; anche su tutte le pagine insieme;
+   - ✍ FIRMA: carichi la foto della tua firma, lo sfondo si toglie da solo, clicchi sul foglio
+     dove la vuoi e la ridimensioni. E' un'immagine, non una firma digitale con certificato;
+   - PAGINE: «Pagine» mostra le miniature. Trascinale per cambiare l'ordine (Ctrl o Maiusc per
+     sceglierne piu' di una), Canc le elimina, Ctrl + Z le rimette;
+   - ESTRAI: salva solo le pagine che vuoi («2, 4-6») in un PDF, o uno per pagina in uno zip;
+   - RITAGLIA: trascina i bordi o scrivi i millimetri, per una pagina o per tutte. Quello che resta
+     fuori viene tolto davvero dal file, non solo nascosto;
+   - ESPORTA in WORD (testo, immagini e tabelle da riscrivere) o in EXCEL (tabelle in celle, numeri
+     veri). Le scansioni si leggono con l'OCR: ricontrolla il testo. Nelle scansioni colori e
+     immagini non passano; nei PDF complicati l'impaginazione puo' chiedere un ritocco;
+   - TASTO DESTRO sul foglio, su un oggetto o su una miniatura: i comandi adatti a quel punto
+     (c'e' anche in «Moduli» e in «Pagine»);
    - LIMITI: il testo si cambia riga per riga, le righe vicine non si spostano da sole. Nelle
      scansioni il testo e' una foto: usa «Cancella» e poi «Testo».
    - «Salva PDF» scarica nome_modificato.pdf. L'originale non si tocca.

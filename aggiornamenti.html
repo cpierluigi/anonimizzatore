@@ -41,7 +41,7 @@
   header .scorri:disabled { opacity:.32; cursor:default; }
   header #stato { font-size:.875rem; font-weight:600; }
   #errore-modello { padding:10px 18px; background:#ffe0e0; color:#711; overflow-wrap:anywhere; }
-  @media(max-width:1260px) { header nav .icona, header #spegni .esteso { display:none; } }
+  @media(max-width:1260px) { header #spegni .esteso { display:none; } }
   @media(max-width:1040px) { header h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } }
   @media(max-width:820px) {
     header { gap:5px; padding:7px 6px; }
@@ -81,18 +81,23 @@
   .gira { flex:none; width:26px; height:26px; border:4px solid #dcd8ff; border-top-color:#5543c8; border-radius:50%; animation:gira 1s linear infinite; }
   @keyframes gira { to { transform:rotate(1turn); } }
   @media(prefers-reduced-motion:reduce) { .gira { animation-duration:4s; } }
+  /* Icone: tutte dello stesso tratto. Le scritte spariscono da sole quando la barra non ci sta. */
+  .ico { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  header nav a, header #spegni { display:inline-flex; align-items:center; gap:7px; }
+  header nav.compatto a:not(.attivo) span { display:none; }
+  header nav.compatto a { padding-inline:10px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>🔄 Aggiornamenti</h1>
+  <h1>Aggiornamenti</h1>
   <div class="strumenti">
     <button class="scorri" hidden aria-label="Voci precedenti">‹</button>
-    <nav aria-label="Strumenti"><a href="/"><span class="icona" aria-hidden="true">🕵️ </span>Anonimizza</a> <a href="/comprimi"><span class="icona" aria-hidden="true">🗜️ </span>Comprimi</a> <a href="/pagine"><span class="icona" aria-hidden="true">📑 </span>Pagine</a> <a href="/pulisci"><span class="icona" aria-hidden="true">🧹 </span>Dati nascosti</a> <a href="/immagini"><span class="icona" aria-hidden="true">🖼️ </span>Immagini</a> <a href="/modifica"><span class="icona" aria-hidden="true">✏️ </span>Modifica</a> <a href="/moduli"><span class="icona" aria-hidden="true">📝 </span>Moduli</a> <a href="/aggiornamenti" class="attivo" aria-current="page"><span class="icona" aria-hidden="true">🔄 </span>Aggiornamenti</a></nav>
+    <nav aria-label="Strumenti"><a href="/" title="Anonimizza"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.5 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3 3.7M6.5 6.7A16 16 0 0 0 2 12s4 7 10 7a9.6 9.6 0 0 0 5-1.5M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span>Anonimizza</span></a> <a href="/comprimi" title="Comprimi"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg><span>Comprimi</span></a> <a href="/pagine" title="Pagine"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="12" height="14" rx="1.5"/><path d="M4 7v13a1 1 0 0 0 1 1h11"/></svg><span>Pagine</span></a> <a href="/pulisci" title="Dati nascosti"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 10 7-7M10 8l6 6M9.5 9C7 9.5 5.5 12 3 13c1 4 4 7 8 8 1-2.5 3.5-4 4-6.5z"/></svg><span>Dati nascosti</span></a> <a href="/immagini" title="Immagini"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-9 9"/></svg><span>Immagini</span></a> <a href="/modifica" title="Modifica"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-5L16 4l4 4L9 19zM13.5 6.5l4 4"/></svg><span>Modifica</span></a> <a href="/moduli" title="Moduli"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="m8.5 13.5 2.5 2.5 4.5-5"/></svg><span>Moduli</span></a> <a href="/aggiornamenti" title="Aggiornamenti" class="attivo" aria-current="page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11A8 8 0 0 0 6 6L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/></svg><span>Aggiornamenti</span></a></nav>
     <button class="scorri" hidden aria-label="Voci successive">›</button>
   </div>
   <button type="button" data-schermo aria-pressed="false" title="Tutto schermo" aria-label="Tutto schermo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg><span>Tutto schermo</span></button>
-  <button id="spegni" title="Spegne il programma su questo PC" aria-label="Chiudi il programma">⏻<span class="breve"> Chiudi</span><span class="esteso"> il programma</span></button>
+  <button id="spegni" title="Spegne il programma su questo PC" aria-label="Chiudi il programma"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M7 6a8 8 0 1 0 10 0"/></svg><span class="breve">Chiudi</span><span class="esteso"> il programma</span></button>
 <script>
 document.getElementById("spegni").onclick = async () => {
   if (!confirm("Chiudo il programma? Per riaprirlo: doppio clic su AVVIA.bat.")) return;
@@ -112,6 +117,8 @@ document.getElementById("spegni").onclick = async () => {
     next.disabled = nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 1;
   }
   function misura() {
+    nav.classList.remove("compatto");                 // se le scritte non ci stanno, restano le icone
+    if (nav.scrollWidth > box.clientWidth + 1) nav.classList.add("compatto");
     const mobile = nav.scrollWidth > box.clientWidth + 1;
     back.hidden = next.hidden = !mobile;
     if (mobile) {

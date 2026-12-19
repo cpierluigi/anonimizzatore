@@ -19,6 +19,7 @@ import os
 import re
 import time
 import uuid
+import zipfile
 
 MAX_PAGINE = 300
 DURATA = 3600
@@ -490,9 +491,9 @@ def _in_pagina(W, H, w, h, angolo, parte):
     return parte * min(W / (w * c + h * s), H / (w * s + h * c))
 
 
-def _filigrana(p, caratteri, immagini, f):
+def _filigrana(p, caratteri, immagini, f, cassa):
     import pymupdf
-    W, H = p.rect.width, p.rect.height
+    W, H = cassa.width, cassa.height
     angolo, opacita = _num(f.get("angolo"), -180, 180, 45), _num(f.get("opacita"), 1, 100, 20)
     parte, sopra = _num(f.get("grandezza"), 5, 100, 70) / 100, not f.get("dietro")
     centri = [(W / 2, H / 2)]
@@ -500,6 +501,7 @@ def _filigrana(p, caratteri, immagini, f):
         colonne, righe = (3, 4) if H >= W else (4, 3)
         centri = [(W * (i + .5) / colonne, H * (j + .5) / righe) for j in range(righe) for i in range(colonne)]
         W, H = W / colonne, H / righe
+    centri = [(x + cassa.x0, y + cassa.y0) for x, y in centri]
     if f.get("tipo") == "immagine":
         w, h = immagini.misure(f.get("immagine"))
         k = _in_pagina(W, H, w, h, angolo, parte)
@@ -529,49 +531,154 @@ def _pagine_di(c, tot):
     return [n]
 
 
-def _su_altra(r, w, h, W, H):
-    """Rettangolo su una pagina di misura diversa: resta vicino allo stesso bordo (o al centro), dentro la pagina."""
+def _su_altra(r, A, B):
+    """Rettangolo su una pagina di misura diversa: resta vicino allo stesso bordo (o al centro), dentro la pagina.
+    A e B sono la parte che si vede delle due pagine (tutta, se non sono ritagliate)."""
     def asse(a, b, prima, dopo):
         meta = (a + b) / 2 / prima
         sposta = 0 if meta < 1 / 3 else dopo - prima if meta > 2 / 3 else (dopo - prima) / 2
         a, b = a + sposta, b + sposta
         sposta = -a if a < 0 else min(0, max(dopo - b, -a))
         return a + sposta, b + sposta
-    if abs(w - W) < .5 and abs(h - H) < .5:
-        return r
-    (x0, x1), (y0, y1) = asse(r[0], r[2], w, W), asse(r[1], r[3], h, H)
-    return [x0, y0, x1, y1]
+    x0, y0, x1, y1 = r[0] - A.x0, r[1] - A.y0, r[2] - A.x0, r[3] - A.y0
+    if abs(A.width - B.width) >= .5 or abs(A.height - B.height) >= .5:
+        (x0, x1), (y0, y1) = asse(x0, x1, A.width, B.width), asse(y0, y1, A.height, B.height)
+    return [x0 + B.x0, y0 + B.y0, x1 + B.x0, y1 + B.y0]
 
 
 def _indice(c):
     return int(_num(c.get("indice"), -1, 1e6, -1))
 
 
+def _ritagli(r, doc, posti):
+    """{pagina: rettangolo da tenere}, con i numeri del documento gia' riordinato."""
+    import pymupdf
+    trovati = {}
+    for k, v in (r.get("ritagli") or {}).items():
+        n = posti.get(int(_num(k, -1, 1e6, -1)))
+        if n is None or not isinstance(v, list) or len(v) != 4:
+            continue
+        foglio = _pagina(doc, n).rect
+        q = pymupdf.Rect(*(_num(x, -1e5, 1e5, 0) for x in v)) & foglio
+        if q.is_empty or q.width < 10 or q.height < 10:
+            raise ValueError(f"Pagina {n + 1}: il ritaglio è troppo piccolo.")
+        if abs(q.width - foglio.width) > .5 or abs(q.height - foglio.height) > .5:
+            trovati[n] = q
+    return trovati
+
+
+def _ritaglia(p, q):
+    """Accorcia la pagina. Quello che resta fuori viene tolto dal file, non solo nascosto."""
+    import pymupdf
+    R = p.rect
+    _niente_in_sospeso(p)
+    for a in list(p.annots() or []):
+        if not a.rect.intersects(q):
+            p.delete_annot(a)
+    for w in list(p.widgets() or []):
+        if not w.rect.intersects(q):
+            p.delete_widget(w)
+    for x in p.get_links():
+        if not x["from"].intersects(q):
+            p.delete_link(x)
+    fuori = [pymupdf.Rect(R.x0, R.y0, R.x1, q.y0), pymupdf.Rect(R.x0, q.y1, R.x1, R.y1),
+             pymupdf.Rect(R.x0, q.y0, q.x0, q.y1), pymupdf.Rect(q.x1, q.y0, R.x1, q.y1)]
+    fuori = [f for f in fuori if f.width > .5 and f.height > .5]
+    for f in fuori:
+        p.add_redact_annot(f, fill=False, cross_out=False)
+    if fuori:
+        p.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_PIXELS, graphics=pymupdf.PDF_REDACT_LINE_ART_REMOVE_IF_COVERED,
+                           text=pymupdf.PDF_REDACT_TEXT_REMOVE)
+    angolo = p.cropbox.tl                            # la pagina poteva essere gia' ritagliata
+    for nome in ("TrimBox", "BleedBox", "ArtBox"):
+        p.parent.xref_set_key(p.xref, nome, "null")
+    p.set_cropbox(q + (angolo.x, angolo.y, angolo.x, angolo.y))
+
+
+def ha_cambi(r, doc):
+    return bool(r.get("oggetti") or r.get("filigrana") or r.get("ritagli")
+                or (r.get("ordine") is not None and list(r["ordine"]) != list(range(len(doc)))))
+
+
 def crea(id_, r):
+    import salva_pdf
+    doc, info = _costruisci(id_, r)
+    return salva_pdf.salva(doc), info
+
+
+def estrai(id_, r):
+    """Solo alcune pagine, con le modifiche fatte: un PDF, oppure uno zip con un PDF per pagina."""
     import pymupdf
     import salva_pdf
     doc = _apri(id_)
-    oggetti = [c for c in r.get("oggetti") or [] if isinstance(c, dict)]
+    ordine = _ordine(r, len(doc))
+    e = r.get("estrai") or {}
+    scelte = sorted({ordine.index(int(x)) for x in e.get("pagine") or [] if int(x) in ordine})
+    if not scelte:
+        raise ValueError("Scegli almeno una pagina da estrarre.")
+    if ha_cambi(r, doc):                             # i numeri di pagina restano quelli del documento intero
+        doc = _costruisci(id_, r)[0]
+    base = (r.get("nome") or "documento.pdf").strip().rsplit(".", 1)[0] or "documento"
+    if e.get("separati") and len(scelte) > 1:
+        buf, cifre, intero = io.BytesIO(), len(str(len(ordine))), doc.tobytes(garbage=1)
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            for n in scelte:
+                with pymupdf.open(stream=intero, filetype="pdf") as uno:
+                    uno.select([n])
+                    z.writestr(f"{base}_pagina_{n + 1:0{cifre}d}.pdf", salva_pdf.salva(uno))
+        return buf.getvalue(), {"pagine": len(scelte)}, f"{base}_pagine.zip", "application/zip"
+    doc.select(scelte)
+    gruppi = []
+    for n in scelte:
+        if gruppi and n == gruppi[-1][1] + 1:
+            gruppi[-1][1] = n
+        else:
+            gruppi.append([n, n])
+    nome = "_".join(str(a + 1) if a == b else f"{a + 1}-{b + 1}" for a, b in gruppi)
+    nome = f"{base}_pagin{'a' if len(scelte) == 1 else 'e'}_{nome}" if len(nome) < 40 else f"{base}_{len(scelte)}_pagine"
+    return salva_pdf.salva(doc), {"pagine": len(scelte)}, nome + ".pdf", "application/pdf"
+
+
+def _ordine(r, tot):
+    """Le pagine rimaste, nell'ordine scelto (numeri del file di partenza)."""
+    ordine = list(range(tot)) if r.get("ordine") is None else [int(_num(x, -1, 1e6, -1)) for x in r["ordine"]]
+    if not ordine or len(set(ordine)) != len(ordine) or not all(0 <= x < tot for x in ordine):
+        raise ValueError("L'ordine delle pagine non è valido: riapri il PDF.")
+    return ordine
+
+
+def _costruisci(id_, r):
+    import pymupdf
+    doc = _apri(id_)
+    oggetti = [dict(c) for c in r.get("oggetti") or [] if isinstance(c, dict)]
     filigrana = r.get("filigrana") or None
-    if not oggetti and not filigrana:
+    if not ha_cambi(r, doc):
         raise ValueError("Non hai ancora cambiato niente.")
     if len(oggetti) > 5000:
         raise ValueError("Troppe modifiche in una volta sola.")
+    ordine = _ordine(r, len(doc))
+    posti = {vecchio: nuovo for nuovo, vecchio in enumerate(ordine)}
+    if ordine != list(range(len(doc))):              # prima le pagine, poi il resto: da qui in poi valgono i numeri nuovi
+        doc.select(ordine)
+    for c in oggetti:
+        c["pagina"] = posti.get(int(_num(c.get("pagina"), -1, 1e6, -1)), -1)
     tot, primi = len(doc), doc.xref_length()
+    ritagli = _ritagli(r, doc, posti)
     caratteri, immagini = _Caratteri(doc), _Immagini(r.get("immagini") or {})
     per_pagina = {}
-    misure = [(p.rect.width, p.rect.height) for p in doc]         # la misura non cambia raddrizzando la pagina
+    # la misura non cambia raddrizzando la pagina
+    casse = [ritagli.get(n) or pymupdf.Rect(0, 0, p.rect.width, p.rect.height) for n, p in enumerate(doc)]
     for c in oggetti:
         for n in _pagine_di(c, tot):
             qui = c
             if n != int(c["pagina"]):
-                qui = {**c, "rect": _su_altra(list(_rettangolo(c)), *misure[int(c["pagina"])], *misure[n])}
+                qui = {**c, "rect": _su_altra(list(_rettangolo(c)), casse[int(c["pagina"])], casse[n])}
             per_pagina.setdefault(n, []).append(qui)
     con_filigrana = set()
     if filigrana:
         scelte = filigrana.get("pagine")
-        con_filigrana = set(range(tot)) if scelte in (None, "tutte") else {int(x) for x in scelte if 0 <= int(x) < tot}
-        if not con_filigrana:
+        con_filigrana = set(range(tot)) if scelte in (None, "tutte") else {posti[int(x)] for x in scelte if int(x) in posti}
+        if not con_filigrana and not scelte:
             raise ValueError("Nessuna delle pagine scelte per la filigrana esiste.")
     for n in sorted(set(per_pagina) | con_filigrana):
         p = _pagina(doc, n)
@@ -599,7 +706,7 @@ def crea(id_, r):
             if c.get("tipo") == "immagine" and c.get("dietro"):
                 immagini.metti(p, _rettangolo(c), c.get("immagine"), _num(c.get("opacita"), 1, 100, 100), 0, False)
         if n in con_filigrana and filigrana.get("dietro"):
-            _filigrana(p, caratteri, immagini, filigrana)
+            _filigrana(p, caratteri, immagini, filigrana, casse[n])
         for c in miei:
             f = info[_indice(c)] if c.get("tipo") == "figura" else None
             if f and not c.get("via") and f["sposta"]:
@@ -619,11 +726,13 @@ def crea(id_, r):
                 if spesso or pieno:
                     p.draw_rect(_rettangolo(c), color=_colore(c.get("colore")) if spesso else None, fill=pieno, width=spesso)
         if n in con_filigrana and not filigrana.get("dietro"):
-            _filigrana(p, caratteri, immagini, filigrana)
+            _filigrana(p, caratteri, immagini, filigrana, casse[n])
+    for n, q in ritagli.items():
+        _ritaglia(_pagina(doc, n), q)
     if caratteri.esterni:
         doc = _riduci_caratteri(doc)
     _spazi_veri(doc, primi)
-    return salva_pdf.salva(doc), {"modifiche": len(oggetti) + bool(filigrana), "pagine": tot}
+    return doc, {"modifiche": len(oggetti) + bool(filigrana) + len(ritagli), "pagine": tot}
 
 
 def _spazi_veri(doc, primi):

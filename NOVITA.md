@@ -18,5 +18,11 @@
 - Nel riquadro libero le righe restano alla distanza scelta anche quando si compila il PDF: il testo combacia con la tabella e con Invio si passa alla riga dopo.
 - Le checkbox si possono segnare con la spunta o con la X, e larghezza e altezza dei campi si scrivono a mano in millimetri, anche per più campi insieme.
 - Nuova pagina «Modifica»: riscrivi o sposti le righe di un PDF, sposti o togli le immagini, aggiungi testo, logo, filigrana, numeri di pagina, evidenziature e riquadri. Anche per la filigrana scegli carattere, grassetto, corsivo e colore.
+- Anche in «Modifica» c’è il pulsante «Firma»: carichi la foto, lo sfondo si toglie da solo e clicchi dove la vuoi.
 - In Moduli puoi mettere una o più firme da immagine: lo sfondo si toglie da solo e la firma si ridimensiona. C’è anche il campo vuoto per la firma di chi compila.
 - In Moduli i campi possono avere un formato (numero, euro, percentuale, CAP, telefono), calcolare somme e medie, mostrare un aiuto, essere in sola lettura e ripetersi su più pagine.
+- «Modifica» esporta in Word e in Excel: restano impaginazione, immagini e tabelle, e in Excel i numeri sono numeri. Le scansioni si leggono con l’OCR.
+- In «Modifica» ci sono le miniature delle pagine: le trascini per cambiare l’ordine, le elimini o le estrai in un PDF nuovo.
+- In «Modifica» puoi ritagliare una o più pagine: la parte esclusa viene tolta davvero dal file.
+- Il tasto destro apre i comandi adatti in «Modifica», «Moduli» e «Pagine».
+- Menu e barre hanno icone nuove, tutte uguali nello stile. Se lo spazio è poco restano solo le icone, con il nome al passaggio del mouse.
