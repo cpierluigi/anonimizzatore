@@ -1,5 +1,7 @@
 # Novità dell’Anonimizzatore
 
+- **Versione 1.2**: nuova grafica in tutte le pagine, blu notte e verde acqua. Salva, Verifica e Anteprima stanno in alto accanto al nome del file, pagina e zoom in basso.
+- In Modifica e Moduli il pannello delle proprietà si apre e si chiude con un pulsante, e il foglio si apre al 125% quando c’è spazio.
 - **Versione 1.1**: in Moduli c’è «Da elenco». Carichi un Excel o un CSV e ottieni un PDF già compilato per ogni riga, per esempio un attestato per ogni alunno.
 - «Da elenco» abbina da solo le colonne ai campi, rimpicciolisce i nomi lunghi, scrive anche lettere come ș e ł, e può fare un unico PDF da stampare.
 - **Versione 1.0**: da ora il programma ha un numero di versione, accanto al titolo di ogni pagina e in Aggiornamenti.

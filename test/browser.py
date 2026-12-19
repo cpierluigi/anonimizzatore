@@ -76,6 +76,16 @@ class Browser:
         r = urllib.request.Request(f"http://127.0.0.1:{self.porta}/json/new?about:blank", method="PUT")
         return Scheda(self, json.load(urllib.request.urlopen(r, timeout=30)), url)
 
+    def aperta_da_sola(self, pezzo, secondi=40):
+        """Una scheda aperta dal programma, per esempio passando il PDF a un altro strumento."""
+        limite = time.time() + secondi
+        while time.time() < limite:
+            for i in json.load(urllib.request.urlopen(f"http://127.0.0.1:{self.porta}/json/list", timeout=30)):
+                if i["type"] == "page" and pezzo in i["url"]:
+                    return Scheda(self, i, None)
+            time.sleep(.1)
+        raise AssertionError(f"Nessuna scheda con {pezzo}")
+
     def chiudi(self):
         # solo il browser aperto da questi test, con i suoi figli
         subprocess.run(["taskkill", "/PID", str(self.p.pid), "/T", "/F"], capture_output=True)
@@ -94,7 +104,8 @@ class Scheda:
         for m in ("Page.enable", "Runtime.enable", "DOM.enable"):
             self.fai(m)
         self.fai("Browser.setDownloadBehavior", behavior="allow", downloadPath=str(browser.scaricati))
-        self.vai(url)
+        if url:
+            self.vai(url)
 
     def fai(self, metodo, **parametri):
         self.n += 1

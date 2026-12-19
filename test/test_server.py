@@ -16,11 +16,11 @@ class Server(unittest.TestCase):
         cls.addClassCleanup(cls.p.spegni)
 
     def test_pagine(self):
-        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/immagini", "/moduli", "/modifica", "/aggiornamenti", "/passaggio.js", "/bozze.js", "/elenco.js"):
+        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/immagini", "/moduli", "/modifica", "/aggiornamenti", "/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/interfaccia.css"):
             codice, _, corpo = self.p.chiedi(x)
             self.assertEqual(codice, 200, x)
             self.assertGreater(len(corpo), 1000, x)
-            if not x.endswith(".js"):
+            if not x.endswith((".js", ".css")):
                 self.assertEqual(corpo.count(f">v{VERSIONE}</small></h1>".encode()), 1, x)
         self.assertEqual(json.loads(self.p.chiedi("/stato")[2])["versione"], VERSIONE)
 

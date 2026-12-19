@@ -114,12 +114,13 @@ class Gestore(BaseHTTPRequestHandler):
                   "/modifica": "modifica.html", "/moduli": "moduli.html"}
         if url.path == "/favicon.ico":
             return self._invia(200, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
-                               '<rect width="32" height="32" rx="7" fill="#202040"/>'
+                               '<rect width="32" height="32" rx="7" fill="#11263d"/>'
                                '<path d="M6 26L14 6H18L26 26H21L19 21H13L11 26Z M15 17H17L16 13Z" '
-                               'fill="#ffd460" fill-rule="evenodd"/></svg>', "image/svg+xml")
-        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js"):
+                               'fill="#48dfc7" fill-rule="evenodd"/></svg>', "image/svg+xml")
+        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/interfaccia.css"):
             try:
-                return self._invia(200, (QUI / url.path[1:]).read_bytes(), "text/javascript; charset=utf-8")
+                return self._invia(200, (QUI / url.path[1:]).read_bytes(),
+                                   ("text/css" if url.path.endswith(".css") else "text/javascript") + "; charset=utf-8")
             except FileNotFoundError:
                 return self._invia(404, "{}")
         if url.path in pagine:

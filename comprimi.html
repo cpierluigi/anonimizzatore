@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Comprimi PDF</title>
 <style>
-  :root { --navy:#1E1E3F; --viola:#7B5CFA; --teal:#2EC4B6; --giallo:#FFD166; --chiaro:#F2F2FA; }
+  :root { --navy:#1E1E3F; --viola:#007D74; --teal:#2EC4B6; --giallo:#FFD166; --chiaro:#F2F2FA; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: "Segoe UI", Calibri, Arial, sans-serif; background: var(--chiaro); color: var(--navy); }
   main { max-width: 900px; margin: 0 auto; padding: 18px; }
   .card { background:#fff; border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
   h2 { margin: 0 0 10px; font-size: 1.15rem; }
   #zona { border: 3px dashed #c9c9e0; border-radius: 14px; padding: 30px; text-align: center; cursor: pointer; background: #fafaff; }
-  #zona.sopra { border-color: var(--viola); background: #EDE7FF; }
+  #zona.sopra { border-color: var(--viola); background: #E4F8F2; }
   #zona b { font-size: 1.15rem; }
   label.liv { display:block; padding: 10px 12px; border: 2px solid #e4e4f0; border-radius: 10px; margin: 8px 0; cursor: pointer; }
   label.liv:has(input:checked) { border-color: var(--viola); background: #F5F1FF; }
@@ -76,6 +76,7 @@
   header nav.compatto a:not(.attivo) span { display:none; }
   header nav.compatto a { padding-inline:10px; }
 </style>
+<link rel="stylesheet" href="/interfaccia.css">
 </head>
 <body>
 <header>
@@ -172,7 +173,7 @@ async function comprimi(file) {
     $("msg").innerHTML = info.originale
       ? `<div class="avviso">Questo PDF è già compresso al massimo per il livello scelto: ti ho restituito l'originale (<b>${esc(nome)}</b>). Prova un livello più forte, se ti serve più piccolo.</div>`
       : `<div class="ok">✅ <b>${esc(nome)}</b> nella cartella Download.<br>Da <b>${mb(info.prima)}</b> a <b>${mb(info.dopo)}</b>: <b>−${risparmio}%</b> · ${info.pagine} pagine, ${info.immagini} immagini · ${info.secondi} s</div>
-         <div class="barre"><div class="piccolo">prima</div><div class="barra" style="width:100%;background:#C9BBFF"></div>
+         <div class="barre"><div class="piccolo">prima</div><div class="barra" style="width:100%;background:#C3D3DF"></div>
          <div class="piccolo">dopo</div><div class="barra" style="width:${Math.max(2, 100 - risparmio)}%"></div></div>` +
         (info.note.length ? `<p class="piccolo">Note: ${esc(info.note.join("; "))}</p>` : "") +
         `<p class="piccolo">Aprilo e controlla che la qualità ti vada bene prima di cancellare l'originale.</p>`;
@@ -215,6 +216,7 @@ async function comprimi(file) {
   }, true);
 })();
 </script>
+<script src="/interfaccia.js"></script>
 <script src="/passaggio.js"></script>
 </body>
 </html>

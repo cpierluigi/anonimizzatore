@@ -1,0 +1,278 @@
+body{--ink:#172b42;--muted:#576b81;--teal:#007d74;--line:#dce4eb;background:#f4f7fa!important;color:var(--ink)!important;font-family:"Segoe UI Variable","Segoe UI",sans-serif!important;-webkit-font-smoothing:antialiased}
+body header{height:64px!important;min-height:64px;box-sizing:border-box;padding:0 24px!important;background:#11263d!important;box-shadow:none!important;gap:14px!important;display:flex;align-items:center}
+body header h1{font-size:19px!important;display:flex!important;align-items:center;gap:9px;letter-spacing:-.6px;margin-right:15px!important;color:white}
+body header nav{display:flex;gap:3px!important;align-items:center}
+body header .strumenti{flex:auto!important}
+body header nav a,body header #spegni,body header [data-schermo]{color:#dfe9f3!important;font-weight:500!important;font-size:14px!important;border-radius:8px!important;background:none!important;border:none!important;gap:8px!important;padding:11px 12px!important;display:flex!important;align-items:center;justify-content:center}
+body header nav a span{display:inline!important}
+body header nav a.attivo{color:#74f1dc!important;background:#1a4353!important;font-weight:600!important}
+body header nav svg,body header .update svg,body header button svg{width:18px!important;height:18px!important}
+body header #spegni span,body header [data-schermo] span{display:none!important}
+body header #spegni,body header [data-schermo]{padding:6px!important}
+body header #spegni{background:#ffffff10!important;padding:9px!important}
+body header #stato.ready{color:#e2eef7!important;font-size:13px;font-weight:500;display:flex;align-items:center;gap:9px;margin-right:12px}
+#stato i{width:7px;height:7px;background:#48dfb3;border-radius:50%;box-shadow:0 0 0 4px #48dfb319}
+.home main{max-width:1080px!important;margin:0 auto!important;padding:clamp(28px,6vh,74px) 25px!important}
+.home main>.card:first-child{box-shadow:none;border:0;padding:0;background:none;margin:0}
+.home .intro{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+.home .intro h2{color:var(--ink);font-size:33px;letter-spacing:-1.1px;line-height:1.2;font-weight:700;margin:0}
+.home .intro p{font-size:16px;margin:9px 0 0;color:var(--muted)}
+.local{display:flex;align-items:center;gap:8px;color:#106d61;font-weight:600;font-size:13px;border-radius:22px;border:1px solid #bee6dc;background:#e6f7f1;padding:8px 14px}
+.home main>.card:first-child .due{display:grid;grid-template-columns:1.08fr 1fr;gap:22px;align-items:stretch}
+.home #zona,.home .paste,.home main>.card:nth-child(2){border-radius:18px;box-shadow:0 3px 6px #19314d04,0 8px 24px #19314d06;border:1px solid var(--line);background:white;box-sizing:border-box}
+.home #zona{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:9px;border:1.5px dashed #6ebcaf;background:radial-gradient(ellipse at 50% 30%,#daF5ef,transparent 58%),#f4fcfa;padding:22px 18px 30px}
+.home #zona strong{font-size:22px;letter-spacing:-.45px;color:var(--ink)}
+.home #zona span{font-size:14px;color:var(--muted)}
+.pick,.home #vai-testo{display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px;font-weight:600;border-radius:9px;padding:0 23px;height:44px;box-sizing:border-box}
+.pick{margin-top:13px;background:var(--teal);color:white;box-shadow:0 4px 8px #007d7420}
+.home .paste{display:flex;flex-direction:column;gap:18px;padding:29px}
+.home .cap{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:650;letter-spacing:-.35px}
+.cap svg{color:var(--teal)}
+.home #incolla{flex:1;background:#f8fafc;border:1px solid #d5dfe8;padding:16px 18px;margin:0;font:15px/1.6 "Segoe UI";border-radius:10px;resize:none}
+.home #incolla::placeholder{color:#687c90}
+.home #vai-testo{margin:0;color:white;background:#193750;align-self:flex-end}
+.home .card:first-child>p{margin:17px 0 32px;display:flex;justify-content:center;gap:7px;align-items:center;color:#50657b;font-size:13.5px}
+.home .card:first-child>p svg{color:#10877d}
+.home main>.card:nth-child(2){padding:0 24px}
+.home main>.card:nth-child(2) details{margin:0!important;padding:17px 0}
+.home details+details{border-top:1px solid #e4e9ef}
+.home summary{list-style:none;display:flex;align-items:center;gap:15px;font-size:15px;color:var(--ink);font-weight:600}
+.home summary svg:first-child{color:#397085;background:#edf4f8;border-radius:11px;padding:10px;box-sizing:content-box}
+.home summary small{display:block;color:var(--muted);font-size:13px;margin-top:3px;font-weight:400}
+.home summary svg:last-child{margin-left:auto;color:var(--muted)}
+body.editor header{height:53px!important;min-height:53px}
+body.editor #info-pdf{display:flex!important;gap:8px!important;background:#fff!important;padding:8px 19px!important;border-bottom:1px solid var(--line)}
+body.editor #nomefile{max-width:none;display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;color:var(--ink)}
+.pdficon{font-size:10px;font-weight:700;background:#ffedeb;color:#bb4437;padding:7px 4px;border-radius:5px}
+.status{color:#587188;font-size:13px;padding-left:9px}
+body.editor #info-pdf button:not([hidden]),body.editor #barra button:not([hidden]),.dock button,.dock select{font:500 13px "Segoe UI";padding:7px 10px;background:white;color:#243f57;border:1px solid transparent;display:inline-flex;align-items:center;gap:7px;border-radius:7px;white-space:nowrap;box-shadow:none}
+body.editor #info-pdf button:not(#altro-pdf){border-color:#d4dfe8;font-weight:600;padding:8px 14px}
+body.editor #info-pdf #crea{background:#007d74!important;color:white!important;border-color:#007d74!important}
+body.editor #info-pdf #modalita{color:#007467!important;background:#e9f8f4;border-color:#bfe7dd}
+body.editor #strumenti{display:none!important}
+body.editor #barra{display:flex!important;align-items:center;justify-content:flex-start;background:#fff;gap:8px;padding:6px 12px!important;border-bottom:1px solid #d2dce4;box-shadow:0 2px 6px #20304305}
+body.editor #barra button:not([hidden]){padding:7px 8px!important;font-weight:500!important;gap:6px!important}
+body.editor #barra button svg,body.editor #info-pdf button svg{width:17px!important;height:17px!important}
+body.editor #barra .gruppo{gap:2px!important}
+body.editor #barra button[aria-expanded=true]{background:#e5f6f2;color:#006e65}
+body.editor #barra button:disabled{opacity:.36}
+body.editor #barra button[data-schermo]{display:none}
+body.editor #pagine{background:#e6ecf1!important;padding-bottom:88px!important}
+body.editor .pagina{box-shadow:0 2px 5px #18314b12,0 10px 24px #18314b10!important;border-radius:3px}
+body.editor #pannello,body.editor #miniature{background:#fff!important;border-color:#d9e3ea!important;color:var(--ink)}
+body.editor #miniature{width:164px!important}
+body.editor #pannello{padding:20px!important;width:300px!important;box-sizing:border-box}
+body.editor #pannello h2{font-size:17px;display:flex;gap:9px;align-items:center;letter-spacing:-.35px;padding-bottom:16px;border-bottom:1px solid var(--line);margin:0 0 14px;color:var(--ink)}
+#pannello h2 svg,.help svg{color:#007d74;flex-shrink:0}
+body.editor #pannello label{color:#39506a;font-size:13px;font-weight:600;margin-top:14px;margin-bottom:6px}
+body.editor #pannello :is(input:not([type=checkbox]),textarea,select){border-radius:7px;border:1px solid #cedae3;font:14px "Segoe UI";padding:7px 9px;color:var(--ink);background:#fff}
+body.editor #pannello .piccolo{color:var(--muted);font-size:13px}
+body.editor .campo.testo{border:1px solid #68a2ce!important;background:#d7eaff70!important;border-radius:3px}
+body.editor .campo.scelto{outline:2px solid #008b80!important;background:#cbf7ed99!important;border-color:#fff!important}
+body.editor .campo .maniglia{background:#008b80}
+body.editor .campo .etichetta{color:#2e6082}
+.dock{display:flex;position:fixed;bottom:22px;left:calc(50% - 150px);transform:translateX(-50%);z-index:45;background:white;padding:6px;border:1px solid #d3dee6;border-radius:13px;box-shadow:0 4px 20px #12324b21,0 1px 3px #12324b16;gap:8px}
+.edit .dock{left:calc(50% - 68px)}
+.dock>div{display:flex;align-items:center;gap:4px}
+.dock>div+div{padding-left:9px;border-left:1px solid var(--line)}
+.dock button{font-size:19px;width:30px;height:30px;justify-content:center;background:#f1f5f8}
+.dock select{padding:4px;font-size:13px}
+.dock #percento{font-size:13px;font-weight:600;color:#25425b;min-width:45px;text-align:center}
+.help section{display:flex;gap:12px;margin:22px 0}
+.help b{font-size:14px;font-weight:600}
+.help p{font-size:13.5px;line-height:1.55;color:var(--muted);margin:4px 0 0}
+.help>p{margin-top:14px}
+.help hr{margin:25px 0 18px}
+.help kbd{float:right;background:#f3f6fa;font:12px "Segoe UI";padding:3px 8px;border:1px solid #dbe5ed;border-radius:5px}
+@media(max-width:1440px){body header{gap:9px!important;padding:0 17px!important}body header nav a{padding:10px!important;font-size:13.5px!important}}
+
+
+/* Strumenti comuni */
+body.home header{position:sticky;top:0;z-index:60}
+body.home #card-analisi{scroll-margin:80px;overflow-wrap:anywhere}
+body.home #card-analisi .barra{background:#007d74}
+body.home .torna{float:right;background:#e8f6f3;color:#006e65;font:600 13px "Segoe UI";margin:0 0 8px 10px}
+body.home #card-controllo p,body.home #card-crea .opz{line-height:1.55;color:#425870;font-size:14px}
+body.home #card-controllo .tabella{border-radius:8px;overflow:auto;max-width:100%}
+body.home #card-controllo th{background:#eef4f7;color:#284257}
+body.home #card-controllo tr:hover td{background:#eefbf8}
+body.home #anteprima{background:#e8f6f3;color:#006e65;border:1px solid #bfe7df}
+body.home #card-crea input[type=text], body.home #card-controllo input[type=text]{min-width:0;max-width:100%}
+body{--giallo:#18b69e;--viola:#007d74;accent-color:#007d74}
+body header nav a,body header nav a.attivo{outline:none;box-shadow:none!important}
+body header nav a:hover,body header button:hover{background:#ffffff19!important}
+body header nav a:focus-visible,body header button:focus-visible{outline:2px solid #78f3de;outline-offset:-3px}
+body header #spegni:hover{background:#913645!important}
+body header nav .update span{display:none!important}
+body header nav{flex:1}
+body header nav a.update{margin-left:auto}
+body header #stato{font-size:0!important;display:flex;align-items:center;gap:7px;flex-shrink:0}
+body header #stato:before{content:"";width:8px;height:8px;background:#ffcd75;border-radius:50%;box-shadow:0 0 0 4px #ffffff0f}
+body header #stato[data-fase=pronto]:before{background:#4de2c7}
+body header #stato[data-fase=errore]:before{background:#ff8989}
+body header #stato .esteso{font-size:13px;font-weight:500;display:inline}
+body :is(button,input,select,textarea,#zona,.zona,summary,a):focus-visible{outline:3px solid #0da593;outline-offset:2px}
+body :is(button,.pick,header a,#zona,.zona[id]){transition:background-color .15s,box-shadow .15s,border-color .15s}
+body button:enabled:hover,.home #zona:hover .pick,.zona:hover .pick,#zona:hover .pick{filter:brightness(.93)}
+body button:disabled{cursor:default}
+body:not(.editor) main{max-width:1080px!important;margin:0 auto!important;padding:clamp(28px,5vh,68px) 25px!important;box-sizing:border-box}
+body:not(.editor) .intro{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:26px}
+body:not(.editor) .intro h2{color:var(--ink);font-size:32px;letter-spacing:-1px;line-height:1.2;font-weight:700;margin:0}
+body:not(.editor) .intro p{font-size:16px;line-height:1.5;margin:8px 0 0;color:var(--muted)}
+.local{flex-shrink:0}
+body:not(.editor) main .card:not(:first-child){border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 16px #16345006}
+body:not(.editor):not(.home) main>.card{padding:24px;margin-bottom:18px}
+body:not(.editor) main>.card>h2{font-size:18px;color:var(--ink);margin:0 0 16px}
+body:not(.editor) main .piccolo{color:var(--muted);line-height:1.55}
+body:not(.editor) main :is(button.grande,#controlla,.primario,#crea,#vai-testo:hover),body dialog button.primario{background:#007d74;color:white;border:0;border-radius:9px;padding:11px 18px;font:600 15px "Segoe UI"}
+body:not(.editor) main :is(input[type=text],textarea,select){border-radius:8px;border:1px solid #cbd9e3;padding:9px 11px;color:var(--ink)}
+body:not(.home) main :is(#zona,.zona[id]){display:flex;align-items:center;gap:18px;background:#f3fbfa;border:1.5px dashed #7dbeb7;border-radius:13px;text-align:left;padding:22px 24px;color:var(--ink);cursor:pointer}
+body:not(.home) main :is(#zona,.zona[id])>svg{color:#00867c;flex-shrink:0}
+body:not(.home) main :is(#zona,.zona[id]) strong{font-size:17px}
+body:not(.home) main :is(#zona,.zona[id]) span{display:block;color:var(--muted);font-size:14px;margin-top:5px}
+body:not(.home) .pick{margin:0 0 0 auto;flex-shrink:0}
+body:is(.modifica,.moduli,.pulisci) main #zona{flex-direction:column;text-align:center;padding:34px;background:radial-gradient(ellipse at 50% 35%,#dff6f1,transparent 58%),#f5fcfb}
+body:is(.modifica,.moduli,.pulisci) main #zona .pick{margin:6px auto}
+body:is(.modifica,.moduli,.pulisci) main #zona strong{font-size:22px;letter-spacing:-.4px}
+body main :is(#zona,.zona[id]):is(:hover,.sopra){border-color:#008779!important;box-shadow:inset 0 0 0 2px #48bba933;background-color:#e4f8f2!important}
+.spiega{margin-top:20px;font-size:14px;color:#425870;line-height:1.55}
+.spiega summary{font-weight:600;cursor:pointer;color:#006e65}
+.home summary{cursor:pointer}
+.home details[open] summary svg:last-child{transform:rotate(180deg)}
+body.comprimi main .card:has(.liv){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+body.comprimi .card :is(h2,p){grid-column:1/-1;margin:0}
+body.comprimi .card label.liv{display:flex;align-items:center;gap:12px;font-size:15px;margin:0;padding:16px;border:1px solid #d6e0e9;border-radius:10px}
+body.comprimi .card label.liv:has(input:checked){background:#eefbf7;border-color:#00a28e;box-shadow:inset 0 0 0 1px #00a28e}
+.liv small{display:block;margin-top:4px;color:#53687d;font-size:13px}
+body.immagini main .card[hidden]{display:none}
+.direzione{display:inline-flex;gap:3px;padding:4px;background:#e2eaf0;border-radius:12px;margin-bottom:17px}
+.direzione button{background:transparent;border-radius:9px;color:#3f546c;padding:9px 18px;font:600 14px "Segoe UI"}
+.direzione button[aria-pressed=true]{background:white;color:#006e65;box-shadow:0 1px 5px #1e3c501c}
+#controlla{display:inline-flex;align-items:center;gap:8px}
+body #passaPDF{border-radius:18px;box-shadow:0 22px 80px #0f263d44;color:var(--ink);padding:28px}
+body #passaPDF::backdrop{background:#0d263b77;backdrop-filter:blur(4px)}
+body #passaPDF h2{color:var(--ink);letter-spacing:-.5px;font-size:23px}
+body #passaPDF strong{display:block;background:#f2f6fa;padding:12px;border-radius:8px;overflow-wrap:anywhere}
+body #passaPDF p{font-size:14px;line-height:1.55;color:#425873}
+body #passaPDF button.principale,body #riceviPDF button{background:#007d74;border-color:#007d74;color:white}
+body #passaPDF button:last-child{background:none;border-color:transparent}
+body #riceviPDF{background:#e5f7f3;border:1px solid #a7dcd4;margin:16px 0;padding:16px;max-width:none}
+/* Editor */
+.editor .intro,body.editor #info-pdf [hidden],body.editor #barra [hidden],body.editor.simula :is(#info-pdf #crea,#info-pdf #esito,#info-pdf #altro-pdf,#info-pdf #vediPDF,#opzioni-calcolo),body.editor.simula #barra,body:not(.editor) .dock{display:none!important}
+body.editor #info-pdf{flex-shrink:0!important;overflow-x:auto;min-width:0}
+body.editor #nomefile{max-width:min(28vw,360px);display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;min-width:70px}
+body.editor #nomefile:before{content:"PDF";display:inline-block;font-size:10px;letter-spacing:.3px;font-weight:700;color:#b43d34;background:#ffefeb;padding:6px 4px;border-radius:5px;margin-right:8px;vertical-align:middle}
+body.editor #info-pdf #esito{flex:1;min-width:90px;font-size:13px;overflow:auto;line-height:1.4}
+body.editor #info-pdf #esito .ok{color:#526a80}
+body.editor #info-pdf button{flex:none}
+body.editor #info-pdf #altro-pdf{margin-left:auto}
+body.editor #info-pdf [data-schermo]{display:none!important}
+.schermo body.editor #info-pdf [data-schermo]{display:flex!important}
+.schermo body.editor header{display:none!important}
+body.editor.simula #info-pdf #modalita{margin-left:auto}
+body.editor.simula #info-pdf{display:flex!important}
+body.editor #strumenti.istruzioni{display:flex!important;background:#e6f7f3;color:#0b655b;flex-shrink:0;padding:6px 16px;height:auto;white-space:normal}
+body.editor #strumenti.istruzioni #guida{display:block!important;line-height:1.4;color:#0b655b;font-size:13px}
+body.editor #barra{overflow-x:hidden;flex-wrap:nowrap}
+body.editor #barra .gruppo{flex-shrink:0}
+body.editor #barra #proprieta-toggle{margin-left:auto;flex-shrink:0}
+body.editor #barra button:is(.attivo,[aria-pressed=true],[aria-expanded=true]),body.editor #barra #proprieta-toggle[aria-expanded=true]{background:#e2f6f1!important;color:#00695e!important;border-color:#94d5ca!important}
+body.editor #barra button:enabled:hover,body.editor #info-pdf button:not(#crea):hover{background:#edf4f7}
+body.editor #barra button:not(.attivo) .et{font-size:13px}
+body.editor #pannello{flex-shrink:0}
+body.editor #pannello h2{line-height:1.35}
+body.editor #pannello input[type=color]{height:34px;padding:3px}
+body.editor #pannello .scelte button{border-color:#d6e0e9;color:#29425c}
+body.editor #pannello .scelte button.attivo{background:#dff5f0;color:#00695e}
+body.editor #pannello :is(input,select){accent-color:#008276}
+body.editor #pannello .elenco-campi .scelto{background:#e6f6f3}
+body.editor .campo:has(.prova) .etichetta,body.editor .campo:not(.scelto):not(:hover) .maniglia{display:none}
+body.editor .campo.testo:not(.scelto){border-color:#84b0cf!important}
+body.editor .campo.testo .etichetta{top:50%;transform:translateY(-50%);left:5px;max-width:calc(100% - 8px);overflow:hidden;text-overflow:ellipsis;font-size:11px;opacity:1}
+body.editor .campo.sovrapposto{outline:2px solid #c6550c!important}
+body.editor .mini.ora .foto{outline:2px solid #00857b}
+body.editor .mini.ora,body.editor .mini[aria-selected=true]{background:#e0f6f1;color:#006b62;font-weight:600}
+body.editor .dock{max-width:calc(100vw - 20px);overflow-x:auto;z-index:10}
+body.editor .dock #zoom{font:500 13px "Segoe UI";color:var(--ink);max-width:128px;border:0;padding:7px;background:#f2f6fa;border-radius:6px}
+body.editor .dock #vaiPagina{width:93px}
+body.editor .dock:has(#zoom option[value="1"]:checked,#zoom option[value="0.5"]:checked,#zoom option[value="0.75"]:checked,#zoom option[value="1.5"]:checked,#zoom option[value="2"]:checked) #percento{display:none}
+body.editor #opzioni-calcolo{color:#264c59;background:#edf8f7}
+@media(min-width:1500px){body header nav .update span{display:inline!important}}
+@media(max-width:1300px){body header{gap:7px!important}body header nav a{padding:9px 7px!important;gap:6px!important}body header h1{margin-right:4px!important}body header #stato .esteso{display:none}}
+@media(max-width:1100px){body header nav a:not(.attivo) span{display:none!important}body header nav a{padding:10px!important}body.editor #info-pdf button:not(#modalita):not(#crea) span{display:none!important}body.editor #info-pdf{padding:7px 10px!important;gap:5px!important}body.editor #info-pdf button:not(#crea):not(#modalita){padding:7px!important}}
+@media(max-width:820px){
+ body header h1{font-size:0!important;gap:0}body header h1 svg{width:27px}
+ body header{min-height:50px;height:50px!important;padding:0 9px!important}
+ body header nav a{padding:9px 7px!important}
+ body:not(.editor) main{padding:24px 16px!important}
+ .home main>.card:first-child .due{grid-template-columns:1fr}
+ .home #incolla{min-height:110px}
+ body:not(.editor) .intro h2{font-size:26px}
+ body:not(.editor) .intro p{font-size:14px}
+ .local{display:none}
+ body:not(.home) main :is(#zona,.zona[id]){flex-direction:column;text-align:center;gap:12px;padding:18px}
+ body:not(.home) .pick{margin:0}
+ body.comprimi main .card:has(.liv){grid-template-columns:1fr}
+ body.editor #info-pdf{flex-wrap:wrap}
+ body.editor #info-pdf #esito{order:10;min-width:100%}
+ body.editor #info-pdf #esito:has(.ok){display:none}
+ body.editor #info-pdf #nomefile{flex:1}
+ body.editor #info-pdf #nomefile:before{display:none}
+ body.editor .dock{left:50%!important;bottom:10px}
+ body.editor #pannello{max-width:90vw!important}
+}
+@media(max-width:560px){
+ body header nav a.attivo span{display:none!important}
+ body header .strumenti{min-width:0}
+ body:not(.editor):not(.home) main>.card,.home .paste{padding:16px}
+ .home #zona strong{font-size:18px}
+ .home #zona{padding:15px}
+ .home main>.card:nth-child(2){padding:0 14px}
+ .home .card:first-child>p{font-size:13px}
+ .home .card:first-child>p svg,.home summary svg{flex-shrink:0}
+ body.editor #info-pdf button .et{display:none}
+ body.editor #info-pdf #modalita,body.editor #info-pdf #crea{padding:7px 9px}
+ body.editor .dock{padding:4px;gap:3px}
+ body.editor .dock #zoom{width:78px}
+ body.editor .dock #percento{min-width:34px;font-size:11px}
+ body.editor .dock>div{gap:1px}
+ body.editor .dock>div+div{padding-left:4px}
+}
+@media(prefers-reduced-motion:reduce){body *{transition:none!important;scroll-behavior:auto!important}}
+body.editor #lavoro{background:#e6ecf1}
+body.editor #pagine{margin-bottom:58px;padding-bottom:18px!important}
+body.editor .dock{bottom:6px;box-shadow:0 2px 6px #17304913}
+body.editor #pannello[hidden],body.editor #percento[hidden]{display:none!important}
+body.editor #info-pdf #sovrapposti:not([hidden]){background:#fff0eb;color:#9e3f18;border-color:#ffcbb3}
+body.editor #pannello .chiudi-proprieta{display:none}
+body.editor #barra #proprieta-toggle svg{flex-shrink:0}
+body.editor #barra #proprieta-toggle{position:sticky;right:0;background:#fff;box-shadow:-5px 0 7px white}
+body.editor #barra button svg{flex-shrink:0}
+body.editor #barra button.attivo{font-weight:600!important}
+body.editor #barra button{min-height:32px}
+body.editor .pagina .campo.sovrapposto{outline:2px solid #bf4a1b!important;background:#ffddcc99!important}
+body.editor #opzioni-calcolo label{font-weight:600;margin-right:8px}
+body.editor #info-pdf button#modalita[aria-pressed=true]{color:white!important;background:#007d74}
+@media(max-width:1050px){
+ body.editor #pannello .chiudi-proprieta{display:flex;float:right;align-items:center;justify-content:center;position:sticky;top:0;z-index:5;background:#ebf1f5;color:var(--ink);height:28px;width:28px;border:none;border-radius:6px;cursor:pointer}
+ body.editor #barra #proprieta-toggle .et{display:none}
+ body.editor #pannello{background:#fff}
+ body.editor .dock{max-width:min(calc(100vw - 20px),410px)}
+}
+@media(max-width:800px){
+ body.editor #pannello{bottom:0;z-index:35}
+ body.editor #info-pdf #sovrapposti{order:9;padding-block:4px}
+ body.editor #opzioni-calcolo{max-height:70px;overflow:auto}
+ body.editor #pannello h2{font-size:15px}
+ body.editor .dock #zoom{width:93px}
+ body.editor #barra .gruppo{padding-right:7px}
+}
+/* Unione con la 1.1 */
+body header h1 small{letter-spacing:0}
+body.editor #pannello .chiudi-proprieta{padding:0}
+body.editor #pannello .chiudi-proprieta svg{flex:none;width:16px;height:16px}
+body.editor #barra #btnElenco+#proprieta-toggle{margin-left:0}
+body.editor #copiaAuto{color:var(--muted)}
+body :is(#bozze .riprendi,#dlgElenco .grande){background:#007d74;border-color:#007d74;color:#fff}
+body dialog button:not(.grande,.primario){color:#243f57}
+@media(max-width:820px){body header h1 small{display:none}}

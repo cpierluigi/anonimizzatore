@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PDF e immagini</title>
 <style>
-  :root { --navy:#1E1E3F; --viola:#7B5CFA; --teal:#2EC4B6; --giallo:#FFD166; --chiaro:#F2F2FA; }
+  :root { --navy:#1E1E3F; --viola:#007D74; --teal:#2EC4B6; --giallo:#FFD166; --chiaro:#F2F2FA; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: "Segoe UI", Calibri, Arial, sans-serif; background: var(--chiaro); color: var(--navy); }
   main { max-width: 1000px; margin: 0 auto; padding: 18px; }
   .card { background:#fff; border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
   h2 { margin: 0 0 10px; font-size: 1.2rem; }
   .zona { border: 3px dashed #c9c9e0; border-radius: 14px; padding: 22px; text-align: center; cursor: pointer; background: #fafaff; }
-  .zona.sopra { border-color: var(--viola); background: #EDE7FF; }
+  .zona.sopra { border-color: var(--viola); background: #E4F8F2; }
   .zona b { font-size: 1.1rem; }
   button { font: inherit; border: 0; border-radius: 10px; padding: 7px 12px; cursor: pointer; background: var(--chiaro); color: var(--navy); font-weight: 600; }
   button:disabled { opacity: .35; cursor: default; }
@@ -83,6 +83,7 @@
   header nav.compatto a:not(.attivo) span { display:none; }
   header nav.compatto a { padding-inline:10px; }
 </style>
+<link rel="stylesheet" href="/interfaccia.css">
 </head>
 <body>
 <header>
@@ -391,7 +392,7 @@ function preparaManiglie(v) {
   const disegna = () => {
     ctx.drawImage(src, 0, 0, cv.width, cv.height);
     const p = v.angoli.map(([x, y]) => [x * k, y * k]);
-    ctx.fillStyle = "rgba(123,92,250,.18)"; ctx.strokeStyle = "#7B5CFA"; ctx.lineWidth = 2;
+    ctx.fillStyle = "rgba(0,125,116,.18)"; ctx.strokeStyle = "#007D74"; ctx.lineWidth = 2;
     ctx.beginPath(); p.forEach(([x, y], j) => j ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill(); ctx.stroke();
     p.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); ctx.lineWidth = 3; ctx.stroke(); });
   };
@@ -494,6 +495,7 @@ async function convertiElencoPDF(lista) {
   }, true);
 })();
 </script>
+<script src="/interfaccia.js"></script>
 <script src="/passaggio.js"></script>
 </body>
 </html>

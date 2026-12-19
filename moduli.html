@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prepara modulo</title>
 <style>
-  :root { --navy:#1E1E3F; --viola:#7B5CFA; --teal:#2EC4B6; --giallo:#FFD166; --chiaro:#F2F2FA; }
+  :root { --navy:#1E1E3F; --viola:#007D74; --teal:#2EC4B6; --giallo:#FFD166; --chiaro:#F2F2FA; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: "Segoe UI", Calibri, Arial, sans-serif; background: var(--chiaro); color: var(--navy); }
   main { max-width: 1500px; margin: 0 auto; padding: 18px; }
   .card { background:#fff; border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
   #zona { border: 3px dashed #c9c9e0; border-radius: 14px; padding: 26px; text-align: center; cursor: pointer; background: #fafaff; }
-  #zona.sopra { border-color: var(--viola); background: #EDE7FF; }
+  #zona.sopra { border-color: var(--viola); background: #E4F8F2; }
   #zona b { font-size: 1.15rem; }
   button { font: inherit; border: 0; border-radius: 10px; padding: 7px 12px; cursor: pointer; background: var(--chiaro); color: var(--navy); font-weight: 600; }
   button:disabled { opacity: .35; cursor: default; }
@@ -39,7 +39,7 @@
   .campo .prova { position:absolute; left:3px; right:3px; white-space:nowrap; overflow:hidden; pointer-events:none; opacity:.85; }
   .campo .linea { position:absolute; left:0; right:0; border-bottom: 1px dashed rgba(194,65,12,.7); pointer-events:none; }
   .campo .maniglia { position:absolute; right:-1px; bottom:-1px; width:10px; height:10px; background:#3D6BFF; cursor: nwse-resize; }
-  .rettangolo { position:absolute; border: 2px dashed var(--viola); background: rgba(123,92,250,.1); pointer-events:none; }
+  .rettangolo { position:absolute; border: 2px dashed var(--viola); background: rgba(0,125,116,.1); pointer-events:none; }
   #pannello { width: 330px; flex-shrink: 0; position: sticky; top: 70px; max-height: calc(100vh - 90px); overflow:auto; }
   #pannello label { display:block; font-size:.88rem; font-weight:600; margin: 10px 0 3px; }
   #pannello input[type=text], #pannello input[type=number], #pannello select { width:100%; font: inherit; padding: 5px 8px; border: 1.5px solid #d6d6e6; border-radius: 8px; }
@@ -165,7 +165,7 @@
   .editor #strumenti {display:flex;align-items:center;gap:14px;flex:none;padding:6px 14px;background:#f8f9fd;border-bottom:1px solid #cdd5e3;overflow:auto;white-space:nowrap;color:#40506a;font-size:.81rem}
   #strumenti div,#pdfProva>div {display:flex;align-items:center;gap:5px}
   #strumenti :is(button,select),#scrivi,#centra,#pdfProva button {background:white;color:#243452;border:1px solid #cbd4e4;border-radius:6px;padding:5px 9px;font:600 .85rem "Segoe UI",sans-serif;min-height:32px}
-  #strumenti #modalita,#scrivi,#pdfProva button {background:#4941bd;color:white;border:1px solid #443eac}
+  #strumenti #modalita,#scrivi,#pdfProva button {background:#007d74;color:white;border:1px solid #007d74}
   #strumenti #modalita[aria-pressed=true] {background:#166250;border-color:#166250}
   #scrivi {display:block;margin-top:6px}
   #dlgFirma {width:min(560px,94vw);border:0;border-radius:12px;padding:20px 24px;box-shadow:0 12px 50px #1b1f4a55}
@@ -173,7 +173,7 @@
   #dlgFirma h2 {margin:0 0 8px}
   #firme {display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
   #firme button {width:150px;height:76px;padding:6px;background:#fff;border:1.5px solid #cbd4e4;border-radius:8px;cursor:pointer;margin:0}
-  #firme button:is(:hover,:focus-visible) {border-color:#4941bd;outline:0}
+  #firme button:is(:hover,:focus-visible) {border-color:#007d74;outline:0}
   #firme img {width:100%;height:100%;object-fit:contain}
   .campo.firma {background:#2b6cb014;border:1.5px dashed #2b6cb0;overflow:visible}
   .campo.firma.immagine {background:none;border:1px dashed transparent}
@@ -202,7 +202,7 @@
   #pdfProva a {margin-left:auto}
   #pdfProva iframe {width:100%;flex:1;border:0}
   .editor #barra {padding-block:6px;gap:10px;justify-content:space-between}
-  #strumenti #crea {background:#4941bd;color:white;border-color:#4941bd}
+  #strumenti #crea {background:#007d74;color:white;border-color:#007d74}
   #strumenti [data-schermo] {display:none}
   .schermo #strumenti [data-schermo] {display:flex;align-items:center;gap:5px}
   .simula #strumenti :is(#crea,#proprieta-toggle) {display:none}
@@ -255,11 +255,12 @@
   #menuDestro button { display:flex; width:100%; align-items:center; gap:10px; text-align:left; background:none; border:0; border-radius:6px; margin:0; padding:6px 9px; font:500 .86rem "Segoe UI",sans-serif; color:inherit; }
   #menuDestro button:is(:hover,:focus-visible):enabled { background:#eeedff; outline:0; }
   #menuDestro button span { flex:1; }
-  #menuDestro .ico { width:17px; height:17px; color:#4941bd; }
+  #menuDestro .ico { width:17px; height:17px; color:#007d74; }
   #menuDestro kbd { font:.76rem "Segoe UI",sans-serif; color:#6a7390; }
   #menuDestro hr { border:0; border-top:1px solid #e3e6f0; margin:4px 6px; }
 </style>
 <style>#opzioni-calcolo:not([hidden]){display:flex;flex-wrap:wrap;gap:2px 18px;align-items:center;padding:7px 18px;border-bottom:1px solid #dfe3ef}#opzioni-calcolo label{white-space:nowrap;cursor:pointer}</style>
+<link rel="stylesheet" href="/interfaccia.css">
 </head>
 <body>
 <header>
@@ -354,7 +355,7 @@ document.getElementById("spegni").onclick = async () => {
     <div><button id="modalita" aria-pressed="false" title="Prova a compilare il modulo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span class="et">Anteprima</span></button><button id="vediPDF" title="Verifica"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="et">Verifica</span></button></div>
     <div><button id="prima" aria-label="Pagina precedente">‹</button><select id="vaiPagina" aria-label="Vai alla pagina"></select><button id="dopo" aria-label="Pagina successiva">›</button></div>
     <div><button id="meno" aria-label="Riduci">−</button><output id="percento"></output><button id="piu" aria-label="Ingrandisci">+</button>
-      <select id="zoom" aria-label="Zoom"><option value="larghezza">Larghezza</option><option value="pagina">Pagina intera</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option><option value="4">400%</option><option value="6">600%</option></select></div>
+      <select id="zoom" aria-label="Zoom"><option value="larghezza">Larghezza</option><option value="pagina">Pagina intera</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option><option value="4">400%</option><option value="6">600%</option></select></div>
     <span id="selezionati"></span><span id="guida">Trascina sul foglio per selezionare · Ctrl + rotella per lo zoom</span>
   </div>
   <dialog id="pdfProva"><div><strong>PDF generato</strong><span>Le prove di compilazione non modificano il progetto.</span>
@@ -556,7 +557,7 @@ function monta(r, f) {
                          : "ℹ️ Non ho trovato spazi da riempire: aggiungi i campi con i pulsanti ✏️ ¶ ☑ e trascinando sulla pagina.";
     }
     $("esito").innerHTML = `<div class="ok">${msg}</div>`;
-    $("nomefile").textContent = "📄 " + r.nome;
+    $("nomefile").textContent = r.nome;
     $("barra").style.display = "flex"; $("lavoro").style.display = "flex";
     $("trova").disabled = !r.trovati.length;
     impostaModo(null); modoOrdine(false); apriEditor();
@@ -611,7 +612,7 @@ function aggiorna() {
     if (firmaMessa(c)) e.classList.add("immagine");
     if(c.tipo==="spunta" && c.bordo===false)e.classList.add("senzaBordo");
     let interno = "";
-    if (["caselle","riquadro","menu","lista","paragrafo"].includes(c.tipo) || (c.tipo==="testo" && (c.valore || scelti.has(c.uid)))) {   // anteprima del formato
+    if (["caselle","riquadro","menu","lista","paragrafo"].includes(c.tipo) || (c.tipo==="testo" && (c.valore || (scelti.has(c.uid) && (c.calcolo || c.formato!=="libero"))))) {   // anteprima del formato
       const dim = (+c.dim || Math.min(12, (y1 - y0) * 0.65)) * scala;
       const stile = `font-family:${FONT_CSS[c.font] || "Arial"};font-size:${dim}px;color:${c.colore || "#000"};` +
         `font-weight:${c.grassetto ? 700 : 400};font-style:${c.corsivo ? "italic" : "normal"};text-align:${["left","center","right"][c.allinea | 0]}`;
@@ -1722,7 +1723,7 @@ function apriEditor() {
   }
   $("nomefile").title = doc.nome;
   pannelloVisibile(window.innerWidth > 800);
-  $("zoom").value = "larghezza";
+  $("zoom").value = $("pagine").clientWidth > 40 + 1.25*Math.max(...doc.pagine.map(p=>p.w)) ? "1.25" : "larghezza";
   $("pagine").scrollTop = 0;
   $("pagine").scrollLeft = 0;
   aggiornaScala(true);
@@ -1863,6 +1864,7 @@ window.lavoroBozza={tipo:"moduli",id:()=>doc?.id,nome:()=>doc.nome,file:()=>pdfD
   }, true);
 })();
 </script>
+<script src="/interfaccia.js"></script>
 <script src="/passaggio.js"></script>
 </body>
 </html>

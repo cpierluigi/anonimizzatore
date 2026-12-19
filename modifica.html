@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Modifica PDF</title>
 <style>
-  :root { --navy:#1E1E3F; --viola:#7B5CFA; --teal:#2EC4B6; --giallo:#FFD166; --chiaro:#F2F2FA; }
+  :root { --navy:#1E1E3F; --viola:#007D74; --teal:#2EC4B6; --giallo:#FFD166; --chiaro:#F2F2FA; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: "Segoe UI", Calibri, Arial, sans-serif; background: var(--chiaro); color: var(--navy); }
   main { max-width: 1500px; margin: 0 auto; padding: 18px; }
   .card { background:#fff; border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
   #zona { border: 3px dashed #c9c9e0; border-radius: 14px; padding: 26px; text-align: center; cursor: pointer; background: #fafaff; }
-  #zona.sopra { border-color: var(--viola); background: #EDE7FF; }
+  #zona.sopra { border-color: var(--viola); background: #E4F8F2; }
   #zona b { font-size: 1.15rem; }
   button { font: inherit; border: 0; border-radius: 10px; padding: 7px 12px; cursor: pointer; background: var(--chiaro); color: var(--navy); font-weight: 600; }
   button:disabled { opacity: .35; cursor: default; }
@@ -29,7 +29,7 @@
   .pagina img { display:block; width:100%; height:100%; pointer-events:none; }
   .pagina.disegna { cursor: crosshair; }
   .numpag { text-align:center; font-size:.85rem; color:#4A4A68; margin: -12px 0 14px; }
-  .rettangolo { position:absolute; border: 2px dashed var(--viola); background: rgba(123,92,250,.1); pointer-events:none; }
+  .rettangolo { position:absolute; border: 2px dashed var(--viola); background: rgba(0,125,116,.1); pointer-events:none; }
   #pannello { width: 330px; flex-shrink: 0; position: sticky; top: 70px; max-height: calc(100vh - 90px); overflow:auto; }
   #pannello label { display:block; font-size:.88rem; font-weight:600; margin: 10px 0 3px; }
   #pannello input[type=text], #pannello input[type=number], #pannello select { width:100%; font: inherit; padding: 5px 8px; border: 1.5px solid #d6d6e6; border-radius: 8px; }
@@ -130,7 +130,7 @@
   .editor #strumenti {display:flex;align-items:center;gap:14px;flex:none;padding:6px 14px;background:#f8f9fd;border-bottom:1px solid #cdd5e3;overflow:auto;white-space:nowrap;color:#40506a;font-size:.81rem}
   #strumenti div,#pdfProva>div {display:flex;align-items:center;gap:5px}
   #strumenti :is(button,select),#pdfProva button,#pannello .scelte button {background:white;color:#243452;border:1px solid #cbd4e4;border-radius:6px;padding:5px 9px;font:600 .85rem "Segoe UI",sans-serif;min-height:32px}
-  #strumenti #crea,#pdfProva button,#pannello #f_fatto {background:#4941bd;color:white;border-color:#4941bd}
+  #strumenti #crea,#pdfProva button,#pannello #f_fatto {background:#007d74;color:white;border-color:#007d74}
   #strumenti [data-schermo] {display:none}
   .schermo #strumenti [data-schermo] {display:flex;align-items:center;gap:5px}
   #percento {text-align:center;min-width:45px;font-variant-numeric:tabular-nums}
@@ -150,7 +150,7 @@
   #pannello label.spunta {font-weight:400;margin-top:10px}
   #pannello .stile {display:flex;gap:6px;margin-top:10px}
   #pannello .stile button {flex:1}
-  #pannello .scelte button.attivo {background:#e5e2ff;border-color:#4941bd;color:#2f2890}
+  #pannello .scelte button.attivo {background:#dff5f0;border-color:#007d74;color:#00695e}
   #pannello .griglia {display:grid;grid-template-columns:repeat(3,44px);gap:4px}
   #pannello .griglia button {min-height:32px;padding:2px;background:#f1f3fa;border:1px solid #d6dbe9;border-radius:6px}
   .editor .pagina {user-select:none;background:#fff}
@@ -164,21 +164,21 @@
   #dlgFirma h2 {margin:0 0 8px}
   #firme {display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
   #firme button {width:150px;height:76px;padding:6px;background:#fff;border:1.5px solid #cbd4e4;border-radius:8px;cursor:pointer;margin:0}
-  #firme button:is(:hover,:focus-visible) {border-color:#4941bd;outline:0}
+  #firme button:is(:hover,:focus-visible) {border-color:#007d74;outline:0}
   #firme img {width:100%;height:100%;object-fit:contain}
   .disegna :is(.zona,.ogg) {pointer-events:none}
   .ogg {position:absolute;cursor:move;box-sizing:border-box}
   .ogg:is(.riga,.testo) {white-space:pre;cursor:text}
   .ogg .linea {height:1lh}
   .ogg:hover {outline:1px solid #4d7cfe}
-  .ogg.scelto {outline:2px solid #4941bd;z-index:6}
+  .ogg.scelto {outline:2px solid #007d74;z-index:6}
   .ogg.fantasma {pointer-events:none}
   .ogg.fuori {outline:2px solid #D11A2A}
   .ogg img {width:100%;height:100%;display:block;pointer-events:none}
   .ogg.evidenzia {mix-blend-mode:multiply}
   :is(.ogg.immagine,.filigrana).dietro {mix-blend-mode:multiply}
   .ogg.cancella {box-shadow:inset 0 0 0 1px #c9cede}
-  .ogg .maniglia {position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;background:#4941bd;border:2px solid #fff;border-radius:50%;cursor:nwse-resize}
+  .ogg .maniglia {position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;background:#007d74;border:2px solid #fff;border-radius:50%;cursor:nwse-resize}
   .ogg.testo .maniglia {cursor:ew-resize}
   .ogg.scrivo {outline:2px solid #0b9a66;background:#ffffffd9}
   .penna {position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;outline:0!important;background:transparent;font:inherit;color:inherit;line-height:inherit;text-align:inherit;
@@ -202,7 +202,7 @@
   #barra .compatto button { min-width:36px; }
   #barra .gruppo + .gruppo { border-left:1px solid #d6dbe9; padding-left:10px; }
   .giu { width:14px; height:14px; margin-left:-3px; }
-  #strumenti #btnEsporta[aria-expanded=true] { background:#e5e2ff; border-color:#4941bd; color:#2f2890; }
+  #strumenti #btnEsporta[aria-expanded=true] { background:#dff5f0; border-color:#007d74; color:#00695e; }
   #menuEsporta { margin:0; padding:6px; border:1px solid #cfd5e4; border-radius:10px; background:#fff; color:#243452; box-shadow:0 10px 34px #1b1f4a33; width:310px; }
   #menuEsporta button { display:flex; width:100%; gap:12px; align-items:center; text-align:left; background:none; border-radius:7px; padding:9px 10px; }
   #menuEsporta button:is(:hover,:focus-visible) { background:#eeedff; }
@@ -214,16 +214,16 @@
   #menuDestro button { display:flex; width:100%; align-items:center; gap:10px; text-align:left; background:none; border:0; border-radius:6px; margin:0; padding:6px 9px; font:500 .86rem "Segoe UI",sans-serif; color:inherit; }
   #menuDestro button:is(:hover,:focus-visible):enabled { background:#eeedff; outline:0; }
   #menuDestro button span { flex:1; }
-  #menuDestro .ico { width:17px; height:17px; color:#4941bd; }
+  #menuDestro .ico { width:17px; height:17px; color:#007d74; }
   #menuDestro kbd { font:.76rem "Segoe UI",sans-serif; color:#6a7390; }
   #menuDestro hr { border:0; border-top:1px solid #e3e6f0; margin:4px 6px; }
   /* ogni pagina sta in una cornice: ritagliando si vede solo la parte che resta */
   .editor .cornice { position:relative; overflow:hidden; margin:0 auto 18px; background:#fff; box-shadow:0 3px 14px #23325422; }
   .cornice .pagina { position:absolute; margin:0; box-shadow:none; }
   .velo { position:absolute; inset:0; overflow:hidden; z-index:20; }
-  .taglio { position:absolute; box-sizing:border-box; border:2px solid #4941bd; box-shadow:0 0 0 9999px #1b1f4a80; cursor:move; }
+  .taglio { position:absolute; box-sizing:border-box; border:2px solid #007d74; box-shadow:0 0 0 9999px #1b1f4a80; cursor:move; }
   .taglio.intero { cursor:crosshair; }
-  .taglio i { position:absolute; box-sizing:border-box; background:#4941bd; border:2px solid #fff; border-radius:3px; }
+  .taglio i { position:absolute; box-sizing:border-box; background:#007d74; border:2px solid #fff; border-radius:3px; }
   .taglio :is([data-lato=n],[data-lato=s]) { left:calc(50% - 16px); width:32px; height:11px; cursor:ns-resize; }
   .taglio :is([data-lato=w],[data-lato=e]) { top:calc(50% - 16px); height:32px; width:11px; cursor:ew-resize; }
   .taglio :is([data-lato=nw],[data-lato=ne],[data-lato=sw],[data-lato=se]) { width:15px; height:15px; cursor:nwse-resize; }
@@ -232,25 +232,25 @@
   .taglio [data-lato^=s] { bottom:-1px; }
   .taglio [data-lato$=w] { left:-1px; }
   .taglio [data-lato$=e] { right:-1px; }
-  #barra #btnPagine[aria-expanded=true] { background:#e5e2ff; border-color:#4941bd; color:#2f2890; }
+  #barra #btnPagine[aria-expanded=true] { background:#dff5f0; border-color:#007d74; color:#00695e; }
   #miniature { flex:none; width:176px; display:flex; flex-direction:column; background:#f8f9fd; border-right:1px solid #d6dbe7; }
   #miniature[hidden] { display:none; }
   #miniature .testa { display:flex; align-items:center; gap:4px; padding:8px 8px 6px 12px; font-size:.88rem; }
   #miniature .testa span { flex:1; color:#55607a; font-size:.78rem; }
   #miniature .testa button { display:flex; padding:5px; background:none; color:#40506a; border-radius:6px; }
-  #miniature .testa button:hover:enabled { background:#e5e2ff; color:#2f2890; }
+  #miniature .testa button:hover:enabled { background:#dff5f0; color:#00695e; }
   #miniature .testa .ico { width:16px; height:16px; }
   #elencoMini { flex:1; overflow:auto; padding:4px 8px 60px; outline:0; }
   .mini { position:relative; padding:7px 4px 4px; border-radius:8px; cursor:pointer; text-align:center; font-size:.78rem; color:#40506a; user-select:none; outline:0; }
   .mini:hover { background:#eceefa; }
-  .mini[aria-selected=true] { background:#dedbff; color:#2f2890; font-weight:600; }
-  .mini:focus-visible { box-shadow:inset 0 0 0 2px #4941bd; }
-  .mini.ora .foto { outline:2px solid #4941bd; }
+  .mini[aria-selected=true] { background:#dedbff; color:#00695e; font-weight:600; }
+  .mini:focus-visible { box-shadow:inset 0 0 0 2px #007d74; }
+  .mini.ora .foto { outline:2px solid #007d74; }
   .mini.trascino { opacity:.4; }
   .mini .foto { position:relative; overflow:hidden; margin:0 auto 4px; background:#fff; box-shadow:0 1px 5px #23325433; pointer-events:none; }
   .mini .fg { position:absolute; text-align:left; font-weight:400; }
   .mini .fg img.foglio { width:100%; height:100%; display:block; }
-  .mini.prima::before, .mini.dopo::after { content:""; position:absolute; inset-inline:2px; height:3px; border-radius:2px; background:#4941bd; }
+  .mini.prima::before, .mini.dopo::after { content:""; position:absolute; inset-inline:2px; height:3px; border-radius:2px; background:#007d74; }
   .mini.prima::before { top:-2px; }
   .mini.dopo::after { bottom:-2px; }
   #dlgEstrai { width:min(430px,94vw); border:0; border-radius:12px; padding:20px 24px; box-shadow:0 12px 50px #1b1f4a55; color:#243452; }
@@ -260,11 +260,12 @@
   #dlgEstrai label.spunta { font-weight:400; }
   #dlgEstrai input[type=text] { width:100%; box-sizing:border-box; font:inherit; padding:7px 10px; border:1.5px solid #d6d6e6; border-radius:8px; }
   #dlgEstrai .fine { display:flex; justify-content:flex-end; gap:8px; margin-top:14px; }
-  #dlgEstrai #es_si { background:#4941bd; color:#fff; border:1px solid #4941bd; }
+  #dlgEstrai #es_si { background:#007d74; color:#fff; border:1px solid #007d74; }
   #dlgEstrai #es_no { background:#f1f3fa; color:#243452; border:1px solid #cbd4e4; }
-  #pannello #tg_fatto { background:#4941bd; color:#fff; border-color:#4941bd; }
+  #pannello #tg_fatto { background:#007d74; color:#fff; border-color:#007d74; }
   @media(max-width:800px) { #miniature { position:absolute; z-index:11; inset-block:0; left:0; box-shadow:4px 0 15px #17204422; } }
 </style>
+<link rel="stylesheet" href="/interfaccia.css">
 </head>
 <body>
 <header>
@@ -354,7 +355,7 @@ document.getElementById("spegni").onclick = async () => {
   <div id="strumenti">
     <div><button id="indietro" aria-label="Pagina precedente">‹</button><select id="vaiPagina" aria-label="Pagina"></select><button id="avanti" aria-label="Pagina successiva">›</button></div>
     <div><button id="meno" aria-label="Rimpicciolisci">−</button><span id="percento"></span><button id="piu" aria-label="Ingrandisci">+</button>
-      <select id="zoom" aria-label="Zoom"><option value="larghezza">Larghezza</option><option value="pagina">Pagina intera</option><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option></select></div>
+      <select id="zoom" aria-label="Zoom"><option value="larghezza">Larghezza</option><option value="pagina">Pagina intera</option><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option></select></div>
     <span id="guida"></span>
     <button type="button" data-schermo aria-pressed="false" title="Tutto schermo" aria-label="Tutto schermo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg><span>Tutto schermo</span></button>
     <button id="vediPDF" title="Verifica"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="et">Verifica</span></button>
@@ -556,12 +557,12 @@ function monta(r,f){
       const n=document.createElement("b");n.id="nomefile";
       $("info-pdf").prepend(n);$("info-pdf").insertBefore($("esito"),$("altro-pdf"));$("info-pdf").hidden=false;document.body.classList.add("editor");
     }
-    $("nomefile").textContent="📄 "+doc.nome;$("nomefile").title=doc.nome;
+    $("nomefile").textContent=doc.nome;$("nomefile").title=doc.nome;
     const foto=doc.pagine.flatMap((p,i)=>p.scansione?[i+1]:[]);
     avviso(doc.firmato||foto.length?"avviso":"ok",doc.firmato?"⚠️ Questo PDF ha una firma digitale: se lo modifichi, la firma non sarà più valida."
       :foto.length?`📷 ${foto.length===doc.pagine.length?"Questo PDF è una scansione":"Pagine scansionate: "+foto.slice(0,12).join(", ")+(foto.length>12?"…":"")}: lì il testo è una foto. Usa «Cancella» per toglierlo e «Testo» per riscriverlo.`
       :"✅ Clicca su una scritta per cambiarla.");
-    preparaCaratteri();impostaModo(null);$("zoom").value="larghezza";area.scrollTop=0;misura(true);mostraMini(ordine.length>1&&innerWidth>1150);pannello();
+    preparaCaratteri();impostaModo(null);$("zoom").value=innerWidth>550+1.25*Math.max(...doc.pagine.map(p=>p.w))?"1.25":"larghezza";area.scrollTop=0;misura(true);mostraMini(ordine.length>1&&innerWidth>1150);pannello();
 }
 
 // ------------------------------------------------------------ stato, annulla e ripeti
@@ -1564,6 +1565,7 @@ window.lavoroBozza={tipo:"modifica",id:()=>doc?.id,nome:()=>doc.nome,file:()=>pd
   }, true);
 })();
 </script>
+<script src="/interfaccia.js"></script>
 <script src="/passaggio.js"></script>
 </body>
 </html>

@@ -4,6 +4,7 @@ import os
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -23,11 +24,16 @@ class Programma:
         self.porta = porta_libera()
         self.url = f"http://127.0.0.1:{self.porta}"
         self.p = None
+        # mai la cartella vera: li' ci sono le copie automatiche di chi usa il programma
+        dati = os.environ.get("LOCALAPPDATA", "")
+        self.dati = None if "anonimizzatore_test_" in dati else tempfile.TemporaryDirectory(prefix="anonimizzatore_test_", ignore_cleanup_errors=True)
         self.accendi()
 
     def accendi(self):
         ambiente = {**os.environ, "ANONIMIZZATORE_PORTA": str(self.porta), "ANONIMIZZATORE_NO_BROWSER": "1",
                     "ANONIMIZZATORE_MODELLO": str(QUI / "nessun_modello"), "PYTHONDONTWRITEBYTECODE": "1"}
+        if self.dati:
+            ambiente["LOCALAPPDATA"] = self.dati.name
         self.p = subprocess.Popen([sys.executable, "-X", "utf8", str(QUI.parent / "app.py")], env=ambiente,
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         limite = time.time() + 60

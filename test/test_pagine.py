@@ -183,11 +183,42 @@ class Pagine(unittest.TestCase):
         s.js("bozzeProva.giro()")
         self.assertEqual(self.bozze(), [])
 
+    def test_passaggio_fra_strumenti(self):
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "lettera.pdf")
+        s.aspetta("doc&&doc.pagine.length===3")
+        self.cambia_riga(s, "Gentile cliente", "Riga passata")
+        s.clic('header nav a[href="/moduli"]')
+        s.aspetta("document.querySelector('#passaPDF').open")
+        s.clic("#passaPDF .principale")
+        m = self.b.aperta_da_sola("/moduli")
+        self.schede.append(m)
+        m.aspetta("typeof doc!=='undefined'&&doc&&doc.pagine.length===3")
+        self.assertTrue(m.js("document.body.classList.contains('editor')"))
+        m.js("$('crea').click()")
+        self.assertIn("Riga passata", finti.testo(m.scaricato("lettera_compilabile.pdf")))
+
+    def test_pannello_e_barra(self):
+        """La barra non deve avere lo scorrimento se ci sta, e il pannello si chiude e si riapre."""
+        for pagina, f in (("/modifica", "lettera.pdf"), ("/moduli", "modulo.pdf")):
+            s = self.apri(pagina)
+            s.file("#file", self.dir / f)
+            s.aspetta("doc&&!$('pannello').hidden")
+            s.aspetta("$('barra').offsetHeight-$('barra').clientHeight<6")
+            s.js("$('proprieta-toggle').click()")
+            s.aspetta("$('pannello').offsetWidth===0")
+            s.js("$('proprieta-toggle').click()")
+            s.aspetta("$('pannello').offsetWidth>0")
+
     def test_attestati_da_excel(self):
         s = self.apri("/moduli")
         s.file("#file", self.dir / "attestato.pdf")
         s.aspetta("doc")
-        s.clic("#btnElenco")
+        for _ in range(40):                               # appena aperto, la barra si sta ancora sistemando
+            s.clic("#btnElenco")
+            if s.js("$('dlgElenco').open"):
+                break
+            time.sleep(.2)
         s.file("#e_file", self.dir / "alunni.xlsx")
         s.aspetta("document.querySelectorAll('#dlgElenco tbody tr').length===4")          # titolo della classe saltato
         s.clic("#e_mancano button")                        # + Cognome e Nome: mette il campo sul foglio

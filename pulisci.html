@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dati nascosti</title>
 <style>
-  :root { --navy:#1E1E3F; --viola:#7B5CFA; --teal:#2EC4B6; --giallo:#FFD166; --chiaro:#F2F2FA; }
+  :root { --navy:#1E1E3F; --viola:#007D74; --teal:#2EC4B6; --giallo:#FFD166; --chiaro:#F2F2FA; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: "Segoe UI", Calibri, Arial, sans-serif; background: var(--chiaro); color: var(--navy); }
   main { max-width: 900px; margin: 0 auto; padding: 18px; }
   .card { background:#fff; border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
   h2 { margin: 0 0 10px; font-size: 1.15rem; }
   #zona { border: 3px dashed #c9c9e0; border-radius: 14px; padding: 26px; text-align: center; cursor: pointer; background: #fafaff; }
-  #zona.sopra { border-color: var(--viola); background: #EDE7FF; }
+  #zona.sopra { border-color: var(--viola); background: #E4F8F2; }
   #zona b { font-size: 1.15rem; }
   button { font: inherit; border: 0; border-radius: 10px; padding: 7px 12px; cursor: pointer; background: var(--chiaro); color: var(--navy); font-weight: 600; }
   button:disabled { opacity: .35; cursor: default; }
@@ -80,6 +80,7 @@
   header nav.compatto a:not(.attivo) span { display:none; }
   header nav.compatto a { padding-inline:10px; }
 </style>
+<link rel="stylesheet" href="/interfaccia.css">
 </head>
 <body>
 <header>
@@ -226,6 +227,7 @@ async function analizza(f) {
   }, true);
 })();
 </script>
+<script src="/interfaccia.js"></script>
 <script src="/passaggio.js"></script>
 </body>
 </html>

@@ -34,7 +34,7 @@
     #bozze .bozza span{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
     #bozze small{color:#59607a}
     #bozze button{border:1px solid #d5d9e8;border-radius:8px;padding:7px 13px;background:#fff;color:#25264a;font:600 .9rem "Segoe UI",sans-serif;cursor:pointer}
-    #bozze .riprendi{background:#4b3fbd;border-color:#4b3fbd;color:#fff}
+    #bozze .riprendi{background:#007d74;border-color:#007d74;color:#fff}
     #bozze button:disabled{opacity:.55;cursor:progress}
     #autosalva{display:block;margin-top:12px;font-size:.86rem;color:#59607a;cursor:pointer}
     #copiaAuto{flex:none;font-size:.78rem;color:#59607a;white-space:nowrap}

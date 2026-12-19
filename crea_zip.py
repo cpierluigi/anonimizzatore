@@ -17,7 +17,7 @@ desktop = Path(os.environ.get("USERPROFILE", str(Path.home()))) / "Desktop"
 cartella = desktop if desktop.exists() else QUI.parent
 nome = f"Anonimizzatore_{VERSIONE}_{datetime.datetime.now():%Y-%m-%d_%H%M%S}{'_con_modello' if con_modello else ''}.zip"
 destinazione = cartella / nome
-FILE_PRINCIPALI = ["app.py", "versione.py", "passaggio.js", "bozze.py", "bozze.js", "elenco.py", "elenco.js", "documenti.py", "comprimi.py", "aggiornamenti.py", "aggiorna.py", "crea_zip.py",
+FILE_PRINCIPALI = ["app.py", "versione.py", "passaggio.js", "bozze.py", "bozze.js", "elenco.py", "elenco.js", "interfaccia.js", "interfaccia.css", "documenti.py", "comprimi.py", "aggiornamenti.py", "aggiorna.py", "crea_zip.py",
                    "regole_privacy.py", "scarica_modello.py", "anonimizza.html", "comprimi.html", "aggiornamenti.html",
                    "unisci.py", "pulisci.py", "immagini.py", "spezza_testo.py", "lingue_ocr.py", "salva_pdf.py", "modifica.py", "esporta.py", "modifica.html", "moduli.py", "moduli.html", "unisci.html", "pulisci.html", "immagini.html",
                    "AVVIA.bat", "AVVIA_CON_FINESTRA.bat", "INSTALLA.bat", "AGGIORNA.bat", "CREA_ZIP.bat", "LEGGIMI.txt", "crea_bat.py"]

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Anonimizzatore personale</title>
 <style>
-  :root { --navy:#1E1E3F; --viola:#7B5CFA; --teal:#2EC4B6; --corallo:#FF6B6B; --giallo:#FFD166; --chiaro:#F2F2FA; --verde:#06D6A0; }
+  :root { --navy:#1E1E3F; --viola:#007D74; --teal:#2EC4B6; --corallo:#FF6B6B; --giallo:#FFD166; --chiaro:#F2F2FA; --verde:#06D6A0; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: "Segoe UI", Calibri, Arial, sans-serif; background: var(--chiaro); color: var(--navy); }
   .pill { background: var(--giallo); color: var(--navy); border-radius: 99px; padding: 4px 12px; font-weight: 700; font-size: .85rem; }
@@ -18,7 +18,7 @@
   button.mini { padding: 2px 8px; font-size: .8rem; font-weight: 600; }
   button:disabled { opacity: .5; cursor: wait; }
   #zona { border: 3px dashed #c9c9e0; border-radius: 14px; padding: 30px; text-align: center; cursor: pointer; background: #fafaff; }
-  #zona.sopra { border-color: var(--viola); background: #EDE7FF; }
+  #zona.sopra { border-color: var(--viola); background: #E4F8F2; }
   #zona b { font-size: 1.15rem; }
   .barra-fondo { background: var(--chiaro); border-radius: 10px; height: 26px; overflow: hidden; margin: 10px 0 4px; }
   .barra { background: var(--viola); height: 100%; width: 0; color:#fff; font-weight: 700; line-height: 26px; padding-left: 10px; transition: width .4s; white-space: nowrap; }
@@ -119,6 +119,7 @@
   header nav.compatto a:not(.attivo) span { display:none; }
   header nav.compatto a { padding-inline:10px; }
 </style>
+<link rel="stylesheet" href="/interfaccia.css">
 </head>
 <body>
 <header>
@@ -213,7 +214,7 @@ document.getElementById("spegni").onclick = async () => {
   </div>
 
   <div class="card nascosto" id="card-analisi">
-    <h2>2 · Cerco i dati personali in <span id="nome-file"></span></h2>
+    <h2>Analisi di <span id="nome-file"></span></h2>
     <div class="barra-fondo"><div class="barra" id="barra">0%</div></div>
     <p class="piccolo" id="avanzamento"></p>
     <div id="msg-analisi"></div>
@@ -235,7 +236,7 @@ document.getElementById("spegni").onclick = async () => {
   </div>
 
   <div class="card nascosto" id="card-crea">
-    <h2>4 · Guarda l'anteprima e crea il file anonimo</h2>
+    <h2>Guarda l'anteprima e crea il file anonimo</h2>
     <label class="opz"><input type="checkbox" id="opz-pseudo" checked> <b>Pseudonimi coerenti</b>: al posto dei nomi scrivi «Persona A», «Persona B»… (la stessa persona ha sempre la stessa lettera). Senza spunta: [PERSONA], [EMAIL]…</label>
     <label class="opz"><input type="checkbox" id="opz-singoli" checked> <b>Copri anche nome o cognome da soli</b> (se l'IA ha trovato «Davide Russo», copre anche «prof. Russo»)</label>
     <div id="scelta-stile" class="nascosto" style="margin:8px 0">
@@ -272,6 +273,7 @@ let zone = {}, disegno = false;   // zone manuali: { pagina: [{x0,y0,x1,y1} in f
 function statoModello(icona, testo, errore = "") {
   const stato = $("stato"), avviso = $("errore-modello");
   stato.firstChild.nodeValue = icona;
+  stato.dataset.fase = errore ? "errore" : pronto ? "pronto" : "attesa";
   stato.querySelector(".esteso").textContent = " " + testo;
   stato.title = testo;
   stato.setAttribute("aria-label", testo);
@@ -363,6 +365,7 @@ function aB64(file) {
 }
 
 async function carica(file) {
+  requestAnimationFrame(()=>$("card-analisi").scrollIntoView({block:"start"}));
   window.passaggioPDF?.reset();
   ["card-controllo", "card-crea", "box-anteprima"].forEach(id => $(id).classList.add("nascosto"));
   $("card-analisi").classList.remove("nascosto"); $("msg-analisi").innerHTML = ""; $("msg-crea").innerHTML = "";
@@ -445,7 +448,7 @@ function aggiungi() {
 $("aggiungi").onclick = aggiungi;
 $("extra").onkeydown = e => { if (e.key === "Enter") aggiungi(); };
 
-// --- 4 · anteprima e creazione
+// --- anteprima e creazione
 function richiesta() {
   return JSON.stringify({ id: lavoro,
     elementi: elementi.filter(e => e.copri).map(e => ({ testo: e.testo, etichetta: e.etichetta === "AGGIUNTO" ? "DATO" : e.etichetta,
@@ -675,6 +678,7 @@ $("crea").onclick = async () => {
   }, true);
 })();
 </script>
+<script src="/interfaccia.js"></script>
 <script src="/passaggio.js"></script>
 </body>
 </html>
