@@ -26,6 +26,16 @@ e parte da solo. La prima volta installa Python (se manca), le librerie e il mod
 **Per aggiornare** rilancia lo stesso comando: i file del programma vengono sostituiti (quelli vecchi restano in
 una cartella `_vecchio_<data>`), mentre le tue liste personali, il modello e le lingue OCR restano.
 
+**Per disinstallare** (toglie il programma, le tue liste, l'ambiente Python, il modello e l'icona sul Desktop;
+chiede conferma prima di cancellare):
+
+```powershell
+irm https://raw.githubusercontent.com/cpierluigi/anonimizzatore/main/disinstalla.ps1 | iex
+```
+
+Python resta installato: se non ti serve più, toglilo da Impostazioni → App. I documenti creati con il programma
+(nella cartella Download) non vengono toccati.
+
 ## Installazione a mano
 
 1. Serve Windows 10/11 (se manca Python, `INSTALLA.bat` prova a installarlo da solo).
