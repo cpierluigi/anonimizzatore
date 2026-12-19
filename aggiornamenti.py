@@ -1,8 +1,8 @@
 """Controllo degli aggiornamenti: confronta cio' che e' installato con le ultime versioni pubblicate.
 
 Usa internet SOLO quando lo chiedi tu (pulsante nella pagina o AGGIORNA.bat).
-Non manda nulla dei tuoi documenti: chiede solo i numeri di versione pubblici a
-PyPI (librerie Python), GitHub (codice di Privacy Filter) e Hugging Face (modello).
+Non manda nulla dei tuoi documenti: chiede le versioni e le note pubbliche a
+PyPI (librerie Python), GitHub (programma e Privacy Filter) e Hugging Face (modello).
 """
 import importlib.metadata as md
 import json
@@ -97,8 +97,133 @@ def _modello():
     return {"nome": "Modello openai/privacy-filter", "installata": gb(inst), "ultima": gb(remoto), "stato": stato, "nota": nota}
 
 
+def _precedente(sha):
+    """Registra solo l'ultimo controllo riuscito su questo PC, distinto per copia."""
+    import datetime
+    import hashlib
+    import os
+    import tempfile
+    if not os.getenv("LOCALAPPDATA"):
+        return None
+    folder = Path(os.environ["LOCALAPPDATA"]) / "Anonimizzatore_personale"
+    key = hashlib.sha256(str(QUI).casefold().encode()).hexdigest()[:16]
+    path = folder / ("controllo-" + key + ".json")
+    try:
+        prev = json.loads(path.read_text(encoding="utf-8"))
+        if not (isinstance(prev, dict) and re.fullmatch("[a-f0-9]{40}", str(prev.get("sha")))
+                and isinstance(prev.get("data"), str)):
+            prev = None
+    except (OSError, ValueError):
+        prev = None
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=folder, mode="w", encoding="utf-8", delete=False) as t:
+            json.dump(dict(sha=sha, data=datetime.datetime.now().strftime("%d/%m/%Y %H:%M")), t)
+        Path(t.name).replace(path)
+    except OSError:
+        pass
+    return prev
+
+
+# Controllo manuale. Nessuna lettura dei documenti o delle liste personali.
+REPO = "cpierluigi/anonimizzatore"
+API = "https://api.github.com/repos/" + REPO
+
+
+def versione_locale():
+    try:
+        sha = (QUI / ".versione-github").read_text(encoding="ascii").strip()
+        if re.fullmatch("[a-f0-9]{40}", sha):
+            return sha
+    except (OSError, UnicodeError):
+        pass
+    return None
+
+
+def _file_programma(tree):
+    """Confronto locale dei sorgenti al primo livello. Gestisce anche checkout CRLF."""
+    import hashlib
+    if tree.get("truncated"):
+        raise ValueError("Elenco parziale")
+    nomi = {f["path"]: f["sha"] for f in tree["tree"]
+            if f["type"] == "blob" and re.fullmatch(r"[a-zA-Z0-9_-]+\.(?:py|html|ps1|bat|css|js)", f["path"], re.I)}
+    if not {"app.py", "anonimizza.html", "documenti.py"} <= nomi.keys():
+        raise ValueError("Elenco non valido")
+    diversi = []
+    for nome, sha in nomi.items():
+        p = QUI / nome
+        if not p.is_file():
+            p = QUI / "pubblico" / nome          # copia di lavoro: i file di installazione stanno li'
+        if not p.is_file() or p.is_symlink() or p.stat().st_size > 8 * 1024**2:
+            diversi.append(nome)
+            continue
+        data = p.read_bytes()
+        def blob(b):
+            return hashlib.sha1(b"blob " + str(len(b)).encode() + b"\0" + b).hexdigest()
+        if sha not in (blob(data), blob(data.replace(b"\r\n", b"\n"))):
+            diversi.append(nome)
+    return sorted(diversi)
+
+
+def programma():
+    locale = versione_locale()
+    r = dict(programma=True, nome="Anonimizzatore", installata=locale and locale[:8],
+             ultima=None, stato="errore", nota="GitHub non raggiungibile. Riprova più tardi.",
+             modifiche=[], novita=[], diversi=[], sha=None)
+    try:
+        elenco = json.loads(_get(API + "/commits?sha=main&per_page=30"))
+        sha = elenco[0]["sha"]
+        if not re.fullmatch("[0-9a-f]{40}", sha):
+            raise ValueError("Versione non valida")
+        r.update(sha=sha, ultima=sha[:8], data=elenco[0]["commit"]["committer"]["date"][:10])
+        recenti = [x["sha"] for x in elenco]
+        note = elenco[:recenti.index(locale)] if locale in recenti else elenco
+        for item in note[:8]:
+            if re.fullmatch("[0-9a-f]{40}",item["sha"]):
+                c = item["commit"]
+                r["modifiche"].append(dict(sha=item["sha"], data=c["committer"]["date"][:10],
+                                           titolo=c["message"].strip()[:450]))
+        tree = json.loads(_get(API + "/git/trees/" + sha))
+        diversi = _file_programma(tree)
+        r["diversi"] = diversi
+        if locale == sha and not diversi:
+            r.update(stato="ok", nota="La versione installata coincide con GitHub.")
+        elif locale == sha:
+            r.update(stato="diversa", nota="La versione di partenza è la stessa, ma alcuni file locali sono diversi. Verifica prima di sostituirli.")
+        elif not locale:
+            r.update(stato="diversa" if diversi else "coincide",
+                     nota="Versione non registrata. " + ("Alcuni sorgenti differiscono da GitHub. Potrebbero essere modifiche locali."
+                           if diversi else "I sorgenti principali confrontati coincidono con GitHub."))
+        else:
+            if locale in recenti:
+                stato = "ahead"
+            else:
+                try:
+                    stato = json.loads(_get(API + "/compare/" + locale + "..." + sha + "?per_page=1"))["status"]
+                except Exception:
+                    stato = "unknown"
+            if stato == "ahead":
+                r.update(stato="aggiornabile", nota="GitHub ha pubblicato modifiche successive alla versione installata.",
+                         confronto=locale)
+            else:
+                r.update(stato="diversa", nota="Le revisioni non sono in sequenza o il confronto non è disponibile. Verifica la cronologia.")
+        r["precedente"] = _precedente(sha)
+        if any(x["path"] == "NOVITA.md" for x in tree["tree"]):
+            try:
+                testo = _get(f"https://raw.githubusercontent.com/{REPO}/{sha}/NOVITA.md").decode("utf-8-sig")
+                p = QUI / "NOVITA.md"
+                lette = set(p.read_text(encoding="utf-8-sig").splitlines()) if p.is_file() else set()
+                r["novita"] = [s[2:][:400] for s in testo.splitlines() if s.startswith("- ") and s not in lette][:12]
+            except Exception:
+                r["nota"] += " Note sulle funzioni non disponibili."
+    except Exception as e:
+        r.update(stato="errore", nota=f"Controllo GitHub incompleto ({type(e).__name__}). Riprova più tardi.")
+    return r
+
+
 def controlla():
     return [
+        programma(),
         _modello(),
         _privacy_filter(),
         _pypi("torch", "PyTorch (motore dell'IA)", "nuova versione: di solito sicura da aggiornare"),

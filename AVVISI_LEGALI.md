@@ -28,7 +28,10 @@ L'autore non risponde di danni, perdite di dati o violazioni derivanti dall'uso 
 
 - Il programma lavora **solo sul tuo computer**: i documenti non vengono inviati a nessun server.
   Internet serve solo per installare/aggiornare il programma, scaricare il modello e le lingue OCR,
-  o quando premi «Controlla adesso» nella pagina Aggiornamenti.
+  o quando chiedi il controllo degli aggiornamenti dalla pagina o tramite AGGIORNA.bat.
+- Il confronto usa le revisioni pubbliche del programma e le note di GitHub. I file locali sono
+  confrontati sul PC. Se serve, il codice della versione installata viene comunicato a GitHub.
+  Data e revisione dell’ultimo controllo del programma sono conservate in LOCALAPPDATA, per copia.
 - **L'anonimizzazione automatica non è mai perfetta.** Il programma *aiuta* a trovare i dati personali,
   ma può non trovarne alcuni o trovarne di sbagliati. **Controlla sempre il risultato prima di
   condividere un documento.** La responsabilità del trattamento dei dati resta di chi usa il programma

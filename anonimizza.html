@@ -8,11 +8,7 @@
   :root { --navy:#1E1E3F; --viola:#7B5CFA; --teal:#2EC4B6; --corallo:#FF6B6B; --giallo:#FFD166; --chiaro:#F2F2FA; --verde:#06D6A0; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: "Segoe UI", Calibri, Arial, sans-serif; background: var(--chiaro); color: var(--navy); }
-  header { background: var(--navy); color:#fff; padding: 14px 24px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
-  header h1 { margin:0; font-size: 1.5rem; }
-  header a { color: var(--giallo); font-weight: 600; }
   .pill { background: var(--giallo); color: var(--navy); border-radius: 99px; padding: 4px 12px; font-weight: 700; font-size: .85rem; }
-  #stato { margin-left:auto; font-weight:600; }
   main { max-width: 1100px; margin: 0 auto; padding: 18px; }
   .card { background:#fff; border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
   h2 { margin: 0 0 10px; font-size: 1.15rem; }
@@ -63,21 +59,73 @@
   .zona { position: absolute; border: 2px dashed #E53935; background: rgba(229, 57, 53, .15); box-sizing: border-box; line-height: 1; }
   .zona.nuova { background: rgba(229, 57, 53, .3); }
   .zona button.x { position: absolute; top: -10px; right: -10px; padding: 0 6px; border-radius: 99px; background: #fff; color: #B00020; font-size: .75rem; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
-  nav a { color:#fff; text-decoration:none; font-weight:600; padding: 6px 12px; border-radius: 99px; }
-  nav a.attivo { background: var(--giallo); color: var(--navy); }
   #incolla { min-height: 120px; margin-bottom: 6px; }
   #testo-anteprima { white-space: pre-wrap; background: var(--chiaro); border-radius: 10px; padding: 12px; max-height: 420px; overflow: auto; line-height: 1.6; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
   .chip { display: inline-flex; align-items: center; gap: 4px; background: var(--chiaro); border-radius: 99px; padding: 3px 4px 3px 10px; margin: 2px 0; font-size: .92rem; }
   .chip button.x { padding: 0 7px; border-radius: 99px; background: #fff; color: #B00020; font-size: .8rem; line-height: 1.5; }
   .chip button.x:hover { background: #FFE0E0; }
+  /* Barra degli strumenti: resta su una riga, anche con lo zoom. */
+  header { display:flex; flex-wrap:nowrap; align-items:center; gap:clamp(8px,1vw,20px);
+    padding:10px clamp(10px,1.3vw,26px); background:var(--navy); color:#fff; white-space:nowrap; }
+  header h1 { margin:0; font-size:clamp(1.05rem,1.4vw,1.5rem); }
+  header .strumenti { display:flex; flex:1; min-width:0; align-items:center; }
+  header nav { display:flex; align-items:center; gap:2px; min-width:0; overflow-x:auto;
+    overscroll-behavior-x:contain; scrollbar-width:none; }
+  header nav::-webkit-scrollbar { display:none; }
+  header nav a, header button { font:600 clamp(.875rem,1vw,1rem)/1.3 "Segoe UI",sans-serif;
+    flex:none; color:#fff; background:transparent; border:0; cursor:pointer; padding:9px clamp(6px,.65vw,14px);
+    border-radius:9px; text-decoration:none; margin:0; }
+  header nav a { border-radius:24px; }
+  header nav a.attivo { color:var(--navy); background:var(--giallo); }
+  header nav a:not(.attivo):hover, header button:hover { background:#ffffff26; }
+  header :focus-visible { outline:2px solid #fff; outline-offset:-3px; }
+  header .attivo:focus-visible { outline-color:var(--navy); }
+  header #spegni { background:#ffffff21; }
+  header #spegni:hover { background:#ffffff38; }
+  header .scorri { font-size:1.35rem; padding:4px; min-width:32px; }
+  header .scorri:disabled { opacity:.32; cursor:default; }
+  header #stato { font-size:.875rem; font-weight:600; }
+  #errore-modello { padding:10px 18px; background:#ffe0e0; color:#711; overflow-wrap:anywhere; }
+  @media(max-width:1260px) { header nav .icona, header #spegni .esteso { display:none; } }
+  @media(max-width:1040px) { header h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } }
+  @media(max-width:820px) {
+    header { gap:5px; padding:7px 6px; }
+    header #stato .esteso, header #spegni .breve { display:none; }
+    header #spegni { font-size:1.1rem; width:38px; padding:8px 0; }
+    header nav a { padding:10px 9px; }
+  }
+  header { box-shadow:0 2px 6px #10183318; }
+  header [data-schermo] { display:inline-flex; gap:7px; align-items:center; background:#ffffff0d; }
+  [data-schermo] svg { width:17px; height:17px; flex:none; }
+  header #stato { color:#e4e9ff; }
+  header nav a.attivo { box-shadow:inset 0 0 0 1px #ffdc85; }
+  main .card { border:1px solid #dfe3ef; box-shadow:0 3px 12px #17204408; }
+  main h2 { letter-spacing:-.02em; }
+  main button.grande, main #controlla, main #vai-testo { background:#5543c8; color:white; }
+  main button:not(:disabled):hover { filter:brightness(.95); }
+  main :is(button,input,select,textarea,summary):focus-visible { outline:3px solid #7565dc; outline-offset:2px; }
+  main #zona { border:2px dashed #9aabd2; background:#f7f9ff; border-radius:12px; }
+  main #zona:hover, main #zona.sopra { background:#eeedff; border-color:#5543c8; }
+  html.schermo main { max-width:none; }
+  @media(max-width:1650px) { header [data-schermo] span { display:none; } }
+  @media(max-width:1320px) { header #spegni .esteso { display:none; } }
+  @media(max-width:820px) { header [data-schermo] { padding:10px 8px; } }
+  @media(max-width:560px) { main { padding:10px; } main .card { padding:14px; } }
+
 </style>
 </head>
 <body>
 <header>
   <h1>🕵️ Anonimizzatore</h1>
-  <nav><a href="/" class="attivo">🕵️ Anonimizza</a> <a href="/comprimi">🗜️ Comprimi</a> <a href="/pagine">📑 Pagine</a> <a href="/pulisci">🧹 Dati nascosti</a> <a href="/immagini">🖼️ Immagini</a> <a href="/moduli">📝 Moduli</a> <a href="/aggiornamenti">🔄 Aggiornamenti</a></nav>
-  <button id="spegni" title="Spegne il programma su questo PC" style="margin-left:auto;background:#ffffff22;color:#fff">⏻ Chiudi il programma</button>
+  <div class="strumenti">
+    <button class="scorri" hidden aria-label="Voci precedenti">‹</button>
+    <nav aria-label="Strumenti"><a href="/" class="attivo" aria-current="page"><span class="icona" aria-hidden="true">🕵️ </span>Anonimizza</a> <a href="/comprimi"><span class="icona" aria-hidden="true">🗜️ </span>Comprimi</a> <a href="/pagine"><span class="icona" aria-hidden="true">📑 </span>Pagine</a> <a href="/pulisci"><span class="icona" aria-hidden="true">🧹 </span>Dati nascosti</a> <a href="/immagini"><span class="icona" aria-hidden="true">🖼️ </span>Immagini</a> <a href="/moduli"><span class="icona" aria-hidden="true">📝 </span>Moduli</a> <a href="/aggiornamenti"><span class="icona" aria-hidden="true">🔄 </span>Aggiornamenti</a></nav>
+    <button class="scorri" hidden aria-label="Voci successive">›</button>
+  </div>
+  <span id="stato" role="status" title="Caricamento modello" aria-label="Caricamento modello">⏳<span class="esteso"> Caricamento…</span></span>
+  <button type="button" data-schermo aria-pressed="false" title="Tutto schermo" aria-label="Tutto schermo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg><span>Tutto schermo</span></button>
+  <button id="spegni" title="Spegne il programma su questo PC" aria-label="Chiudi il programma">⏻<span class="breve"> Chiudi</span><span class="esteso"> il programma</span></button>
 <script>
 document.getElementById("spegni").onclick = async () => {
   if (!confirm("Chiudo il programma? Per riaprirlo: doppio clic su AVVIA.bat.")) return;
@@ -86,8 +134,36 @@ document.getElementById("spegni").onclick = async () => {
     '<h1>⏻ Programma chiuso</h1><p>Puoi chiudere questa scheda.<br>Per riaprirlo: doppio clic su <b>AVVIA.bat</b>.</p></div>';
 };
 </script>
-  <span id="stato">⏳ Il modello si sta caricando…</span>
 </header>
+<script>
+(() => {
+  const box = document.querySelector("header .strumenti");
+  const nav = box.querySelector("nav"), active = nav.querySelector(".attivo");
+  const [back, next] = box.querySelectorAll("button");
+  function limiti() {
+    back.disabled = nav.scrollLeft <= 1;
+    next.disabled = nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 1;
+  }
+  function misura() {
+    const mobile = nav.scrollWidth > box.clientWidth + 1;
+    back.hidden = next.hidden = !mobile;
+    if (mobile) {
+      const r = active.getBoundingClientRect(), n = nav.getBoundingClientRect();
+      nav.scrollLeft += (r.left + r.right - n.left - n.right) / 2;
+    }
+    limiti();
+  }
+  for (const b of [back, next]) b.onclick = () => {
+    nav.scrollLeft += (b === back ? -1 : 1) * Math.max(60, nav.clientWidth * .72);
+    limiti();
+  };
+  nav.addEventListener("scroll", limiti);
+  new ResizeObserver(misura).observe(box);
+  document.fonts.ready.then(misura);
+  misura();
+})();
+</script>
+<div id="errore-modello" role="alert" hidden></div>
 <main>
   <div class="card">
     <h2>1 · Trascina un documento o incolla un testo</h2>
@@ -178,20 +254,30 @@ document.getElementById("spegni").onclick = async () => {
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const COLORI = { PERSONA:"#FFD166", EMAIL:"#9EE6DF", TELEFONO:"#C9BBFF", INDIRIZZO:"#FFB3B3", DATA:"#B8E2FF", LINK:"#D2F5C4",
+const COLORI = { AULA:"#D2F5C4", PERSONA:"#FFD166", EMAIL:"#9EE6DF", TELEFONO:"#C9BBFF", INDIRIZZO:"#FFB3B3", DATA:"#B8E2FF", LINK:"#D2F5C4",
   CONTO:"#FFC98A", SEGRETO:"#FF9EC4", CODICE_FISCALE:"#FFC98A", IBAN:"#FFC98A", CARTA:"#FFC98A", AGGIUNTO:"#E0E0E0", LISTA:"#FFE89A" };
-const NOMI = { PERSONA:"Persone", EMAIL:"Email", TELEFONO:"Telefoni", INDIRIZZO:"Indirizzi", DATA:"Date", LINK:"Link", CONTO:"Conti e carte",
+const NOMI = { AULA:"Aule", PERSONA:"Persone", EMAIL:"Email", TELEFONO:"Telefoni", INDIRIZZO:"Indirizzi", DATA:"Date", LINK:"Link", CONTO:"Conti e carte",
   SEGRETO:"Password e chiavi", CODICE_FISCALE:"Codici fiscali", IBAN:"IBAN", CARTA:"Carte", AGGIUNTO:"Aggiunti da te", LISTA:"Dalla tua lista" };
 const FONTI = { ia: "IA", regole: "regole", te: "te", lista: "lista ⭐", maiuscolo: "IA? (testo MAIUSCOLO: controlla tu)", colonna: "colonna di nomi? (controlla tu)", periodo: "mese/anno (di solito non è un dato personale: controlla tu)",modulo: "modulo (dopo «Cognome:», «IBAN:»…)" };
 let lavoro = null, tipoFile = "", elementi = [], pronto = false, liste = { sempre: [], mai: [] };
 let zone = {}, disegno = false;   // zone manuali: { pagina: [{x0,y0,x1,y1} in frazioni 0-1] }
 
+function statoModello(icona, testo, errore = "") {
+  const stato = $("stato"), avviso = $("errore-modello");
+  stato.firstChild.nodeValue = icona;
+  stato.querySelector(".esteso").textContent = " " + testo;
+  stato.title = testo;
+  stato.setAttribute("aria-label", testo);
+  avviso.textContent = errore;
+  avviso.hidden = !errore;
+}
 async function controllaStato() {
   try {
     const r = await (await fetch("/stato")).json();
-    if (r.pronto) { pronto = true; $("stato").textContent = "✅ Modello pronto"; return; }
-    $("stato").textContent = r.errore ? "❌ " + r.errore : "⏳ Il modello si sta caricando…";
-  } catch { $("stato").textContent = "❌ Programma chiuso: riapri AVVIA.bat"; return; }
+    if (r.pronto) { pronto = true; statoModello("✅", "Modello pronto"); return; }
+    if (r.errore) statoModello("❌", "Errore modello", r.errore);
+    else statoModello("⏳", "Caricamento…");
+  } catch { statoModello("❌", "Disconnesso", "Programma chiuso. Riapri AVVIA.bat."); return; }
   setTimeout(controllaStato, 2000);
 }
 controllaStato();
@@ -462,8 +548,9 @@ function rapportoControllo(c, finale) {
   righe.push(c.nascosti.length
     ? `⚠️ Restano nel file: <b>${c.nascosti.map(n => esc(n.cosa)).join(" · ")}</b>. Possono contenere dati personali: passa il file scaricato da <a href="/pulisci">🧹 Dati nascosti</a> prima di condividerlo.`
     : "✅ Dati nascosti (autore, commenti, allegati…): nessuno.");
+  if ((c.guardare || []).length) righe.push(`👁 Immagini o loghi a pagina ${c.guardare.join(", ")}: il testo dentro le figure potrebbe non essere stato letto, dai un'occhiata.`);
   const tuttoOk = c.esito === "ok";
-  righe.push(tuttoOk ? "<b>✅ Nessun dato da coprire si legge ancora.</b> Dai comunque un'occhiata all'anteprima."
+  righe.push(tuttoOk ? "<b>Non ho ritrovato i dati selezionati nei controlli eseguiti.</b> Verifica il file prima di condividerlo."
                      : "<b>🔴 Controlla i punti segnalati prima di condividere il file.</b>");
   return `<div class="${tuttoOk ? "ok" : "errore"} controllo">${righe.join("<br>")}</div>`;
 }
@@ -540,6 +627,42 @@ $("crea").onclick = async () => {
   } catch (e) { $("msg-crea").innerHTML = `<div class="errore">Errore: ${esc(e.message)}</div>`; }
   $("crea").disabled = false;
 };
+</script>
+<script>
+(() => {
+  const root = document.documentElement;
+  let simulato = false;
+  const pulsanti = document.querySelectorAll("[data-schermo]");
+  function aggiornaVista() {
+    const attivo = !!document.fullscreenElement || simulato;
+    root.classList.toggle("schermo", attivo);
+    for (const b of pulsanti) {
+      const testo = attivo ? "Esci da tutto schermo" : "Tutto schermo";
+      b.title = testo;
+      b.setAttribute("aria-label", testo);
+      b.setAttribute("aria-pressed", String(attivo));
+      b.querySelector("span").textContent = attivo ? "Esci" : "Tutto schermo";
+    }
+  }
+  async function cambia() {
+    if (simulato) { simulato = false; aggiornaVista(); return; }
+    if (document.fullscreenElement) {
+      try { await document.exitFullscreen(); } catch { aggiornaVista(); }
+      return;
+    }
+    try { await root.requestFullscreen(); }
+    catch { simulato = true; }
+    aggiornaVista();
+  }
+  pulsanti.forEach(b => b.addEventListener("click", cambia));
+  document.addEventListener("fullscreenchange", aggiornaVista);
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && root.classList.contains("schermo")) {
+      e.stopImmediatePropagation();
+      if (simulato) cambia();
+    }
+  }, true);
+})();
 </script>
 </body>
 </html>

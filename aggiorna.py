@@ -62,6 +62,12 @@ def main():
     risultati = aggiornamenti.controlla()
     for r in risultati:
         print(f"  [{r['stato']:<12}] {r['nome']}: installata {r['installata']} · ultima {r['ultima']}\n                 {r['nota']}")
+        if r.get("programma"):
+            for nota in r.get("novita", []):
+                print("    -", nota)
+            if r.get("stato") == "aggiornabile":
+                print("  Per il programma usa SCARICA_E_INSTALLA.bat sulla normale copia locale.")
+            print("  Dettagli: https://github.com/cpierluigi/anonimizzatore/commits/main/")
     print()
     fatti = 0
     for r in risultati:
@@ -81,7 +87,7 @@ def main():
                 pip("--upgrade", "pymupdf"); fatti += 1
                 print(f"  Per tornare indietro: AVVIA.bat rimette da solo la {aggiornamenti.PYMUPDF_SICURA}.")
                 print("  (Per tenerla davvero dovresti cambiare la riga in AVVIA.bat.)")
-    print(f"\n  Finito: {fatti} aggiornamenti fatti." if fatti else "\n  Nessun aggiornamento fatto.")
+    print(f"\n  Finito: {fatti} aggiornamenti fatti." if fatti else "\n  Nessun componente modificato.")
     print("  Dopo un aggiornamento, prova il programma con un documento inventato prima di usarlo sul serio.")
 
 

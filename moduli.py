@@ -16,7 +16,7 @@ Tipi di campo:
   paragrafo  piu' righe con INTERLINEA A SCELTA: e' fatto di un campo per riga, messo esattamente
              dove serve (sopra le righe stampate). Nei lettori PDF con gli script quando una riga e' piena il testo
              va a capo da solo nella riga dopo (piccolo script). Senza script (telefono) si scrive riga per riga.
-  riquadro   campo unico a piu' righe (interlinea decisa dal lettore PDF)
+  riquadro   campo unico a piu' righe (interlinea iniziale configurabile)
   spunta     casella da spuntare
   altro      campi gia' presenti di altri tipi (scelte, pulsanti, firme): si possono spostare o togliere
 
@@ -142,11 +142,21 @@ def _campi_esistenti(doc):
                 t, q = doc.xref_get_key(w.xref, "Q")
                 fmt = doc.xref_get_key(w.xref, "AA/F")[1]
                 base.update({
-                    "tipo": "riquadro" if w.field_flags & FF_MULTILINE else "testo",
+                    "tipo": "riquadro" if w.field_flags & FF_MULTILINE else "caselle" if w.field_flags & FF_CASELLE else "testo",
                     "font": fam or "orig:" + risorsa, "grassetto": stile in (1, 3), "corsivo": stile in (2, 3),
                     "dim": dim, "colore": colore, "allinea": int(q) if t == "int" else 0,
                     "formato": "data" if "AFDate" in (doc.xref_object(int(fmt.split()[0])) if fmt.endswith("R") else fmt) else "libero",
                     "maxlen": w.text_maxlen or 0, "valore": w.field_value or ""})
+                if base["tipo"] == "riquadro":
+                    tipo, passo = doc.xref_get_key(_campo_pdf(doc,w.xref),"AnonPasso")
+                    if tipo in ("int","float"):
+                        base["interlinea"] = float(passo)
+            elif w.field_type in (pymupdf.PDF_WIDGET_TYPE_COMBOBOX, pymupdf.PDF_WIDGET_TYPE_LISTBOX) and not (w.field_flags & ((1<<21)|(1<<18))) and all(isinstance(s,str) for s in (w.choice_values or [])):
+                base.update(tipo="menu" if w.field_type == pymupdf.PDF_WIDGET_TYPE_COMBOBOX else "lista",
+                            opzioni=w.choice_values or [], valore=w.field_value or "")
+            elif w.field_type == pymupdf.PDF_WIDGET_TYPE_RADIOBUTTON and doc.xref_get_key(_campo_pdf(doc,w.xref),"AnonGruppo")[1]=="true":
+                base.update(tipo="radio",gruppo=w.field_name,nome=doc.xref_get_key(w.xref,"Contents")[1],
+                            selezionato=doc.xref_get_key(w.xref,"AS")[1] != "/Off")
             elif w.field_type == pymupdf.PDF_WIDGET_TYPE_CHECKBOX:
                 base.update({"tipo": "spunta"})
             else:
@@ -436,7 +446,8 @@ def _rileva_pagina(page):
     for x0, x1, y in oriz:
         if x1 - x0 < 36 or y < 0.04 * H or y > 0.97 * H:
             continue
-        if any(x0 - 2 <= c[0] and c[2] <= x1 + 2 and abs(c[3] - y) <= 2 for c in celle):
+        if any(x0 - 2 <= c[0] and c[2] <= x1 + 2 and
+               min(abs(c[1] - y), abs(c[3] - y)) <= 2 for c in celle):
             continue                                       # e' il bordo di una cella
         if any(abs(v[0] - x0) < 2 and v[1] < y - 2 and v[2] >= y - 1 for v in vert) and \
                 any(abs(v[0] - x1) < 2 and v[1] < y - 2 and v[2] >= y - 1 for v in vert):
@@ -451,6 +462,13 @@ def _rileva_pagina(page):
         cima = spazio_sopra(x0, x1, y, alt)
         eti = [rr for rr in righe if abs(rr["base"] - y) < 6]
         etichetta = _testo([c for rr in eti for c in rr["car"] if c["x1"] <= x0 + 1][-30:])
+        # Separatore subito sotto un titolo grande, senza etichetta né righe successive.
+        if (not etichetta.strip() and x1 - x0 > W * .6
+                and any(16 <= y - r["base"] <= 32 and r["dim"] >= 15
+                        and r["car"] and abs(r["car"][0]["x0"] - x0) < 6 for r in righe)
+                and not any(abs(a - x0) < 4 and abs(b - x1) < 4 and 8 < yy - y < 50
+                            for a, b, yy in oriz)):
+            continue
         campi.append({**_nuovo(n, [x0, max(cima, y - alt), x1, y - 0.5], "testo", _nome_pulito(etichetta, "")),
                       "_etichetta": bool(etichetta.strip())})
 
@@ -468,7 +486,8 @@ def _rileva_pagina(page):
         if any(_sovrapposti([q.x0, q.y0, q.x1, q.y1], c["rect"], 0.2) for c in campi):
             continue
         rr = [x for x in righe if q.y0 - 3 < x["base"] < q.y1 + 4]
-        destra = _testo([d for x in rr for d in x["car"] if d["x0"] > q.x1][:40])
+        fine = min((z.x0 for z in quadrati if z.x0 > q.x1 and abs(z.y0 - q.y0) < 5), default=W)
+        destra = _testo([d for x in rr for d in x["car"] if q.x1 < d["x0"] < fine][:40])
         sinistra = _testo(_vicini_a_sinistra(sorted([d for x in rr for d in x["car"] if d["x1"] < q.x0], key=lambda d: d["x0"])))
         campi.append(_nuovo(n, [q.x0, q.y0, q.x1, q.y1], "spunta", _nome_pulito(destra or sinistra, "Casella")))
 
@@ -574,41 +593,50 @@ def _js_paragrafo(prefisso, i, n, dim, larghezza, famiglia, stile):
     comune = (
         "var P=%s,N=%d,I=%d,FS=%s,MAX=%s,L=%s;"
         "function w(s){var t=0;for(var k=0;k<s.length;k++){var v=L[s.charCodeAt(k)];t+=(v===undefined?%d:v);}return t*FS/1000;}"
-        "function capo(s){var out=[],r='',p=s.split(' ');for(var k=0;k<p.length;k++){var x=r===''?p[k]:r+' '+p[k];"
-        "if(w(x)<=MAX){r=x;}else{if(r!==''){out.push(r);}r=p[k];while(w(r)>MAX){var j=r.length;while(j>1&&w(r.substring(0,j))>MAX){j--;}"
-        "out.push(r.substring(0,j));r=r.substring(j);}}}out.push(r);return out;}"
+        # Memoria del solo separatore fra righe, locale al documento e alla sessione.
+        "var sep=this.__anonSep||(this.__anonSep={});"
+        "function capo(s,n){var out=[],k=I;while(k<N&&w(s)>MAX){"
+        "var j=0,t=0,sp=-1;while(j<s.length){var u=s.charAt(j);"
+        "if(u===' '&&j>0){sp=j;}t+=w(u);if(t>MAX){break;}j++;}"
+        "if(sp>0&&s.slice(0,sp).replace(/ /g,'')!==''){j=sp;sep[P+k]=' ';}"
+        "else{j=Math.max(1,j);sep[P+k]='';}"
+        "out.push(s.slice(0,j));s=s.slice(j+sep[P+k].length);k++;}"
+        "out.push(s);if(w(s)>MAX){app.beep(0);}return out;}"
     ) % (json.dumps(prefisso), n, i, round(dim, 2), round(larghezza, 2), json.dumps(larg, separators=(",", ":")), medio)
     tasti = comune + (
         # la riga sotto ha appena ricevuto la parola spostata e il lettore PDF l'ha selezionata tutta:
         # il primo tasto va aggiunto in fondo invece di sostituirla
-        "var pc=global.__parCoda;if(!event.willCommit&&pc&&pc.f===event.target.name){global.__parCoda=null;"
+        "var pc=this.__anonCoda;"
+        # chi scrive veloce: il tasto arriva ancora qui mentre il cursore sta passando alla riga sotto
+        "if(!event.willCommit&&pc&&pc.da===event.target.name&&event.value===pc.r&&event.change.length===1"
+        "&&event.selStart>=event.value.length&&new Date().getTime()-pc.q<400){"
+        "var gs=this.getField(pc.f);if(gs&&gs.valueAsString===pc.t){"
+        "pc.t+=event.change;pc.q=new Date().getTime();event.change='';gs.value=pc.t;return;}}"
+        "if(!event.willCommit&&pc&&pc.f===event.target.name){this.__anonCoda=null;"
         "if(event.value===pc.t&&event.selStart===0&&event.selEnd===event.value.length&&event.change.length===1)"
         "{event.selStart=event.value.length;event.selEnd=event.value.length;}}"
         "if(!event.willCommit&&I<N){var nuovo=AFMergeChange(event);"
-        "if(w(nuovo)>MAX&&event.change.length<=2&&event.selStart>=event.value.length){"
+        "if(w(nuovo)>MAX&&event.change.length>0&&event.change.length<=2&&event.selStart>=event.value.length){"
         "var g=this.getField(P+(I+1));if(g&&g.valueAsString===''){"
-        "var sp=nuovo.lastIndexOf(' ');"
-        "if(sp>=event.value.length){var cd=nuovo.substring(sp+1);event.change='';"
-        "if(cd!==''){g.value=cd;global.__parCoda={f:P+(I+1),t:cd};}g.setFocus();}"
-        "else if(sp>0){var coda=nuovo.substring(sp+1);event.selStart=sp;event.selEnd=event.value.length;event.change='';"
-        "g.value=coda;global.__parCoda={f:P+(I+1),t:coda};g.setFocus();}"
-        "else{g.value=event.change;global.__parCoda={f:P+(I+1),t:event.change};event.change='';g.setFocus();}}}}"
+        "var a=capo(nuovo,N);if(a.length>1){var coda=a[1];"
+        "for(var h=2;h<a.length;h++){coda+=sep[P+(I+h-1)]+a[h];}"
+        "event.selStart=0;event.selEnd=event.value.length;event.change=a[0];"
+        "if(coda!==''){g.value=coda;this.__anonCoda={f:P+(I+1),t:coda,da:event.target.name,r:a[0],q:new Date().getTime()};}g.setFocus();}}}}"
     )
     convalida = comune + (
         # __parOcc: mentre questa riga scrive in quelle sotto, la loro convalida non deve ripartire
-        "if(global.__parOcc){return;}"
-        "var v=String(event.value).replace(/[\\r\\n\\t]+/g,' ');var dopo=[];"
-        "for(var k=I+1;k<=N;k++){var f=this.getField(P+k);if(f&&f.valueAsString!==''){dopo.push(f.valueAsString);}}"
-        "if(w(v)<=MAX&&!dopo.length){if(v!==event.value){event.value=v;}return;}"
-        "var tutto=dopo.length?v.replace(/ +$/,'')+' '+dopo.join(' '):v;"
-        "var pre=tutto.match(/^ */)[0];tutto=tutto.substring(pre.length);"
-        "var righe=capo(tutto),posto=N-I+1;"
-        "if(righe.length>posto){var pos=0;for(var k=0;k<posto-1;k++){pos=tutto.indexOf(righe[k],pos)+righe[k].length;}"
-        "righe=righe.slice(0,posto-1).concat([tutto.substring(pos).replace(/^ /,'')]);app.beep(0);}"
-        "righe[0]=pre+righe[0];"
-        "global.__parOcc=true;try{event.value=righe[0];"
+        "if(this.__anonOcc){return;}"
+        "var v=String(event.value).replace(/[\\r\\n\\t]+/g,' '),tutto=v,last=I;"
+        "for(var k=I+1;k<=N;k++){var f=this.getField(P+k);if(f&&f.valueAsString!==''){"
+        "var div=' ';"
+        "if(k===last+1&&sep[P+last]===''){div='';}"
+        "tutto+=(tutto===''?'':div)+f.valueAsString;last=k;}}"
+        "if(last===I&&w(v)<=MAX){if(v!==event.value){event.value=v;}return;}"
+        "var righe=capo(tutto,N);"
+        "for(var k=I+righe.length-1;k<N;k++){delete sep[P+k];}"
+        "this.__anonOcc=true;try{event.value=righe[0];"
         "for(var k=I+1;k<=N;k++){var f=this.getField(P+k);if(f){var nv=righe[k-I]||'';if(f.valueAsString!==nv){f.value=nv;}}}}"
-        "finally{global.__parOcc=false;}"
+        "finally{this.__anonOcc=false;}"
     )
     # ogni script nella sua funzione: nei lettori PDF le «var» in cima sono condivise tra gli script e scrivere
     # f.value fa partire la convalida della riga sotto, che cambierebbe I e k allo script della riga sopra
@@ -668,6 +696,191 @@ def _imposta_testo(doc, xref, c, multilinea=False, nonscorre=False):
     doc.xref_set_key(campo, "Ff", str(ff))
 
 
+FF_CASELLE = 1 << 24
+
+
+def _prepara(w, c):
+    valore = str(c.get("valore", "")).replace("\r\n", "\n").replace("\r", "\n")
+    n = int(c.get("maxlen") or 0)
+    if c["tipo"] == "caselle":
+        if not 1 <= n <= 9999 or "\n" in valore or len(valore) > n:
+            raise ValueError("Scegli da 1 a 9999 caselle e inserisci al massimo un carattere per casella.")
+        w.field_flags = (w.field_flags & ~(FF_MULTILINE | (1 << 13) | (1 << 20))) | FF_CASELLE
+        w.border_color = (.25, .28, .36)
+        w.border_width = .6
+    if c["tipo"] == "riquadro":
+        w.field_flags |= FF_MULTILINE
+    if "valore" in c:
+        w.field_value = valore.replace("\n", "\r")
+
+
+def _aspetto(doc, pagina, w, c):
+    """Aspetto iniziale del campo. I lettori possono rigenerarlo alla compilazione."""
+    import pymupdf
+    import math
+    comb = c["tipo"] == "caselle"
+    passo = float(c.get("interlinea") or 0)
+    if not comb and (c["tipo"] != "riquadro" or not passo):
+        return
+    x0, y0, x1, y1 = c["rect"]
+    L, H = x1 - x0, y1 - y0
+    n = int(c.get("maxlen") or 0)
+    testo = str(c.get("valore", "")).replace("\r\n", "\n").replace("\r", "\n")
+    fisso = w is None
+    if n and len(testo) > n and not fisso:
+        raise ValueError("Il testo supera il limite del campo " + c["nome"])
+    if fisso and not testo.strip():
+        raise ValueError("Inserisci il testo da fissare nel riquadro.")
+    if not comb and (not math.isfinite(passo) or passo < 1 or passo > 1000):
+        raise ValueError("Interlinea non valida.")
+    stile = int(bool(c.get("grassetto"))) + 2 * int(bool(c.get("corsivo")))
+    font = FAMIGLIE.get(c.get("font"), FAMIGLIE["helv"])[stile][2]
+    dim = float(c.get("dim") or (min(H*.7, L/n*.85) if comb else 11))
+    if not math.isfinite(dim) or dim <= 0 or L <= 4 or H <= 0:
+        raise ValueError("Verifica le dimensioni del campo.")
+    colore = _da(c).split(" rg")[0]
+    def misura(s):
+        return pymupdf.get_text_length(s, fontname=font, fontsize=dim)
+    try:
+        testo.encode("cp1252")
+    except UnicodeEncodeError:
+        raise ValueError("Usa caratteri compatibili con il font occidentale nel campo " + c["nome"])
+    ops = [f"q 0 0 {L} {H} re W n"]
+    posizioni = []
+    if comb:
+        cella = L/n
+        ops.append(f".25 .28 .36 RG .6 w .3 .3 {L-.6} {H-.6} re S")
+        ops.extend(f"{i*cella} 0 m {i*cella} {H} l S" for i in range(1,n))
+        inizio = int((n-len(testo)) * int(c.get("allinea") or 0)/2)
+        for i, ch in enumerate(testo, inizio):
+            if misura(ch) > cella or dim > H:
+                raise ValueError("Allarga le caselle o riduci il carattere in " + c["nome"])
+            posizioni.append(((i+.5)*cella-misura(ch)/2, H/2+.34*dim, ch))
+    else:
+        righe = []
+        for par in testo.split("\n"):
+            r = ""
+            larg = 0
+            for ch in par:
+                if larg + misura(ch) > L-4:
+                    parti = r.rsplit(" ", 1)
+                    righe.append(parti[0])
+                    r = parti[-1] if len(parti)>1 else ""
+                    larg = misura(r)
+                    if larg + misura(ch) > L-4:
+                        raise ValueError("Riquadro troppo stretto.")
+                r += ch
+                larg += misura(ch)
+            righe.append(r)
+        if testo and (dim > passo or len(righe)*passo > H+.05):
+            raise ValueError("Testo fuori dal riquadro " + c["nome"] + ". Aumenta lo spazio o riduci dimensione e interlinea.")
+        for i, r in enumerate(righe):
+            x = 2 + (L-4-misura(r))*int(c.get("allinea") or 0)/2
+            posizioni.append((x, (i+.5)*passo+.34*dim, r))
+    if fisso:
+        for x,y,r in posizioni:
+            if r:
+                pagina.insert_text((x0+x,y0+y),r,fontname=font,fontsize=dim,color=tuple(map(float,colore.split())))
+        return
+    campo = _campo_pdf(doc,w.xref)
+    if comb:
+        doc.xref_set_key(campo, "MaxLen", str(n))
+    if "valore" in c:
+        doc.xref_set_key(campo,"V",pymupdf.get_pdf_str(testo.replace("\n","\r")))
+    if not comb:
+        doc.xref_set_key(campo, "AnonPasso", f"{passo:.8f}")
+    risorsa = pagina.insert_font(fontname=font)
+    ops.append(f"BT /F0 {dim} Tf {colore} rg")
+    for x,y,r in posizioni:
+        ops.append(f"1 0 0 1 {x:.5f} {H-y:.5f} Tm <{r.encode('cp1252').hex()}> Tj")
+    ops.append("ET Q")
+    ref = doc.get_new_xref()
+    doc.update_object(ref, f"<</Type/XObject/Subtype/Form/BBox[0 0 {L} {H}]/Resources<</Font<</F0 {risorsa} 0 R>>>>>>")
+    doc.update_stream(ref, "\n".join(ops).encode("ascii"))
+    doc.xref_set_key(w.xref, "AP", f"<</N {ref} 0 R>>")
+
+
+
+def _scelta(page, c, nome):
+    import pymupdf
+    opzioni = [s.strip() for s in c.get("opzioni", []) if s.strip()]
+    if not opzioni or len(set(opzioni)) != len(opzioni):
+        raise ValueError("Inserisci opzioni diverse per " + nome)
+    w = pymupdf.Widget()
+    w.field_name = nome
+    w.rect = pymupdf.Rect(c["rect"])
+    w.field_type = pymupdf.PDF_WIDGET_TYPE_COMBOBOX if c["tipo"] == "menu" else pymupdf.PDF_WIDGET_TYPE_LISTBOX
+    w.choice_values = opzioni
+    w.field_flags = (1 << 17 if c["tipo"] == "menu" else 0) | (FF_REQUIRED if c.get("obbligatorio") else 0)
+    w.text_fontsize = 11
+    w.border_color = (.3,.35,.45)
+    w.border_width = .6
+    if c.get("valore"):
+        if c["valore"] not in opzioni:
+            raise ValueError("Scegli un valore presente tra le opzioni di " + nome)
+        w.field_value = c["valore"]
+    page.add_widget(w)
+
+
+def _gruppi(doc, gruppi, usati):
+    # Ciascun gruppo è un unico /Btn con più widget, anche su pagine diverse.
+    import pymupdf
+    for gruppo, campi in gruppi.items():
+        nomi = [nome_valido(c["nome"]) for c in campi]
+        if not gruppo or gruppo in usati or len(campi)<2 or len(set(nomi)) != len(nomi) or not all(nomi):
+            raise ValueError("Per ogni gruppo di opzioni usa un nome di gruppo libero e almeno due risposte con nomi diversi.")
+        usati.add(gruppo)
+        padre = doc.get_new_xref()
+        doc.update_object(padre,"<<>>")
+        figli, radici = [], []
+        attivo = next((str(i) for i,c in enumerate(campi) if c.get("selezionato")), "Off")
+        for i,c in enumerate(campi):
+            page = doc[int(c["pagina"])]
+            w = _aggiungi(doc,page,dict(tipo="spunta"),c["rect"],gruppo+"_"+str(i))
+            x = w.xref
+            figli.append(x)
+            radici.append(_campo_pdf(doc,x))
+            for chiave in ("FT","Ff","T","V","MK","BS"):
+                doc.xref_set_key(x,chiave,"null")
+            doc.xref_set_key(x,"Parent",f"{padre} 0 R")
+            # bordo e simbolo «l» = cerchio: senza, alcuni lettori PDF ridisegnano il pulsante senza contorno
+            doc.xref_set_key(x,"MK","<</BC[0 0 0]/CA(l)>>")
+            doc.xref_set_key(x,"BS","<</W 1/S/S>>")
+            doc.xref_set_key(x,"AS","/"+(attivo if str(i)==attivo else "Off"))
+            doc.xref_set_key(x,"Contents",pymupdf.get_pdf_str(nomi[i]))
+            def cerchio(r):
+                k = .552285*r
+                return (f"{10+r} 10 m {10+r} {10+k} {10+k} {10+r} 10 {10+r} c "
+                        f"{10-k} {10+r} {10-r} {10+k} {10-r} 10 c "
+                        f"{10-r} {10-k} {10-k} {10-r} 10 {10-r} c "
+                        f"{10+k} {10-r} {10+r} {10-k} {10+r} 10 c ")
+            def icona(on):
+                ref=doc.get_new_xref()
+                doc.update_object(ref,"<</Type/XObject/Subtype/Form/BBox[0 0 20 20]/Resources<<>>>>")
+                doc.update_stream(ref,("q 1 w "+cerchio(9)+"S "+(cerchio(5)+"f " if on else "")+"Q").encode())
+                return ref
+            doc.xref_set_key(x,"AP",f"<</N<</Off {icona(False)} 0 R /{i} {icona(True)} 0 R>>>>")
+        flags = (1<<15) | (1<<14) | (FF_REQUIRED if any(c.get("obbligatorio") for c in campi) else 0)
+        kids = " ".join(f"{x} 0 R" for x in figli)
+        opt = " ".join(map(pymupdf.get_pdf_str,nomi))
+        doc.update_object(padre,f"<</FT/Btn/Ff {flags}/T {pymupdf.get_pdf_str(gruppo)} /Opt[{opt}]/Kids[{kids}]/V/{attivo}/AnonGruppo true>>")
+        obj, key = doc.pdf_catalog(), "AcroForm"
+        tipo, v = doc.xref_get_key(obj,key)
+        if tipo=="xref":
+            obj,key=int(v.split()[0]),"Fields"
+        else:
+            key+="/Fields"
+        tipo, v=doc.xref_get_key(obj,key)
+        if tipo=="xref":
+            v=doc.xref_object(int(v.split()[0]))
+        refs = re.findall(r"(\d+)\s+(\d+)\s+R",v)
+        if not set(radici).issubset({int(x) for x,g in refs}):
+            raise ValueError("Struttura del modulo non compatibile con i gruppi.")
+        altri = " ".join(f"{x} {g} R" for x,g in refs if int(x) not in radici)
+        doc.xref_set_key(obj,key,f"[{altri} {padre} 0 R]")
+
+
+
 def _aggiungi(doc, page, c, rect, nome, script=None):
     import pymupdf
     w = pymupdf.Widget()
@@ -686,7 +899,8 @@ def _aggiungi(doc, page, c, rect, nome, script=None):
         w.text_fontsize = float(c.get("dim") or 0)
         if c.get("maxlen"):
             w.text_maxlen = int(c["maxlen"])
-        if c.get("formato") == "data":
+        _prepara(w,c)
+        if c["tipo"] == "testo" and c.get("formato") == "data":
             w.script_format = 'AFDate_FormatEx("dd/mm/yyyy");'
             w.script_stroke = 'AFDate_KeystrokeEx("dd/mm/yyyy");'
         if script:
@@ -694,6 +908,7 @@ def _aggiungi(doc, page, c, rect, nome, script=None):
     page.add_widget(w)
     if c["tipo"] != "spunta":
         _imposta_testo(doc, w.xref, c, multilinea=c["tipo"] == "riquadro")
+        _aspetto(doc,page,w,c)
     elif c.get("obbligatorio"):
         campo = _campo_pdf(doc, w.xref)
         t, ff = doc.xref_get_key(campo, "Ff")
@@ -721,6 +936,10 @@ def crea(id_, campi):
     for p in doc:
         p.set_rotation(0)
     tenuti = {c["xref"]: c for c in campi if c.get("xref")}
+    radio_presenti = {w.xref for p in doc for w in p.widgets() if w.field_type==pymupdf.PDF_WIDGET_TYPE_RADIOBUTTON
+                      and doc.xref_get_key(_campo_pdf(doc,w.xref),"AnonGruppo")[1]=="true"}
+    ricrea_radio = radio_presenti != {c.get("xref") for c in campi if c["tipo"]=="radio"} or any(
+        c.get("cambiato") and c.get("xref") in radio_presenti for c in campi)
     nomi_usati = set()
     con_valore = False
     # 1) campi gia' presenti: tolgo quelli cancellati o da rifare, aggiorno quelli cambiati
@@ -730,9 +949,9 @@ def crea(id_, campi):
             if c is None:
                 p.delete_widget(w)
                 continue
-            rifare = c.get("cambiato") and (c["tipo"] == "paragrafo" or c.get("tipo_originale", c["tipo"]) != c["tipo"]
+            rifare = c.get("cambiato") and (c["tipo"] in ("paragrafo","menu","lista") or c.get("fisso") or c.get("tipo_originale", c["tipo"]) != c["tipo"]
                                              or c["pagina"] != p.number)
-            if rifare:
+            if rifare or (ricrea_radio and w.xref in radio_presenti):
                 p.delete_widget(w)
                 c["xref"] = None
                 continue
@@ -740,19 +959,22 @@ def crea(id_, campi):
             if not c.get("cambiato"):
                 continue
             w.rect = pymupdf.Rect(c["rect"])
-            if c["tipo"] in ("testo", "riquadro"):
+            if c["tipo"] in ("testo", "riquadro", "caselle"):
                 w.text_fontsize = float(c.get("dim") or 0)
                 w.text_maxlen = int(c.get("maxlen") or 0)
+                _prepara(w,c)
             nuovo_nome = nome_valido(c.get("nome"))
             if nuovo_nome and nuovo_nome != w.field_name and nuovo_nome not in nomi_usati:
                 w.field_name = nuovo_nome
                 nomi_usati.add(nuovo_nome)
             w.update()
-            if c["tipo"] in ("testo", "riquadro"):
+            if c["tipo"] in ("testo", "riquadro", "caselle"):
                 _imposta_testo(doc, w.xref, c, multilinea=c["tipo"] == "riquadro")
+                _aspetto(doc,p,w,c)
                 con_valore = con_valore or bool(w.field_value)
     _risorse_font(doc)
     # 2) campi nuovi
+    gruppi = {}
     creati = 0
     for c in campi:
         if c.get("xref") or c["tipo"] == "altro":
@@ -766,7 +988,17 @@ def crea(id_, campi):
             nome = f"{base} {k}"
             k += 1
         nomi_usati.add(nome)
-        if c["tipo"] == "paragrafo":
+        if c["tipo"] == "radio":
+            gruppi.setdefault(nome_valido(c.get("gruppo","")),[]).append(c)
+            creati += 1
+        elif c["tipo"] in ("menu","lista"):
+            _scelta(page,c,nome)
+            creati += 1
+        elif c["tipo"] == "riquadro" and c.get("fisso"):
+            if not c.get("interlinea"):
+                raise ValueError("Scegli l’interlinea per il testo fisso.")
+            _aspetto(doc,page,None,c)
+        elif c["tipo"] == "paragrafo":
             r_righe = righe_paragrafo(c)
             if not c.get("dim"):
                 c["dim"] = 11
@@ -780,9 +1012,17 @@ def crea(id_, campi):
         else:
             _aggiungi(doc, page, c, c["rect"], nome)
             creati += 1
+    _gruppi(doc,gruppi,nomi_usati)
     for p, rot in zip(doc, rotazioni):
         p.set_rotation(rot)
-    if con_valore:
+    if any(c["tipo"] == "caselle" or (c["tipo"]=="riquadro" and c.get("interlinea") and not c.get("fisso")) for c in campi):
+        obj = doc.pdf_catalog()
+        tipo, v = doc.xref_get_key(obj,"AcroForm")
+        if tipo=="xref":
+            doc.xref_set_key(int(v.split()[0]),"NeedAppearances","false")
+        else:
+            doc.xref_set_key(obj,"AcroForm/NeedAppearances","false")
+    elif con_valore:
         doc.xref_set_key(doc.pdf_catalog(), "AcroForm/NeedAppearances", "true")
     totale = sum(1 for p in doc for _ in p.widgets())
     dati = salva_pdf.salva(doc)

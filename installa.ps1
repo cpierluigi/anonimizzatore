@@ -8,7 +8,13 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 # Windows vecchi: GitHub accetta solo TLS 1.2
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-$url  = 'https://github.com/cpierluigi/anonimizzatore/archive/refs/heads/main.zip'
+# Salva il riferimento esatto dello ZIP effettivamente scaricato.
+# GitHub limita le richieste per rete (es. tanti PC di una scuola insieme): in quel caso scarico
+# comunque l'ultima versione, senza registrarne il numero.
+$rev = $null
+try { $rev = (Invoke-RestMethod -Uri 'https://api.github.com/repos/cpierluigi/anonimizzatore/commits/main' -UseBasicParsing -TimeoutSec 30).sha } catch {}
+if ($rev -cmatch '^[0-9a-f]{40}$') { $url = "https://github.com/cpierluigi/anonimizzatore/archive/$rev.zip" }
+else { $rev = $null; $url = 'https://github.com/cpierluigi/anonimizzatore/archive/refs/heads/main.zip' }
 $dest = if ($env:ANONIMIZZATORE_CARTELLA) { $env:ANONIMIZZATORE_CARTELLA } else { Join-Path $env:USERPROFILE 'Anonimizzatore' }
 $tmp  = Join-Path $env:TEMP ('anonimizzatore_' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $tmp | Out-Null
@@ -43,6 +49,9 @@ try {
         Write-Host "Programma installato in: $dest"
     }
     Copy-Item -Path (Join-Path $src.FullName '*') -Destination $dest -Recurse -Force
+    $fileRev = Join-Path $dest '.versione-github'
+    if ($rev) { Set-Content -LiteralPath $fileRev -Value $rev -Encoding ASCII }
+    elseif (Test-Path $fileRev) { Remove-Item -LiteralPath $fileRev -Force }
     # segno che questa cartella l'ha creata l'installazione: la disinstallazione tocca solo cartelle cosi'
     Set-Content -LiteralPath (Join-Path $dest '.installato_da_anonimizzatore') -Value 'Cartella creata da installa.ps1' -Encoding ASCII
 } finally {

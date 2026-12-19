@@ -8,10 +8,6 @@
   :root { --navy:#1E1E3F; --viola:#7B5CFA; --teal:#2EC4B6; --giallo:#FFD166; --chiaro:#F2F2FA; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: "Segoe UI", Calibri, Arial, sans-serif; background: var(--chiaro); color: var(--navy); }
-  header { background: var(--navy); color:#fff; padding: 14px 24px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
-  header h1 { margin:0; font-size: 1.5rem; }
-  nav a { color:#fff; text-decoration:none; font-weight:600; padding: 6px 12px; border-radius: 99px; }
-  nav a.attivo { background: var(--giallo); color: var(--navy); }
   main { max-width: 1500px; margin: 0 auto; padding: 18px; }
   .card { background:#fff; border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
   #zona { border: 3px dashed #c9c9e0; border-radius: 14px; padding: 26px; text-align: center; cursor: pointer; background: #fafaff; }
@@ -54,13 +50,119 @@
   .elenco-campi div { padding: 3px 6px; border-radius: 6px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .elenco-campi div:hover { background: var(--chiaro); }
   .elenco-campi div.scelto { background: #FFF3C4; }
+  /* Barra degli strumenti: resta su una riga, anche con lo zoom. */
+  header { display:flex; flex-wrap:nowrap; align-items:center; gap:clamp(8px,1vw,20px);
+    padding:10px clamp(10px,1.3vw,26px); background:var(--navy); color:#fff; white-space:nowrap; }
+  header h1 { margin:0; font-size:clamp(1.05rem,1.4vw,1.5rem); }
+  header .strumenti { display:flex; flex:1; min-width:0; align-items:center; }
+  header nav { display:flex; align-items:center; gap:2px; min-width:0; overflow-x:auto;
+    overscroll-behavior-x:contain; scrollbar-width:none; }
+  header nav::-webkit-scrollbar { display:none; }
+  header nav a, header button { font:600 clamp(.875rem,1vw,1rem)/1.3 "Segoe UI",sans-serif;
+    flex:none; color:#fff; background:transparent; border:0; cursor:pointer; padding:9px clamp(6px,.65vw,14px);
+    border-radius:9px; text-decoration:none; margin:0; }
+  header nav a { border-radius:24px; }
+  header nav a.attivo { color:var(--navy); background:var(--giallo); }
+  header nav a:not(.attivo):hover, header button:hover { background:#ffffff26; }
+  header :focus-visible { outline:2px solid #fff; outline-offset:-3px; }
+  header .attivo:focus-visible { outline-color:var(--navy); }
+  header #spegni { background:#ffffff21; }
+  header #spegni:hover { background:#ffffff38; }
+  header .scorri { font-size:1.35rem; padding:4px; min-width:32px; }
+  header .scorri:disabled { opacity:.32; cursor:default; }
+  header #stato { font-size:.875rem; font-weight:600; }
+  #errore-modello { padding:10px 18px; background:#ffe0e0; color:#711; overflow-wrap:anywhere; }
+  @media(max-width:1260px) { header nav .icona, header #spegni .esteso { display:none; } }
+  @media(max-width:1040px) { header h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } }
+  @media(max-width:820px) {
+    header { gap:5px; padding:7px 6px; }
+    header #stato .esteso, header #spegni .breve { display:none; }
+    header #spegni { font-size:1.1rem; width:38px; padding:8px 0; }
+    header nav a { padding:10px 9px; }
+  }
+  header { box-shadow:0 2px 6px #10183318; }
+  header [data-schermo] { display:inline-flex; gap:7px; align-items:center; background:#ffffff0d; }
+  [data-schermo] svg { width:17px; height:17px; flex:none; }
+  header #stato { color:#e4e9ff; }
+  header nav a.attivo { box-shadow:inset 0 0 0 1px #ffdc85; }
+  main .card { border:1px solid #dfe3ef; box-shadow:0 3px 12px #17204408; }
+  main h2 { letter-spacing:-.02em; }
+  main button.grande, main #controlla, main #vai-testo { background:#5543c8; color:white; }
+  main button:not(:disabled):hover { filter:brightness(.95); }
+  main :is(button,input,select,textarea,summary):focus-visible { outline:3px solid #7565dc; outline-offset:2px; }
+  main #zona { border:2px dashed #9aabd2; background:#f7f9ff; border-radius:12px; }
+  main #zona:hover, main #zona.sopra { background:#eeedff; border-color:#5543c8; }
+  html.schermo main { max-width:none; }
+  @media(max-width:1650px) { header [data-schermo] span { display:none; } }
+  @media(max-width:1320px) { header #spegni .esteso { display:none; } }
+  @media(max-width:820px) { header [data-schermo] { padding:10px 8px; } }
+  @media(max-width:560px) { main { padding:10px; } main .card { padding:14px; } }
+  body.editor { height:100vh; height:100dvh; display:flex; flex-direction:column; overflow:hidden; }
+  .editor main { display:flex; flex:1; min-height:0; flex-direction:column; width:100%; max-width:none; padding:0; }
+  .editor #inizio { display:none; }
+  .editor #barra { display:flex; margin:0; padding:8px 14px; gap:8px; border-radius:0; border-bottom:1px solid #d1d8e6; box-shadow:none; max-height:40vh; overflow:auto; }
+  #barra button, #zoom, #altro-pdf { min-height:34px; font-size:.875rem; border-radius:7px; padding:6px 10px; white-space:nowrap; }
+  #barra button:not(.attivo,.grande), #zoom { background:#f1f3fa; color:#232743; border:1px solid #e1e5f1; }
+  #barra button.attivo { background:#4336a5; }
+  #barra #elimina:not(:disabled) { color:#a51d35; }
+  #barra [data-schermo] { display:none; }
+  #barra .gruppo { display:flex; gap:4px; align-items:center; }
+  #barra #crea { padding-inline:16px; }
+  #barra #proprieta-toggle[aria-expanded=true] { border-color:#beb9ef; color:#413497; background:#efedff; }
+  #nomefile { font-size:.85rem; max-width:32ch; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  #info-pdf:not([hidden]) { display:flex; align-items:center; gap:12px; padding:5px 16px; background:#f7f8fc; border-bottom:1px solid #d8deeb; }
+  #info-pdf #esito { flex:1; min-width:0; font-size:.82rem; max-height:12vh; overflow:auto; overflow-wrap:anywhere; }
+  #esito :is(.ok,.errore,.avviso) { margin:0; padding:4px 8px; }
+  #info-pdf .ok { color:#235846; background:none; }
+  #altro-pdf { color:#44369b; background:none; }
+  .editor #lavoro { flex:1; min-height:0; align-items:stretch; gap:0; background:#e4e9f2; position:relative; }
+  .editor #pagine { overflow:auto; scrollbar-gutter:stable; padding:16px; }
+  .editor .pagina { box-shadow:0 3px 14px #23325422; }
+  .editor #pannello { position:static; width:clamp(280px,23vw,360px); max-height:none; padding:16px; margin:0; border:0; border-left:1px solid #d6dbe7; border-radius:0; }
+  #pannello h2 { font-size:1.04rem; margin:0 0 12px; }
+  #quanti { color:#4d3db7; font-weight:600; }
+  #pannello .riga > * { min-width:0; }
+  #pannello :is(input,select) { accent-color:#5543c8; }
+  #pannello .elenco-campi { max-height:none; }
+  #pannello .elenco-campi div { padding:7px; }
+  #pannello hr { border:0; border-top:1px solid #e0e4ef; }
+  .schermo .editor header { display:none; }
+  .schermo .editor #barra [data-schermo] { display:flex; gap:7px; align-items:center; }
+  .schermo .editor #info-pdf { padding-block:2px; }
+  @media(max-width:1340px) {
+    .editor #barra { gap:5px; padding:6px 8px; }
+    #barra button, #barra #crea, #zoom { font-size:.82rem; padding:5px 7px; }
+  }
+  @media(max-width:800px) {
+    .editor #pannello { position:absolute; z-index:12; right:0; inset-block:0; top:0; max-width:90%; box-shadow:-4px 0 15px #17204422; }
+    .editor #pagine { padding:8px; }
+    #info-pdf { padding:3px 8px; gap:6px; }
+    #nomefile { max-width:17ch; }
+    #info-pdf #esito .ok { display:none; }
+    #barra .gruppo { flex-wrap:wrap; }
+    #barra button, #barra #crea, #zoom { font-size:.8rem; }
+  }
+  #pannello textarea { width:100%; padding:7px; border:1px solid #aeb8d4; border-radius:6px; font:inherit; resize:vertical; }
+  .campo.radio { border-radius:50%; border-color:#00856a; }
+  .campo.caselle .prova {display:flex;inset:0;align-items:stretch}
+  .campo.caselle .prova span {flex:1 1 0;min-width:0;display:grid;place-items:center;overflow:hidden}
+  .campo.caselle .prova span+span {border-left:1px solid #475569}
+  .campo.riquadro .prova,.campo.lista .prova {white-space:pre-wrap;overflow-wrap:anywhere;inset:0 2px}
+  .campo:is(.caselle,.riquadro,.lista,.menu,.spunta,.radio) .etichetta {display:none}
+  .campo:not(.scelto):is(.radio,.spunta) .maniglia {display:none}
+  #barra .gruppo {flex-wrap:wrap}
 </style>
 </head>
 <body>
 <header>
   <h1>📝 Prepara modulo</h1>
-  <nav><a href="/">🕵️ Anonimizza</a> <a href="/comprimi">🗜️ Comprimi</a> <a href="/pagine">📑 Pagine</a> <a href="/pulisci">🧹 Dati nascosti</a> <a href="/immagini">🖼️ Immagini</a> <a href="/moduli" class="attivo">📝 Moduli</a> <a href="/aggiornamenti">🔄 Aggiornamenti</a></nav>
-  <button id="spegni" title="Spegne il programma su questo PC" style="margin-left:auto;background:#ffffff22;color:#fff">⏻ Chiudi il programma</button>
+  <div class="strumenti">
+    <button class="scorri" hidden aria-label="Voci precedenti">‹</button>
+    <nav aria-label="Strumenti"><a href="/"><span class="icona" aria-hidden="true">🕵️ </span>Anonimizza</a> <a href="/comprimi"><span class="icona" aria-hidden="true">🗜️ </span>Comprimi</a> <a href="/pagine"><span class="icona" aria-hidden="true">📑 </span>Pagine</a> <a href="/pulisci"><span class="icona" aria-hidden="true">🧹 </span>Dati nascosti</a> <a href="/immagini"><span class="icona" aria-hidden="true">🖼️ </span>Immagini</a> <a href="/moduli" class="attivo" aria-current="page"><span class="icona" aria-hidden="true">📝 </span>Moduli</a> <a href="/aggiornamenti"><span class="icona" aria-hidden="true">🔄 </span>Aggiornamenti</a></nav>
+    <button class="scorri" hidden aria-label="Voci successive">›</button>
+  </div>
+  <button type="button" data-schermo aria-pressed="false" title="Tutto schermo" aria-label="Tutto schermo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg><span>Tutto schermo</span></button>
+  <button id="spegni" title="Spegne il programma su questo PC" aria-label="Chiudi il programma">⏻<span class="breve"> Chiudi</span><span class="esteso"> il programma</span></button>
 <script>
 document.getElementById("spegni").onclick = async () => {
   if (!confirm("Chiudo il programma? Per riaprirlo: doppio clic su AVVIA.bat.")) return;
@@ -70,6 +172,34 @@ document.getElementById("spegni").onclick = async () => {
 };
 </script>
 </header>
+<script>
+(() => {
+  const box = document.querySelector("header .strumenti");
+  const nav = box.querySelector("nav"), active = nav.querySelector(".attivo");
+  const [back, next] = box.querySelectorAll("button");
+  function limiti() {
+    back.disabled = nav.scrollLeft <= 1;
+    next.disabled = nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 1;
+  }
+  function misura() {
+    const mobile = nav.scrollWidth > box.clientWidth + 1;
+    back.hidden = next.hidden = !mobile;
+    if (mobile) {
+      const r = active.getBoundingClientRect(), n = nav.getBoundingClientRect();
+      nav.scrollLeft += (r.left + r.right - n.left - n.right) / 2;
+    }
+    limiti();
+  }
+  for (const b of [back, next]) b.onclick = () => {
+    nav.scrollLeft += (b === back ? -1 : 1) * Math.max(60, nav.clientWidth * .72);
+    limiti();
+  };
+  nav.addEventListener("scroll", limiti);
+  new ResizeObserver(misura).observe(box);
+  document.fonts.ready.then(misura);
+  misura();
+})();
+</script>
 <main>
   <div class="card" id="inizio">
     <p>Trasforma un PDF in un <b>modulo compilabile</b>: il programma trova da solo righe <b>____</b>, puntini, celle vuote delle tabelle
@@ -81,25 +211,31 @@ document.getElementById("spegni").onclick = async () => {
     <div id="esito"></div>
   </div>
 
+  <div id="info-pdf" hidden><button id="altro-pdf">Apri altro PDF</button></div>
   <div id="barra" style="display:none">
     <b id="nomefile"></b>
-    <span class="piccolo">Aggiungi:</span>
+    <div class="gruppo">
     <button data-nuovo="testo" title="Poi trascina sulla pagina il rettangolo del campo">✏️ Testo</button>
-    <button data-nuovo="paragrafo" title="Più righe con interlinea a scelta">¶ Paragrafo</button>
-    <button data-nuovo="spunta" title="Casella da spuntare">☑ Spunta</button>
-    <button id="trova" title="Aggiunge i campi trovati da soli (non tocca quelli che ci sono già)">🔍 Trova i campi</button>
+    <button data-nuovo="riquadro">▭ Riquadro libero</button>
+    <button data-nuovo="caselle" title="Un carattere per casella">▥ Caselle</button>
+    <button data-nuovo="radio" title="Una sola scelta per gruppo">◉ Opzione</button>
+    <button data-nuovo="menu">▾ Tendina</button>
+    <button data-nuovo="lista">☷ Elenco</button>
+    <button data-nuovo="paragrafo" title="Più righe con interlinea a scelta">¶ Righe collegate</button>
+    <button data-nuovo="spunta" title="Casella da spuntare">☑ Checkbox</button>
+    </div><div class="gruppo"><button id="trova" title="Aggiunge i campi trovati da soli (non tocca quelli che ci sono già)">Trova campi</button>
     <button id="annulla" title="Annulla l'ultima modifica (Ctrl+Z)" disabled>↶ Annulla</button>
     <button id="tutti" title="Seleziona tutti i campi: poi cambi il formato a tutti insieme">Seleziona tutti</button>
     <button id="elimina" title="Toglie i campi selezionati (tasto Canc)" disabled>🗑 Elimina</button>
-    <span class="piccolo">Zoom</span>
-    <select id="zoom"><option value="1">100%</option><option value="1.3" selected>130%</option><option value="1.6">160%</option><option value="2">200%</option></select>
-    <button class="grande" id="crea" style="margin-left:auto">⬇ Crea il modulo PDF</button>
+    </div><div class="gruppo">
+    <select id="zoom" aria-label="Zoom"><option value="larghezza">Adatta larghezza</option><option value="0.75">75%</option><option value="1">100%</option><option value="1.3" selected>130%</option><option value="1.6">160%</option><option value="2">200%</option></select>
+    <button id="proprieta-toggle" aria-expanded="true" aria-controls="pannello">Proprietà</button></div><button type="button" data-schermo aria-pressed="false" title="Tutto schermo" aria-label="Tutto schermo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg><span>Tutto schermo</span></button><button class="grande" id="crea" style="margin-left:auto">⬇ Crea PDF</button>
   </div>
 
   <div id="lavoro">
     <div id="pagine"></div>
     <div id="pannello" class="card">
-      <div id="nessuno"><b>Clicca un campo</b> per sceglierne il formato.<br>
+      <h2>Proprietà del campo</h2><div id="nessuno"><b>Clicca un campo</b> per sceglierne il formato.<br>
         <span class="piccolo">Trascina per spostare, angolo blu per allargare. Maiusc+clic per sceglierne più di uno.
           Frecce = sposta di 1 punto (con Maiusc di 10). Canc = elimina.</span></div>
       <div id="proprieta" style="display:none">
@@ -108,11 +244,37 @@ document.getElementById("spegni").onclick = async () => {
         <label>Tipo</label>
         <select id="p_tipo">
           <option value="testo">Testo (una riga)</option>
-          <option value="paragrafo">Paragrafo (righe con interlinea a scelta)</option>
-          <option value="riquadro">Riquadro a più righe (interlinea automatica)</option>
-          <option value="spunta">Casella da spuntare</option>
+          <option value="paragrafo">Righe collegate (campi separati)</option>
+          <option value="riquadro">Riquadro libero (multilinea)</option>
+          <option value="caselle">Caselle per caratteri</option>
+          <option value="radio">Pulsante di opzione</option>
+          <option value="menu">Menu a tendina</option>
+          <option value="lista">Elenco</option>
+          <option value="spunta">Checkbox (spunta)</option>
           <option value="altro" disabled>Altro (già presente)</option>
         </select>
+        <div id="extra_radio" hidden>
+          <label for="gruppo">Gruppo di risposte</label><input id="gruppo" type="text">
+          <p class="piccolo">Crea almeno due pulsanti con lo stesso gruppo. Usa il nome del campo per distinguere le risposte, ad esempio Sì e No.</p>
+        </div>
+        <div id="extra_scelta" hidden>
+          <label for="opzioni">Opzioni, una per riga</label><textarea rows="4" id="opzioni"></textarea>
+          <label for="iniziale">Scelta iniziale</label><select id="iniziale"></select>
+        </div>
+        <div id="extra_caselle" hidden>
+          <label for="numero">Numero di caselle</label><input id="numero" type="number" min="1" max="9999" step="1">
+          <div class="piccolo" id="misura"></div>
+        </div>
+        <div id="extra_libero" hidden>
+          <div class="riga"><div><label for="passo">Interlinea (pt)</label><input id="passo" type="number" min="1" max="1000" step="0.01" placeholder="Auto"></div>
+          <div><label for="distribuisci">Righe nell’area</label><input type="number" id="distribuisci" min="1" step="1"></div></div>
+          <div class="scelte piccolo"><button data-passo="1.2">Singola</button> <button data-passo="1.5">1,5</button> <button data-passo="2">Doppia</button></div>
+          <label><input type="checkbox" id="fisso"> Fissa il testo nel PDF</label>
+          <p class="piccolo">Il testo fisso mantiene la spaziatura e non sarà compilabile. Nel campo modificabile il lettore PDF può cambiare l’interlinea quando scrivi.</p>
+        </div>
+        <div id="extra_valore" hidden>
+          <label for="valore">Testo iniziale (facoltativo)</label><textarea id="valore" rows="3"></textarea>
+        </div>
         <div id="formato_testo">
           <label>Carattere</label>
           <select id="p_font">
@@ -141,9 +303,9 @@ document.getElementById("spegni").onclick = async () => {
             <p class="piccolo" style="margin:6px 0 0">Ogni riga del paragrafo è un campo messo esattamente sulla sua riga: nei lettori PDF
               quando una riga è piena si va a capo da soli. Cambiando l'interlinea il paragrafo si allunga o si accorcia.</p>
           </div>
-          <label>Contenuto</label>
+          <div id="limiti"><label>Contenuto</label>
           <select id="p_formato"><option value="libero">Libero</option><option value="data">Data (gg/mm/aaaa)</option></select>
-          <label>Numero massimo di caratteri (0 = nessun limite)</label><input type="number" id="p_maxlen" min="0" max="9999">
+          <label>Numero massimo di caratteri (0 = nessun limite)</label><input type="number" id="p_maxlen" min="0" max="9999"></div>
         </div>
         <label style="margin-top:12px"><input type="checkbox" id="p_obbl"> Obbligatorio</label>
       </div>
@@ -179,7 +341,7 @@ async function carica(f) {
     let msg;
     if (r.esistenti.length) {
       msg = `✅ Il PDF ha già <b>${r.esistenti.length}</b> campi: li vedi e li puoi modificare.` +
-        (r.trovati.length ? ` Ho trovato altri <b>${r.trovati.length}</b> spazi da riempire: premi <b>🔍 Trova i campi</b> per aggiungerli.` : "");
+        (r.trovati.length ? ` Ho trovato altri <b>${r.trovati.length}</b> spazi da riempire: premi <b>Trova campi</b> per aggiungerli.` : "");
     } else {
       campi = r.trovati.map(c => ({ ...c, uid: prossimo++ }));
       r.trovati = [];
@@ -190,7 +352,7 @@ async function carica(f) {
     $("nomefile").textContent = "📄 " + r.nome;
     $("barra").style.display = "flex"; $("lavoro").style.display = "flex";
     $("trova").disabled = !r.trovati.length;
-    disegnaPagine(); aggiorna();
+    impostaModo(null); apriEditor();
   } catch (e) { $("esito").innerHTML = `<div class="errore">Errore: il programma è ancora aperto? (${esc(e.message)})</div>`; }
 }
 
@@ -223,11 +385,20 @@ function aggiorna() {
     Object.assign(e.style, { left: x0 * scala + "px", top: y0 * scala + "px", width: (x1 - x0) * scala + "px", height: (y1 - y0) * scala + "px" });
     e.title = c.nome;
     let interno = "";
-    if (c.tipo !== "spunta" && c.tipo !== "altro" && (scelti.has(c.uid) || c.tipo === "paragrafo")) {   // anteprima del formato
+    if (["caselle","riquadro","menu","lista","paragrafo"].includes(c.tipo) || (c.tipo==="testo" && scelti.has(c.uid))) {   // anteprima del formato
       const dim = (+c.dim || Math.min(12, (y1 - y0) * 0.65)) * scala;
       const stile = `font-family:${FONT_CSS[c.font] || "Arial"};font-size:${dim}px;color:${c.colore || "#000"};` +
         `font-weight:${c.grassetto ? 700 : 400};font-style:${c.corsivo ? "italic" : "normal"};text-align:${["left","center","right"][c.allinea | 0]}`;
-      if (c.tipo === "paragrafo") {
+      if (c.tipo === "caselle") {
+        const n = Math.min(9999,c.maxlen || 1), lettere = Array.from(c.valore || "");
+        const offset = Math.floor((n-lettere.length)*(c.allinea||0)/2);
+        interno = '<div class="prova" style="'+stile+'">'+Array.from({length:n},(_,i)=>'<span>'+esc(lettere[i-offset]||"")+'</span>').join("")+'</div>';
+      } else if (c.tipo==="riquadro") {
+        const prova = c.valore || (scelti.has(c.uid) ? "Prima riga\nSeconda riga\nTerza riga" : "");
+        interno = '<div class="prova" style="'+stile+';line-height:'+((c.interlinea||(+c.dim||11)*1.2)*scala)+'px">'+esc(prova)+'</div>';
+      } else if (["menu","lista"].includes(c.tipo)) {
+        interno = '<div class="prova" style="font-size:'+11*scala+'px">'+esc(c.tipo==="lista" ? c.opzioni.join("\n") : "▾ "+(c.valore||""))+'</div>';
+      } else if (c.tipo === "paragrafo") {
         for (const r of righeParagrafo(c)) {
           interno += `<div class="linea" style="top:0;height:${(r[3] - y0) * scala}px"></div>` +
             `<div class="prova" style="${stile};top:${(r[3] - y0) * scala - dim * 1.25}px">Testo di prova del paragrafo, riga dopo riga…</div>`;
@@ -243,7 +414,7 @@ function aggiorna() {
   }
   $("conta").textContent = campi.length;
   $("elenco").innerHTML = campi.map(c => `<div data-uid="${c.uid}" class="${scelti.has(c.uid) ? "scelto" : ""}">` +
-    `${{ testo: "✏️", paragrafo: "¶", riquadro: "▭", spunta: "☑", altro: "•" }[c.tipo]} p.${c.pagina + 1} · ${esc(c.nome)}</div>`).join("");
+    `${{ caselle:"▥",radio:"◉",menu:"▾",lista:"☷",testo: "✏️", paragrafo: "¶", riquadro: "▭", spunta: "☑", altro: "•" }[c.tipo]} p.${c.pagina + 1} · ${esc(c.nome)}</div>`).join("");
   $("elimina").disabled = !scelti.size;
   $("annulla").disabled = !storia.length;
   mostraProprieta();
@@ -323,21 +494,22 @@ function iniziaDisegno(ev, n, pag) {
     let x0 = Math.min(p0[0], p1[0]), y0 = Math.min(p0[1], p1[1]), x1 = Math.max(p0[0], p1[0]), y1 = Math.max(p0[1], p1[1]);
     const tipo = modoNuovo;
     if (x1 - x0 < 6 || y1 - y0 < 6) {          // un clic senza trascinare: misura normale
-      const w = tipo === "spunta" ? 11 : 180, h = tipo === "spunta" ? 11 : tipo === "paragrafo" ? 80 : 20;
+      const w = ["spunta","radio"].includes(tipo) ? 11 : 180, h = ["spunta","radio"].includes(tipo) ? 11 : ["riquadro","lista","paragrafo"].includes(tipo) ? 80 : 20;
       x0 = p0[0]; y0 = p0[1] - (tipo === "spunta" ? 5.5 : h); x1 = x0 + w; y1 = y0 + h;
     }
-    if (tipo === "spunta") { const l = Math.min(x1 - x0, y1 - y0, 20); x1 = x0 + l; y1 = y0 + l; }
+    if (["radio","spunta"].includes(tipo)) { const l = Math.min(x1 - x0, y1 - y0, 20); x1 = x0 + l; y1 = y0 + l; }
     salvaStato();
-    const base = { testo: "Testo", paragrafo: "Paragrafo", spunta: "Casella" }[tipo];
+    const base = { radio:"Risposta",menu:"Menu",lista:"Elenco",riquadro:"Riquadro",caselle:"Codice",testo: "Testo", paragrafo: "Paragrafo", spunta: "Casella" }[tipo];
     const nuovo = { xref: null, uid: prossimo++, pagina: n, rect: [x0, y0, x1, y1], tipo, nome: nomeLibero(base),
       font: "helv", grassetto: false, corsivo: false, dim: 11, colore: "#000000", allinea: 0, formato: "libero", maxlen: 0, obbligatorio: false };
     if (tipo === "paragrafo") { nuovo.interlinea = 18; nuovo.righe = Math.max(1, Math.round((y1 - y0) / 18)); nuovo.rect[3] = y0 + nuovo.righe * 18; }
     // copio il formato dell'ultimo campo scelto, cosi' i campi nuovi sono uguali agli altri
     const modello = campi.find(c => scelti.has(c.uid) && c.tipo !== "spunta" && c.tipo !== "altro");
     if (modello && tipo !== "spunta") for (const k of ["font", "grassetto", "corsivo", "dim", "colore"]) nuovo[k] = modello[k];
+    preparaTipo(nuovo,tipo,modello);
     campi.push(nuovo); scelti.clear(); scelti.add(nuovo.uid);
     impostaModo(null); aggiorna();
-    $("p_nome").focus(); $("p_nome").select();
+    pannelloVisibile(true); const focus=$(tipo==="caselle"?"numero":"p_nome"); focus.focus(); focus.select();
   };
   document.addEventListener("mousemove", muovi); document.addEventListener("mouseup", fine);
 }
@@ -357,6 +529,56 @@ document.querySelectorAll("[data-nuovo]").forEach(b => b.onclick = () => imposta
 
 // ------------------------------------------------------------ pannello proprieta'
 const PROP = ["p_nome", "p_tipo", "p_font", "p_grassetto", "p_corsivo", "p_dim", "p_colore", "p_allinea", "p_righe", "p_interlinea", "p_formato", "p_maxlen", "p_obbl"];
+function preparaTipo(c,t,modello) {
+  c.fisso=false;
+  if (t!=="testo") c.formato="libero";
+  if (c.tipo==="caselle" && t!=="caselle") c.maxlen=0;
+  if (t==="caselle") { c.maxlen=c.maxlen||modello?.maxlen||8; c.dim=0; }
+  if (t==="riquadro") { c.dim=+c.dim||11; c.interlinea=c.interlinea||c.dim*1.5; }
+  if (t==="radio") c.gruppo=modello?.gruppo||"Gruppo 1";
+  if (["lista","menu"].includes(t)) c.opzioni=c.opzioni||["Prima scelta","Seconda scelta"];
+}
+function mostraExtra(c,uno) {
+  const libero=c.tipo==="riquadro", codice=c.tipo==="caselle", scelta=["menu","lista"].includes(c.tipo);
+  $("extra_radio").hidden=!uno||c.tipo!=="radio";
+  $("extra_scelta").hidden=!uno||!scelta;
+  $("extra_caselle").hidden=!uno||!codice;
+  $("extra_libero").hidden=!uno||!libero;
+  $("extra_valore").hidden=!uno||!(libero||codice);
+  $("limiti").hidden=codice||libero;
+  if(!uno)return;
+  $("gruppo").value=c.gruppo||"";
+  $("numero").value=c.maxlen||8;
+  $("misura").textContent=codice ? "Un carattere per casella · "+((c.rect[2]-c.rect[0])/c.maxlen*25.4/72).toFixed(2)+" mm ciascuna" : "";
+  $("passo").value=c.interlinea ? +c.interlinea.toFixed(2):"";
+  $("distribuisci").value=c.interlinea ? Math.floor((c.rect[3]-c.rect[1]+.01)/c.interlinea):"";
+  $("fisso").checked=!!c.fisso;
+  const v=String(c.valore||"").replace(/\r\n?/g,"\n");
+  if ($("valore").value!==v) $("valore").value=v;
+  $("valore").rows=codice?1:4;
+  $("opzioni").value=(c.opzioni||[]).join("\n");
+  $("iniziale").replaceChildren(new Option("Nessuna",""),...(c.opzioni||[]).map(s=>new Option(s,s)));
+  $("iniziale").value=c.valore||"";
+}
+$("numero").onchange=()=>{
+  const n=+$("numero").value;
+  if(!$("numero").checkValidity()||n<1||Array.from($("valore").value).length>n){
+    alert("Scegli un numero intero da 1 a 9999 sufficiente per il testo inserito.");mostraProprieta();return;
+  }
+  cambia(c=>c.maxlen=n);
+};
+$("valore").oninput=()=>cambia(c=>c.valore=$("valore").value);
+$("passo").onchange=()=>cambia(c=>c.interlinea=Math.min(1000,Math.max(1,+$("passo").value||1)));
+$("distribuisci").onchange=()=>cambia(c=>c.interlinea=(c.rect[3]-c.rect[1])/Math.max(1,Math.round(+$("distribuisci").value)));
+document.querySelectorAll("[data-passo]").forEach(b=>b.onclick=()=>cambia(c=>c.interlinea=(+c.dim||11)*+b.dataset.passo));
+$("fisso").onchange=()=>cambia(c=>{c.fisso=$("fisso").checked;c.interlinea ||= (+c.dim||11)*1.5;});
+$("gruppo").onchange=()=>cambia(c=>c.gruppo=$("gruppo").value.trim());
+$("opzioni").onchange=()=>cambia(c=>{
+  c.opzioni=$("opzioni").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  if(!c.opzioni.includes(c.valore))c.valore="";
+});
+$("iniziale").onchange=()=>cambia(c=>c.valore=$("iniziale").value);
+
 function mostraProprieta() {
   const sel = campi.filter(c => scelti.has(c.uid));
   $("nessuno").style.display = sel.length ? "none" : "block";
@@ -380,7 +602,8 @@ function mostraProprieta() {
   $("p_righe").value = c.righe || 1; $("p_interlinea").value = c.interlinea || 18;
   $("p_formato").value = c.formato || "libero"; $("p_maxlen").value = c.maxlen || 0;
   $("p_obbl").checked = !!c.obbligatorio;
-  const conTesto = sel.every(x => x.tipo !== "spunta" && x.tipo !== "altro");
+  mostraExtra(c,uno);
+  const conTesto = sel.every(x => ["testo","riquadro","caselle","paragrafo"].includes(x.tipo));
   $("formato_testo").style.display = conTesto ? "block" : "none";
   $("formato_paragrafo").style.display = sel.every(x => x.tipo === "paragrafo") ? "block" : "none";
   $("p_dim").options[0].disabled = sel.some(x => x.tipo === "paragrafo");
@@ -402,6 +625,7 @@ $("p_tipo").onchange = () => cambia(c => {
     c.rect[3] = c.rect[1] + c.righe * c.interlinea;
   }
   if (t === "spunta") { const l = Math.min(14, c.rect[3] - c.rect[1]); c.rect = [c.rect[0], c.rect[3] - l, c.rect[0] + l, c.rect[3]]; }
+  preparaTipo(c,t);
   c.tipo = t;
 });
 $("p_font").onchange = () => cambia(c => { if (c.tipo !== "spunta") c.font = $("p_font").value; });
@@ -441,7 +665,50 @@ $("trova").onclick = () => {
   scelti = new Set(nuovi.map(c => c.uid)); aggiorna();
   $("esito").innerHTML = `<div class="ok">✅ Aggiunti ${nuovi.length} campi (sono quelli evidenziati in giallo).</div>`;
 };
-$("zoom").onchange = () => { scala = +$("zoom").value; disegnaPagine(); aggiorna(); };
+function pannelloVisibile(aperto) {
+  $("pannello").hidden = !aperto;
+  $("proprieta-toggle").setAttribute("aria-expanded", String(aperto));
+}
+$("proprieta-toggle").onclick = () => pannelloVisibile($("pannello").hidden);
+$("altro-pdf").onclick = () => $("file").click();
+function apriEditor() {
+  if (!document.body.classList.contains("editor")) {
+    $("info-pdf").prepend($("nomefile"));
+    $("info-pdf").insertBefore($("esito"), $("altro-pdf"));
+    $("info-pdf").hidden = false;
+    document.body.classList.add("editor");
+  }
+  $("nomefile").title = doc.nome;
+  pannelloVisibile(window.innerWidth > 800);
+  $("zoom").value = "larghezza";
+  $("pagine").scrollTop = 0;
+  $("pagine").scrollLeft = 0;
+  aggiornaScala(true);
+}
+function aggiornaScala(forza = false) {
+  if (!doc || !doc.pagine.length) return;
+  const area = $("pagine"), larghezza = Math.max(1, area.clientWidth - 2*parseFloat(getComputedStyle(area).paddingLeft) - 2);
+  const nuova = $("zoom").value === "larghezza" ? larghezza / Math.max(...doc.pagine.map(p=>p.w)) : Number($("zoom").value);
+  if (!forza && Math.abs(scala - nuova) < .0001) return;
+  const pagina = [...area.querySelectorAll(".pagina")].find(p=>p.getBoundingClientRect().bottom >= area.getBoundingClientRect().top);
+  const indice = pagina?.dataset.n;
+  const offset = pagina ? (area.getBoundingClientRect().top - pagina.getBoundingClientRect().top)/scala : 0;
+  scala = nuova;
+  if (forza) disegnaPagine();
+  else doc.pagine.forEach((p,i)=>{
+    const el = area.querySelector('.pagina[data-n="' + i + '"]');
+    el.style.width = p.w*scala+"px"; el.style.height = p.h*scala+"px";
+  });
+  aggiorna();
+  if (!forza && indice != null) {
+    const p = area.querySelector('.pagina[data-n="' + indice + '"]');
+    area.scrollTop += p.getBoundingClientRect().top - area.getBoundingClientRect().top + offset*scala;
+  }
+}
+$("zoom").onchange = () => aggiornaScala();
+new ResizeObserver(() => {
+  if (doc && $("zoom").value === "larghezza") aggiornaScala();
+}).observe($("pagine"));
 document.addEventListener("keydown", e => {
   if (!doc) return;
   const inCampo = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName);
@@ -466,7 +733,7 @@ window.addEventListener("beforeunload", e => { if (doc && storia.length) { e.pre
 $("crea").onclick = async () => {
   const b = $("crea"); b.disabled = true;
   $("esito").innerHTML = '<div class="avviso">⏳ Creo il modulo…</div>';
-  $("inizio").scrollIntoView({ behavior: "smooth" });
+
   try {
     const risp = await fetch("/moduli/crea", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: doc.id, nome: doc.nome, campi }) });
@@ -481,6 +748,42 @@ $("crea").onclick = async () => {
   } catch (e) { $("esito").innerHTML = `<div class="errore">Errore: il programma è ancora aperto? (${esc(e.message)})</div>`; }
   finally { b.disabled = false; }
 };
+</script>
+<script>
+(() => {
+  const root = document.documentElement;
+  let simulato = false;
+  const pulsanti = document.querySelectorAll("[data-schermo]");
+  function aggiornaVista() {
+    const attivo = !!document.fullscreenElement || simulato;
+    root.classList.toggle("schermo", attivo);
+    for (const b of pulsanti) {
+      const testo = attivo ? "Esci da tutto schermo" : "Tutto schermo";
+      b.title = testo;
+      b.setAttribute("aria-label", testo);
+      b.setAttribute("aria-pressed", String(attivo));
+      b.querySelector("span").textContent = attivo ? "Esci" : "Tutto schermo";
+    }
+  }
+  async function cambia() {
+    if (simulato) { simulato = false; aggiornaVista(); return; }
+    if (document.fullscreenElement) {
+      try { await document.exitFullscreen(); } catch { aggiornaVista(); }
+      return;
+    }
+    try { await root.requestFullscreen(); }
+    catch { simulato = true; }
+    aggiornaVista();
+  }
+  pulsanti.forEach(b => b.addEventListener("click", cambia));
+  document.addEventListener("fullscreenchange", aggiornaVista);
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && root.classList.contains("schermo")) {
+      e.stopImmediatePropagation();
+      if (simulato) cambia();
+    }
+  }, true);
+})();
 </script>
 </body>
 </html>

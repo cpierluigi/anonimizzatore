@@ -1,11 +1,11 @@
-"""Crea uno zip PULITO del programma, uguale alla copia pubblica: si puo' dare a chiunque.
-Mette la licenza e le note legali (cartella «pubblico»). Non mette nulla di personale: niente
-liste_personali.json, note interne, registri, lingue OCR scaricate in piu'; e nemmeno l'ambiente
-Python (si ricrea con INSTALLA.bat), le cache, le cartelle «_vecchio».
-Uso: python crea_zip.py [con_modello]"""
+"""Prepara lo ZIP usando solo percorsi esplicitamente ammessi.
+Aggiornare l'elenco OPF quando si cambia la copia di privacy-filter.
+Uso: python crea_zip.py [con_modello]
+"""
 import datetime
 import os
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -15,11 +15,6 @@ desktop = Path(os.environ.get("USERPROFILE", str(Path.home()))) / "Desktop"
 cartella = desktop if desktop.exists() else QUI.parent
 nome = f"Anonimizzatore_{datetime.datetime.now():%Y-%m-%d_%H%M%S}{'_con_modello' if con_modello else ''}.zip"
 destinazione = cartella / nome
-n = 2
-while destinazione.exists():                      # mai sopra uno zip che c'e' gia'
-    destinazione = cartella / nome.replace(".zip", f"_{n}.zip"); n += 1
-
-ESCLUDI_CARTELLE = {"__pycache__", ".venv", ".git", "modello_scaricamento", "privacy-filter_scaricamento", "build"}
 FILE_PRINCIPALI = ["app.py", "documenti.py", "comprimi.py", "aggiornamenti.py", "aggiorna.py", "crea_zip.py",
                    "regole_privacy.py", "scarica_modello.py", "anonimizza.html", "comprimi.html", "aggiornamenti.html",
                    "unisci.py", "pulisci.py", "immagini.py", "spezza_testo.py", "lingue_ocr.py", "salva_pdf.py", "moduli.py", "moduli.html", "unisci.html", "pulisci.html", "immagini.html",
@@ -27,39 +22,91 @@ FILE_PRINCIPALI = ["app.py", "documenti.py", "comprimi.py", "aggiornamenti.py", 
 LEGALI = ["LICENSE", "AVVISI_LEGALI.md", "README.md",          # dalla cartella «pubblico»
           "installa.ps1", "disinstalla.ps1", "SCARICA_E_INSTALLA.bat", "DISINSTALLA.bat"]
 TESSDATA = ["ita.traineddata", "eng.traineddata"]               # le altre lingue si scaricano dalla pagina
-CARTELLE = ["privacy-filter"] + (["modello"] if con_modello else [])
+OPF = """LICENSE
+README.md
+opf/__init__.py
+opf/__main__.py
+opf/_api.py
+opf/_cli/__init__.py
+opf/_cli/args.py
+opf/_cli/common.py
+opf/_cli/render.py
+opf/_common/__init__.py
+opf/_common/checkpoint_download.py
+opf/_common/constants.py
+opf/_common/env.py
+opf/_common/label_space.py
+opf/_common/terminal_colors.py
+opf/_core/__init__.py
+opf/_core/decoding.py
+opf/_core/runtime.py
+opf/_core/sequence_labeling.py
+opf/_core/spans.py
+opf/_eval/__init__.py
+opf/_eval/args.py
+opf/_eval/data.py
+opf/_eval/metrics.py
+opf/_eval/preprocess.py
+opf/_eval/render.py
+opf/_eval/runner.py
+opf/_model/__init__.py
+opf/_model/model.py
+opf/_model/triton_moe.py
+opf/_model/weights.py
+opf/_train/__init__.py
+opf/_train/args.py
+opf/_train/runner.py
+pyproject.toml""".splitlines()
+PESI = ["config.json", "dtypes.json", "model.safetensors", "viterbi_calibration.json"]
 
-totale = 0
-with zipfile.ZipFile(destinazione, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
-    radice = "Anonimizzatore"
+
+def contenuto():
+    percorsi = [(QUI / f, f) for f in FILE_PRINCIPALI]
     for f in LEGALI:
         p = QUI / "pubblico" / f
-        if not p.exists():
-            p = QUI / f                     # copia pubblica o zip: i file legali stanno in cima
-        if not p.exists():
-            raise SystemExit(f"Manca pubblico/{f}: lo zip pulito deve avere licenza, note legali e installazione.")
-        z.write(p, f"{radice}/{f}"); totale += p.stat().st_size
-    for f in TESSDATA:
-        p = QUI / "tessdata" / f
-        if p.exists():
-            z.write(p, f"{radice}/tessdata/{f}"); totale += p.stat().st_size
-    mancano = [f for f in FILE_PRINCIPALI if not (QUI / f).exists()]
-    if mancano:
-        raise SystemExit("Mancano file del programma: " + ", ".join(mancano) + ". Lo zip non sarebbe completo.")
-    for f in FILE_PRINCIPALI:
-        p = QUI / f
-        z.write(p, f"{radice}/{f}"); totale += p.stat().st_size
-    for c in CARTELLE:
-        for dirpath, dirnames, filenames in os.walk(QUI / c):
-            dirnames[:] = [d for d in dirnames if d not in ESCLUDI_CARTELLE and "_vecchio" not in d
-                           and not d.endswith(".egg-info")]
-            for f in filenames:
-                p = Path(dirpath) / f
-                arc = f"{radice}/{p.relative_to(QUI).as_posix()}"
-                # il modello e' gia' compresso: lo metto cosi' com'e' (molto piu' veloce)
-                metodo = zipfile.ZIP_STORED if p.suffix == ".safetensors" else zipfile.ZIP_DEFLATED
-                print("  aggiungo", arc, flush=True) if p.stat().st_size > 50e6 else None
-                z.write(p, arc, compress_type=metodo); totale += p.stat().st_size
+        percorsi.append((p if p.exists() else QUI / f, f))
+    for sotto, elenco in (("tessdata", TESSDATA), ("privacy-filter", OPF),
+                          ("modello", PESI if con_modello else [])):
+        percorsi.extend((QUI / sotto / f, sotto + "/" + f) for f in elenco)
+    note = QUI / "NOVITA.md"
+    if note.is_file():
+        percorsi.append((note, "NOVITA.md"))
+    for p, relativo in percorsi:
+        if p.resolve() != p or not p.is_file() or (p.stat().st_size == 0 and p.name != "__init__.py"):
+            raise SystemExit(f"File mancante, vuoto o collegato: {relativo}. ZIP non creato.")
+    return percorsi
+
+
+files = contenuto()
+versione = QUI / ".versione-github"
+if versione.is_file() and versione.resolve() == versione:
+    import re
+    rev = versione.read_bytes()
+    if re.fullmatch(rb"[0-9a-f]{40}[\r\n]*", rev):
+        files.append((versione, ".versione-github"))
+totale = 0
+with tempfile.TemporaryDirectory(dir=cartella) as area:
+    tmp = Path(area) / "in_preparazione.zip"
+    with zipfile.ZipFile(tmp, "x", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+        for p, relativo in files:
+            metodo = zipfile.ZIP_STORED if p.suffix == ".safetensors" else zipfile.ZIP_DEFLATED
+            z.write(p, "Anonimizzatore/" + relativo, compress_type=metodo)
+            totale += p.stat().st_size
+    with zipfile.ZipFile(tmp) as z:
+        if z.namelist() != ["Anonimizzatore/" + f for _, f in files] or z.testzip() is not None:
+            raise SystemExit("Verifica dello ZIP fallita.")
+    n = 2
+    while True:
+        try:
+            # Su Windows rename fallisce se il nome esiste già.
+            if sys.platform == "win32":
+                tmp.rename(destinazione)
+            else:
+                os.link(tmp, destinazione)
+            break
+        except FileExistsError:
+            destinazione = cartella / nome.replace(".zip", f"_{n}.zip")
+            n += 1
 print(f"\n  Creato: {destinazione}")
 print(f"  Dimensione: {destinazione.stat().st_size / 1e6:.1f} MB (file originali {totale / 1e6:.1f} MB)")
 print("  Sul nuovo PC: estrai lo zip e fai doppio clic su AVVIA.bat"

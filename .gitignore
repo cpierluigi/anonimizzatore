@@ -24,3 +24,5 @@ tessdata/*.traineddata
 tessdata/*.tmp
 lingue_ocr.json
 lingue_ocr.tmp
+
+.versione-github

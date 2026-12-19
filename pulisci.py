@@ -56,11 +56,13 @@ def _analizza_pdf(dati):
 
 def _campi_compilati(doc):
     """Nomi dei campi del modulo che hanno un valore (o un valore predefinito)."""
+    import pymupdf
     nomi = []
     for p in doc:
         for w in p.widgets() or []:
             v = w.field_value
-            pieno = (isinstance(v, str) and v.strip() and v not in ("Off", "No")) or (v is True)
+            spunta = w.field_type in (pymupdf.PDF_WIDGET_TYPE_CHECKBOX, pymupdf.PDF_WIDGET_TYPE_RADIOBUTTON)
+            pieno = v is True or (isinstance(v, str) and bool(v.strip()) and not (spunta and v == "Off"))
             try:
                 pieno = pieno or doc.xref_get_key(_campo(doc, w.xref), "DV")[0] == "string"
             except Exception:

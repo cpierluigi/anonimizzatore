@@ -51,7 +51,7 @@ ETICHETTE = {
     "account_number": "CONTO", "secret": "SEGRETO",
     "EMAIL": "EMAIL", "TELEFONO": "TELEFONO", "CODICE_FISCALE": "CODICE_FISCALE", "IBAN": "IBAN", "CARTA": "CARTA",
 }
-PSEUDO = {"PERSONA": "Persona", "EMAIL": "Email", "TELEFONO": "Telefono", "INDIRIZZO": "Indirizzo", "DATA": "Data",
+PSEUDO = {"PERSONA": "Persona", "EMAIL": "Email", "TELEFONO": "Telefono", "INDIRIZZO": "Indirizzo", "DATA": "Data", "AULA": "Aula",
           "LINK": "Link", "CONTO": "Conto", "IBAN": "Conto", "CARTA": "Carta", "CODICE_FISCALE": "Codice fiscale",
           "SEGRETO": "Segreto"}
 MAX_PEZZO = 2500          # caratteri per ogni pezzo dato al modello
@@ -390,9 +390,37 @@ def _valore_valido(v):
     return len(v) >= 2 and bool(re.search(r"[^\W_]", v))
 
 
+def _nominativi_allineati(lavoro, parole, pagina):
+    """Etichetta e valore possono stare in blocchi PDF distinti, senza due punti."""
+    for et in parole:
+        if et[4].rstrip(":").casefold() != "nominativo":
+            continue
+        h = max(1, et[3] - et[1])
+        destra = sorted((w for w in parole if w[0] >= et[2] and
+                         abs((w[1] + w[3]) - (et[1] + et[3])) <= 0.65 * h),
+                        key=lambda w: w[0])
+        parti, fine = [], et[2]
+        for w in destra:
+            if w[0] - fine > (1.25 if parti else 12) * h:
+                break
+            if not _FORMA_NOME.fullmatch(w[4]) or w[4].casefold() in {
+                    "email", "telefono", "indirizzo", "data", "cognome", "nome", "codice"}:
+                break
+            parti.append(w[4])
+            fine = w[2]
+        if 2 <= len(parti) <= 6 and all(p[0].isupper() or p.islower() and
+                p.casefold() in {"di", "de", "del", "della", "da", "van", "von"} for p in parti):
+            nome = " ".join(parti)
+            t = lavoro["trovati"].get((nome.lower(), "PERSONA"))
+            if not t or pagina not in t["pagine"] or "modulo" not in t["fonti"]:
+                _aggiungi(lavoro, nome, "PERSONA", "modulo", pagina)
+
+
+
 def _campi_da_parole(lavoro, parole, pagina):
     """parole = (x0, y0, x1, y1, testo, ...). Cerca etichette che finiscono con «:» e prende le parole
     subito a destra sulla stessa riga, fino a un grande spazio vuoto o alla prossima etichetta."""
+    _nominativi_allineati(lavoro, parole, pagina)
     righe = {}
     for w in parole:
         righe.setdefault(round((w[1] + w[3]) / 2 / 3), []).append(w)
@@ -503,7 +531,13 @@ def _lavora(lavoro, modello, blocco_modello):
                 with blocco_modello:
                     r = modello.redact(pezzo).to_dict()
                 for s in r["detected_spans"]:
-                    _aggiungi(lavoro, r["text"][s["start"]:s["end"]], ETICHETTE.get(s["label"], s["label"].upper()), "ia", pagina)
+                    valore = r["text"][s["start"]:s["end"]]
+                    tipo = ETICHETTE.get(s["label"], s["label"].upper())
+                    # Correggi la categoria senza togliere la spunta di protezione.
+                    if (tipo == "INDIRIZZO" and re.fullmatch(r"[^\W\d_]+", valore.strip(" ."))
+                            and re.search(r"\baula[ \t]+$", r["text"][:s["start"]], re.I)):
+                        tipo = "AULA"
+                    _aggiungi(lavoro, valore, tipo, "ia", pagina)
                 # Testo TUTTO MAIUSCOLO (es. elenchi di nomi in tabella): il modello lo riconosce male,
                 # quindi analizzo anche una copia con le Iniziali Maiuscole e prendo i pezzi dall'originale.
                 copia = _iniziali_maiuscole(pezzo) if _quasi_tutto_maiuscolo(pezzo) else None
@@ -529,7 +563,10 @@ def _lavora(lavoro, modello, blocco_modello):
         # lista «copri sempre»: se la parola compare nel documento, la aggiungo
         liste = carica_liste()
         for parola in liste["sempre"]:
-            pag = [n for n, t in enumerate(pagine, 1) if _trova_re(parola).search(t)]
+            rx = _trova_re(parola)
+            pag = [n for n, t in enumerate(pagine, 1) if rx.search(t) or
+                   any(_frammenti_ocr(_parole_pagina(None, ws), parola)
+                       for ws in (lavoro["ocr"].get(n-1), lavoro.get("ocr_img", {}).get(n-1)) if ws)]
             if pag:
                 for n in pag:
                     _aggiungi(lavoro, parola, "LISTA", "lista", n)
@@ -686,6 +723,39 @@ def _cerca_parole(parole, testo):
                     righe[riga] = (pymupdf.Rect(r), [grezza])
             trovati.append([(r, " ".join(w).strip(PUNTEGGIATURA)) for r, w in righe.values()])
     return trovati
+
+
+def _frammenti_ocr(parole, testo):
+    """Unisci token completi contigui, mai sottostringhe o colonne distanti."""
+    import pymupdf
+    attesi = [_norm(p).casefold() for p in testo.split() if _norm(p)]
+    chiave = "".join(attesi)
+    if len(chiave) < 4:
+        return []
+    gruppi = []
+    for i, (r, token, riga, _) in enumerate(parole):
+        if not token or not chiave.startswith(token.casefold()):
+            continue
+        parti, pos, precedente = [], 0, r
+        for j in range(i, len(parole)):
+            box, parola, linea, _ = parole[j]
+            parola = parola.casefold()
+            if (not parola or linea != riga or not chiave.startswith(parola, pos)
+                    or box.x0 < precedente.x0
+                    or box.x0 - precedente.x1 > 1.5 * max(box.height, precedente.height)):
+                break
+            parti.append(parola)
+            pos += len(parola)
+            precedente = box
+            if pos == len(chiave):
+                if parti != attesi:
+                    area = pymupdf.Rect(r)
+                    for k in range(i + 1, j + 1):
+                        area |= parole[k][0]
+                    gruppi.append([area])
+                break
+    return gruppi
+
 
 
 def _dentro_parole(parole, testo, pagina=None):
@@ -902,12 +972,15 @@ def _crea_pdf(dati, elementi, ocr, testo_semplice=False, zone=None, ocr_img=None
             if n in ocr:
                 gruppi = [[r for r, _ in g] for g in gruppi]
                 gruppi += _dentro_parole(parole, e["testo"])
+                gruppi += _frammenti_ocr(parole, e["testo"])
             else:
                 gruppi = [[x for r, frase in g for x in _preciso(pagina, r, frase)] for g in gruppi]
                 # il dato attaccato ad altro testo (es. «email:mario@x.it»): ogni volta, non solo se non l'ho gia' trovato
                 gruppi += _dentro_parole(parole, e["testo"], pagina)
                 if parole_img:
                     gruppi += [[r for r, _ in g] for g in _cerca_parole(parole_img, e["testo"])]
+                    gruppi += _dentro_parole(parole_img, e["testo"])
+                    gruppi += _frammenti_ocr(parole_img, e["testo"])
             for rettangoli in gruppi:
                 # se un pezzo e' gia' coperto in parte (dati sovrapposti, zona a mano), copro la parte rimasta scoperta;
                 # «gia' coperto» vale solo se lo e' davvero tutto (prima bastava l'80% e qualche lettera restava)
@@ -1113,7 +1186,7 @@ def crea(lavoro_id, elementi, opzioni=None):
     opzioni = opzioni or {}
     pseudonimi = bool(opzioni.get("pseudonimi", True))
     el = prepara(elementi, pseudonimi, bool(opzioni.get("nomi_singoli", True)), l.get("testo", ""))
-    base = _nome_senza_dati(l["nome"].rsplit(".", 1)[0], el)
+    base = "documento"  # Il nome originale può contenere dati non trovati nel testo.
     if l["tipo"] == "pdf":
         dati, usati = _crea_pdf(l["dati"], el, l["ocr"], opzioni.get("stile") == "testo", opzioni.get("zone"),
                                 l.get("ocr_img"))
@@ -1158,6 +1231,9 @@ def _controllo(dati, mime, nome, elementi, usati, lavoro, con_ocr, non_trovati):
     rapporto = {"dati": sum(1 for e in principali if e["testo"] in usati), "dati_totali": len(principali),
                 "volte": getattr(usati, "volte", len(usati)), "pagine": 1, "pagine_ocr": 0, "con_ocr": con_ocr,
                 "da_ocr": 0, "leggibili": [], "non_trovati": list(non_trovati), "nascosti": [], "avvisi": []}
+    rapporto["avvisi"].extend(lavoro.get("avvisi", []))
+    if lavoro.get("vuote"):
+        rapporto["avvisi"].append("Pagine senza testo letto: " + ", ".join(map(str, lavoro["vuote"])))
     trovati = {}                      # testo -> pagine dove si legge ancora
 
     dove = {}                         # testo -> dove si legge ancora fuori dalla pagina (commento, campo, allegato)
@@ -1177,16 +1253,35 @@ def _controllo(dati, mime, nome, elementi, usati, lavoro, con_ocr, non_trovati):
             rapporto["da_ocr"] = len(da_ocr)
             with pymupdf.open(stream=dati, filetype="pdf") as d:
                 rapporto["pagine"] = len(d)
+                immagini = set(da_ocr)
                 for n in range(len(d)):
                     pagina = d[n]
                     cerca(pagina.get_text(), n + 1)
+                    if pagina.get_image_info():
+                        immagini.add(n)
                     if con_ocr and n in da_ocr and _ocr_pronto():
                         try:
-                            tp = pagina.get_textpage_ocr(language=_lingue(), dpi=300, full=True, tessdata=str(TESSDATA))
+                            # Risoluzione diversa dalla lettura iniziale per cambiare la segmentazione.
+                            tp = pagina.get_textpage_ocr(language=_lingue(), dpi=250, full=True, tessdata=str(TESSDATA))
                             cerca(pagina.get_text("text", textpage=tp), n + 1)
+                            parole = _parole_pagina(pagina, pagina.get_text("words", textpage=tp))
+                            for e in elementi:
+                                if _frammenti_ocr(parole, e["testo"]):
+                                    chiave = e.get("parte_di") or e["testo"]
+                                    trovati.setdefault(chiave, set()).add(n + 1)
+                                    dove.setdefault(chiave, set()).add("in frammenti OCR")
                             rapporto["pagine_ocr"] += 1
                         except Exception:
                             rapporto["avvisi"].append(f"Pagina {n + 1}: non sono riuscito a ricontrollarla con l'OCR.")
+                # loghi e figure senza testo letto: solo un promemoria (altrimenti ogni carta intestata sarebbe rossa)
+                rapporto["guardare"] = sorted(i + 1 for i in immagini - da_ocr)
+                if da_ocr:
+                    rapporto["avvisi"].append(
+                        "Verifica visivamente le pagine con immagini o scansioni: " +
+                        ", ".join(str(i + 1) for i in sorted(da_ocr)) +
+                        ". Anche il secondo controllo può non riconoscere tutto il testo.")
+                if con_ocr and rapporto["pagine_ocr"] < len(da_ocr):
+                    rapporto["avvisi"].append("Ricontrollo OCR incompleto.")
                 for pag, dove_qui, t in _testi_fuori_pagina(d):
                     cerca(t, pag, dove_qui)
         elif "wordprocessingml" in mime:
@@ -1214,15 +1309,6 @@ def controllo(lavoro_id):
     """Il rapporto dell'ultimo file creato (o dell'ultima anteprima) di questo documento."""
     l = lavori.get(lavoro_id)
     return (l or {}).get("controllo") or {"errore": "Nessun controllo disponibile: crea prima il file."}
-
-
-def _nome_senza_dati(base, elementi):
-    """«Relazione_Mario_Rossi» -> «Relazione_Persona_A»: il nome del file non deve contenere i dati."""
-    leggibile = re.sub(r"[_\-.]+", " ", base)
-    nuovo = _sostituisci(leggibile, elementi, set())
-    if nuovo == leggibile:
-        return base
-    return re.sub(r"\s+", "_", nuovo.strip()) or "documento"
 
 
 def anteprima(lavoro_id, elementi, opzioni=None, max_pagine=30):
