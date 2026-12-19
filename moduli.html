@@ -151,6 +151,16 @@
   .campo:is(.caselle,.riquadro,.lista,.menu,.spunta,.radio) .etichetta {display:none}
   .campo:not(.scelto):is(.radio,.spunta) .maniglia {display:none}
   #barra .gruppo {flex-wrap:wrap}
+  .campo.sovrapposto { border-color:#D11A2A; background:rgba(209,26,42,.16); }
+  #sovrapposti { background:#FFE0E0; color:#8A1220; border:1px solid #f3b4ba; border-radius:7px; padding:5px 10px; font:600 .82rem "Segoe UI",sans-serif; cursor:pointer; white-space:nowrap; }
+  #allinea-campi .scelte { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin-top:4px; }
+  #allinea-campi button { min-height:32px; }
+  #allinea-campi button:disabled { opacity:.45; }
+  .campo .posto { position:absolute; left:0; top:0; min-width:20px; height:20px; padding:0 5px; display:grid; place-items:center; z-index:3;
+    font:700 12px "Segoe UI",sans-serif; background:#4336a5; color:#fff; border-radius:0 0 7px 0; pointer-events:none; }
+  .campo .posto.fatto { background:#0B7A55; }
+  .ordina .campo { cursor:pointer; overflow:visible; }
+  .ordina .campo :is(.maniglia,.etichetta,.prova,.linea) { display:none !important; }
 </style>
 </head>
 <body>
@@ -211,7 +221,7 @@ document.getElementById("spegni").onclick = async () => {
     <div id="esito"></div>
   </div>
 
-  <div id="info-pdf" hidden><button id="altro-pdf">Apri altro PDF</button></div>
+  <div id="info-pdf" hidden><button id="sovrapposti" hidden title="Li seleziona, così puoi spostarli"></button><button id="altro-pdf">Apri altro PDF</button></div>
   <div id="barra" style="display:none">
     <b id="nomefile"></b>
     <div class="gruppo">
@@ -226,6 +236,8 @@ document.getElementById("spegni").onclick = async () => {
     </div><div class="gruppo"><button id="trova" title="Aggiunge i campi trovati da soli (non tocca quelli che ci sono già)">Trova campi</button>
     <button id="annulla" title="Annulla l'ultima modifica (Ctrl+Z)" disabled>↶ Annulla</button>
     <button id="tutti" title="Seleziona tutti i campi: poi cambi il formato a tutti insieme">Seleziona tutti</button>
+    <button id="duplica" title="Copia i campi selezionati (Ctrl+D)" disabled>⧉ Duplica</button>
+    <button id="ordine" aria-pressed="false" title="Scegli in che ordine si passa da un campo all'altro con il tasto TAB">⇥ Ordine TAB</button>
     <button id="elimina" title="Toglie i campi selezionati (tasto Canc)" disabled>🗑 Elimina</button>
     </div><div class="gruppo">
     <select id="zoom" aria-label="Zoom"><option value="larghezza">Adatta larghezza</option><option value="0.75">75%</option><option value="1">100%</option><option value="1.3" selected>130%</option><option value="1.6">160%</option><option value="2">200%</option></select>
@@ -235,11 +247,27 @@ document.getElementById("spegni").onclick = async () => {
   <div id="lavoro">
     <div id="pagine"></div>
     <div id="pannello" class="card">
-      <h2>Proprietà del campo</h2><div id="nessuno"><b>Clicca un campo</b> per sceglierne il formato.<br>
+      <div id="pannello-ordine" hidden>
+        <h2>Ordine del tasto TAB</h2>
+        <p class="piccolo">I numeri mostrano l'ordine con cui si passa da un campo all'altro. <b>Clicca i campi uno dopo l'altro</b>: il primo
+          diventa 1, il secondo 2 e così via. Quelli che non clicchi restano dopo, nell'ordine di prima.</p>
+        <div class="scelte"><button id="ordine-lettura" title="Dall'alto in basso e da sinistra a destra">Ordina come si legge</button>
+          <button id="ordine-ricomincia">Riparti da 1</button> <button id="ordine-fine">Fine</button></div>
+      </div>
+      <div id="pannello-campo"><h2>Proprietà del campo</h2><div id="nessuno"><b>Clicca un campo</b> per sceglierne il formato.<br>
         <span class="piccolo">Trascina per spostare, angolo blu per allargare. Maiusc+clic per sceglierne più di uno.
-          Frecce = sposta di 1 punto (con Maiusc di 10). Canc = elimina.</span></div>
+          Frecce = sposta di 1 punto (con Maiusc di 10). Canc = elimina. Ctrl+D = duplica.</span></div>
       <div id="proprieta" style="display:none">
         <div id="quanti" class="piccolo"></div>
+        <div id="allinea-campi" hidden>
+          <label>Allinea</label>
+          <div class="scelte"><button data-allinea="sinistra">⇤ Sinistra</button><button data-allinea="centro">↔ Centro</button><button data-allinea="destra">⇥ Destra</button>
+            <button data-allinea="alto">⤒ In alto</button><button data-allinea="mezzo">↕ A metà</button><button data-allinea="basso">⤓ In basso</button></div>
+          <label>Stesso spazio tra i campi</label>
+          <div class="scelte" style="grid-template-columns:1fr 1fr"><button data-distribuisci="0" title="Servono almeno 3 campi">In orizzontale</button><button data-distribuisci="1" title="Servono almeno 3 campi">In verticale</button></div>
+          <label>Stessa misura del primo che hai scelto</label>
+          <div class="scelte" style="grid-template-columns:1fr 1fr"><button data-misura="0">Larghezza</button><button data-misura="1">Altezza</button></div>
+        </div>
         <label>Nome del campo</label><input type="text" id="p_nome">
         <label>Tipo</label>
         <select id="p_tipo">
@@ -308,7 +336,7 @@ document.getElementById("spegni").onclick = async () => {
           <label>Numero massimo di caratteri (0 = nessun limite)</label><input type="number" id="p_maxlen" min="0" max="9999"></div>
         </div>
         <label style="margin-top:12px"><input type="checkbox" id="p_obbl"> Obbligatorio</label>
-      </div>
+      </div></div>
       <hr style="border:0;border-top:1px solid #eee;margin:14px 0 8px">
       <b>Campi (<span id="conta">0</span>)</b>
       <div class="elenco-campi" id="elenco"></div>
@@ -344,6 +372,7 @@ async function carica(f) {
         (r.trovati.length ? ` Ho trovato altri <b>${r.trovati.length}</b> spazi da riempire: premi <b>Trova campi</b> per aggiungerli.` : "");
     } else {
       campi = r.trovati.map(c => ({ ...c, uid: prossimo++ }));
+      r.pagine.forEach((_, n) => riordina(n, ordineLettura(campi.filter(c => c.pagina === n))));
       r.trovati = [];
       msg = campi.length ? `✅ Ho trovato <b>${campi.length}</b> campi. Controlla le pagine: sposta, allarga, togli o aggiungi quello che serve.`
                          : "ℹ️ Non ho trovato spazi da riempire: aggiungi i campi con i pulsanti ✏️ ¶ ☑ e trascinando sulla pagina.";
@@ -352,7 +381,7 @@ async function carica(f) {
     $("nomefile").textContent = "📄 " + r.nome;
     $("barra").style.display = "flex"; $("lavoro").style.display = "flex";
     $("trova").disabled = !r.trovati.length;
-    impostaModo(null); apriEditor();
+    impostaModo(null); modoOrdine(false); apriEditor();
   } catch (e) { $("esito").innerHTML = `<div class="errore">Errore: il programma è ancora aperto? (${esc(e.message)})</div>`; }
 }
 
@@ -378,10 +407,14 @@ function righeParagrafo(c) {
 
 function aggiorna() {
   document.querySelectorAll(".campo").forEach(e => e.remove());
+  const doppi = sovrapposti(), posti = {};
+  $("sovrapposti").hidden = !doppi.size;
+  $("sovrapposti").textContent = `⚠️ ${doppi.size} campi si sovrappongono: mostra`;
   for (const c of campi) {
+    const posto = posti[c.pagina] = (posti[c.pagina] || 0) + 1;
     const pag = document.querySelector(`.pagina[data-n="${c.pagina}"]`); if (!pag) continue;
     const [x0, y0, x1, y1] = c.rect, e = document.createElement("div");
-    e.className = "campo " + c.tipo + (scelti.has(c.uid) ? " scelto" : "");
+    e.className = "campo " + c.tipo + (scelti.has(c.uid) ? " scelto" : "") + (doppi.has(c.uid) ? " sovrapposto" : "");
     Object.assign(e.style, { left: x0 * scala + "px", top: y0 * scala + "px", width: (x1 - x0) * scala + "px", height: (y1 - y0) * scala + "px" });
     e.title = c.nome;
     let interno = "";
@@ -411,13 +444,14 @@ function aggiorna() {
     }
     e.innerHTML = interno + `<span class="etichetta">${esc(c.nome)}</span>` + (c.tipo === "spunta" ? "" : '<div class="maniglia"></div>');
     if (c.tipo === "spunta") e.innerHTML += '<div class="maniglia"></div>';
+    if (ordinando) e.innerHTML += `<span class="posto${posto <= (contatori[c.pagina] || 0) ? " fatto" : ""}">${posto}</span>`;
     e.onmousedown = ev => iniziaTrascina(ev, c, e);
     pag.appendChild(e);
   }
   $("conta").textContent = campi.length;
-  $("elenco").innerHTML = campi.map(c => `<div data-uid="${c.uid}" class="${scelti.has(c.uid) ? "scelto" : ""}">` +
+  $("elenco").innerHTML = [...campi].sort((a, b) => a.pagina - b.pagina).map(c => `<div data-uid="${c.uid}" class="${scelti.has(c.uid) ? "scelto" : ""}">` +
     `${{ caselle:"▥",radio:"◉",menu:"▾",lista:"☷",testo: "✏️", paragrafo: "¶", riquadro: "▭", spunta: "☑", altro: "•" }[c.tipo]} p.${c.pagina + 1} · ${esc(c.nome)}</div>`).join("");
-  $("elimina").disabled = !scelti.size;
+  $("elimina").disabled = $("duplica").disabled = !scelti.size;
   $("annulla").disabled = !storia.length;
   mostraProprieta();
 }
@@ -431,14 +465,159 @@ $("elenco").onclick = e => {
 };
 
 // ------------------------------------------------------------ storia (annulla)
-function salvaStato() { storia.push(JSON.stringify(campi)); if (storia.length > 80) storia.shift(); $("annulla").disabled = false; }
+function salvaStato() { storia.push(JSON.stringify({ campi, contatori })); if (storia.length > 80) storia.shift(); $("annulla").disabled = false; }
 function annulla() {
   if (!storia.length) return;
-  campi = JSON.parse(storia.pop());
+  ({ campi, contatori } = JSON.parse(storia.pop()));
   for (const u of [...scelti]) if (!campi.some(c => c.uid === u)) scelti.delete(u);
   aggiorna();
 }
 $("annulla").onclick = annulla;
+
+// ------------------------------------------------------------ ordine (tasto TAB = ordine dei campi nell'elenco, pagina per pagina)
+let ordinando = false, contatori = {};             // contatori: quanti campi ho gia' numerato in ogni pagina
+const rigaDi = c => {                              // dei campi alti conta la prima riga
+  const h = Math.min(20, c.rect[3] - c.rect[1]);
+  return { y: c.rect[1] + h / 2, h };
+};
+const stessaRiga = (a, b) => Math.abs(a.y - b.y) <= Math.min(a.h, b.h) / 2;
+function ordineLettura(lista) {
+  const righe = [];
+  for (const c of [...lista].sort((a, b) => rigaDi(a).y - rigaDi(b).y)) {
+    const r = rigaDi(c), ultima = righe.at(-1);
+    if (ultima && stessaRiga(ultima, r)) ultima.campi.push(c); else righe.push({ ...r, campi: [c] });
+  }
+  return righe.flatMap(r => r.campi.sort((a, b) => a.rect[0] - b.rect[0]));
+}
+function riordina(pagina, lista) {
+  let k = 0;
+  campi = campi.map(c => c.pagina === pagina ? lista[k++] : c);
+}
+function inserisci(nuovo) {                        // un campo nuovo prende il posto giusto, non l'ultimo
+  const r = rigaDi(nuovo);
+  let dove = campi.findIndex(c => {
+    if (c.pagina !== nuovo.pagina) return false;
+    const x = rigaDi(c);
+    return stessaRiga(r, x) ? nuovo.rect[0] < c.rect[0] : r.y < x.y;
+  });
+  if (dove < 0) dove = campi.findLastIndex(c => c.pagina === nuovo.pagina) + 1 || campi.length;
+  campi.splice(dove, 0, nuovo);
+}
+function modoOrdine(si) {
+  ordinando = si; contatori = {};
+  if (si) { impostaModo(null); scelti.clear(); pannelloVisibile(true); }
+  document.body.classList.toggle("ordina", si);
+  $("ordine").classList.toggle("attivo", si); $("ordine").setAttribute("aria-pressed", String(si));
+  $("pannello-ordine").hidden = !si; $("pannello-campo").hidden = si;
+}
+function numera(c) {
+  const fatti = contatori[c.pagina] || 0, lista = campi.filter(x => x.pagina === c.pagina), ora = lista.indexOf(c);
+  if (ora < fatti) return;                         // gia' numerato
+  salvaStato();
+  lista.splice(ora, 1); lista.splice(fatti, 0, c);
+  riordina(c.pagina, lista); contatori[c.pagina] = fatti + 1;
+  aggiorna();
+}
+$("ordine").onclick = () => { modoOrdine(!ordinando); aggiorna(); };
+$("ordine-fine").onclick = () => { modoOrdine(false); aggiorna(); };
+$("ordine-ricomincia").onclick = () => { contatori = {}; aggiorna(); };
+$("ordine-lettura").onclick = () => {
+  salvaStato(); contatori = {};
+  doc.pagine.forEach((_, n) => riordina(n, ordineLettura(campi.filter(c => c.pagina === n))));
+  aggiorna();
+};
+
+// ------------------------------------------------------------ campi sovrapposti
+function sovrapposti() {
+  const trovati = new Set(), pezzi = {};
+  for (const c of campi) (pezzi[c.pagina] ||= []).push(...(c.tipo === "paragrafo" ? righeParagrafo(c) : [c.rect]).map(r => ({ r, uid: c.uid })));
+  for (const lista of Object.values(pezzi)) {
+    lista.sort((a, b) => a.r[1] - b.r[1]);
+    lista.forEach((a, i) => {
+      for (let k = i + 1; k < lista.length && lista[k].r[1] < a.r[3] - 1.5; k++) {
+        const b = lista[k];                        // bordi che si toccano appena (celle di tabella): va bene
+        if (a.uid !== b.uid && Math.min(a.r[2], b.r[2]) - Math.max(a.r[0], b.r[0]) > 1.5 && Math.min(a.r[3], b.r[3]) - b.r[1] > 1.5) {
+          trovati.add(a.uid); trovati.add(b.uid);
+        }
+      }
+    });
+  }
+  return trovati;
+}
+$("sovrapposti").onclick = () => {
+  modoOrdine(false); scelti = sovrapposti(); aggiorna();
+  document.querySelector(".campo.scelto")?.scrollIntoView({ block: "center", behavior: "smooth" });
+};
+
+// ------------------------------------------------------------ duplica
+function ingombro(lista) {
+  return [0, 1].map(k => Math.min(...lista.map(c => c.rect[k]))).concat([2, 3].map(k => Math.max(...lista.map(c => c.rect[k]))));
+}
+function duplica() {
+  const scelta = campi.filter(c => scelti.has(c.uid)), sel = scelta.filter(c => c.tipo !== "altro");
+  if (!sel.length) {
+    if (scelta.length) $("esito").innerHTML = '<div class="avviso">Firme e pulsanti già presenti nel PDF non si possono duplicare.</div>';
+    return;
+  }
+  salvaStato(); scelti.clear();
+  for (const n of new Set(sel.map(c => c.pagina))) {
+    const gruppo = sel.filter(c => c.pagina === n), [x0, y0, x1, y1] = ingombro(gruppo), { w, h } = doc.pagine[n];
+    // la copia va sotto; se non c'e' posto, a destra; altrimenti un po' spostata
+    const [dx, dy] = y1 + (y1 - y0) + 4 <= h ? [0, y1 - y0 + 4] : x1 + (x1 - x0) + 4 <= w ? [x1 - x0 + 4, 0]
+      : [x1 + 10 <= w ? 10 : -Math.min(10, x0), y1 + 10 <= h ? 10 : -Math.min(10, y0)];
+    for (const c of gruppo) {
+      const copia = JSON.parse(JSON.stringify(c));
+      const base = c.nome.replace(/ riga \d+$/, "").replace(/ \d+$/, "") || "Campo", usati = new Set(campi.map(x => x.nome));
+      let k = 2; while (usati.has(`${base} ${k}`)) k++;
+      delete copia.tipo_originale; delete copia.selezionato;
+      Object.assign(copia, { xref: null, uid: prossimo++, nome: `${base} ${k}`, rect: [c.rect[0] + dx, c.rect[1] + dy, c.rect[2] + dx, c.rect[3] + dy] });
+      inserisci(copia); scelti.add(copia.uid);
+    }
+  }
+  aggiorna();
+}
+$("duplica").onclick = duplica;
+
+// ------------------------------------------------------------ allinea, distribuisci, stessa misura (pagina per pagina)
+function perPagina(fn) {
+  const sel = campi.filter(c => scelti.has(c.uid));
+  if (sel.length < 2) return;
+  salvaStato();
+  for (const n of new Set(sel.map(c => c.pagina))) {
+    const gruppo = sel.filter(c => c.pagina === n), prima = gruppo.map(c => String(c.rect));
+    fn(gruppo, n);
+    gruppo.forEach((c, i) => { if (String(c.rect) !== prima[i]) c.cambiato = true; });
+  }
+  aggiorna();
+}
+const sposta = (c, asse, inizio) => { const l = c.rect[asse + 2] - c.rect[asse]; c.rect[asse] = inizio; c.rect[asse + 2] = inizio + l; };
+document.querySelectorAll("[data-allinea]").forEach(b => b.onclick = () => perPagina(gruppo => {
+  const verso = b.dataset.allinea, asse = ["sinistra", "centro", "destra"].includes(verso) ? 0 : 1, box = ingombro(gruppo);
+  for (const c of gruppo) {
+    const l = c.rect[asse + 2] - c.rect[asse];
+    sposta(c, asse, ["sinistra", "alto"].includes(verso) ? box[asse] : ["destra", "basso"].includes(verso) ? box[asse + 2] - l : (box[asse] + box[asse + 2] - l) / 2);
+  }
+}));
+document.querySelectorAll("[data-distribuisci]").forEach(b => b.onclick = () => perPagina(gruppo => {
+  if (gruppo.length < 3) return;
+  const asse = +b.dataset.distribuisci, box = ingombro(gruppo), lung = c => c.rect[asse + 2] - c.rect[asse];
+  const spazio = (box[asse + 2] - box[asse] - gruppo.reduce((s, c) => s + lung(c), 0)) / (gruppo.length - 1);
+  let p = box[asse];
+  for (const c of [...gruppo].sort((a, b2) => a.rect[asse] + a.rect[asse + 2] - b2.rect[asse] - b2.rect[asse + 2])) { sposta(c, asse, p); p += lung(c) + spazio; }
+}));
+document.querySelectorAll("[data-misura]").forEach(b => b.onclick = () => {
+  const asse = +b.dataset.misura, primo = campi.find(c => c.uid === [...scelti][0]);
+  if (!primo) return;
+  const misura = primo.rect[asse + 2] - primo.rect[asse];
+  perPagina((gruppo, n) => {
+    const limite = asse ? doc.pagine[n].h : doc.pagine[n].w;
+    for (const c of gruppo) {
+      if (["spunta", "radio"].includes(c.tipo)) continue;      // restano quadrate
+      c.rect[asse + 2] = Math.min(limite, c.rect[asse] + misura);
+      if (asse && c.tipo === "paragrafo") c.interlinea = +((c.rect[3] - c.rect[1]) / Math.max(1, c.righe)).toFixed(2);
+    }
+  });
+});
 
 // ------------------------------------------------------------ mouse
 function puntoPagina(ev, pag) {
@@ -448,6 +627,7 @@ function puntoPagina(ev, pag) {
 
 function iniziaTrascina(ev, c, el) {
   ev.stopPropagation(); ev.preventDefault();
+  if (ordinando) { numera(c); return; }
   if (modoNuovo) { iniziaDisegno(ev, c.pagina, el.parentElement); return; }
   if (ev.shiftKey) { scelti.has(c.uid) ? scelti.delete(c.uid) : scelti.add(c.uid); aggiorna(); return; }
   if (!scelti.has(c.uid)) { scelti.clear(); scelti.add(c.uid); }
@@ -509,7 +689,7 @@ function iniziaDisegno(ev, n, pag) {
     const modello = campi.find(c => scelti.has(c.uid) && c.tipo !== "spunta" && c.tipo !== "altro");
     if (modello && tipo !== "spunta") for (const k of ["font", "grassetto", "corsivo", "dim", "colore"]) nuovo[k] = modello[k];
     preparaTipo(nuovo,tipo,modello);
-    campi.push(nuovo); scelti.clear(); scelti.add(nuovo.uid);
+    inserisci(nuovo); scelti.clear(); scelti.add(nuovo.uid);
     impostaModo(null); aggiorna();
     pannelloVisibile(true); const focus=$(tipo==="caselle"?"numero":"p_nome"); focus.focus(); focus.select();
   };
@@ -523,6 +703,7 @@ function nomeLibero(base) {
 }
 
 function impostaModo(m) {
+  if (m && ordinando) { modoOrdine(false); aggiorna(); }
   modoNuovo = m;
   document.querySelectorAll("[data-nuovo]").forEach(b => b.classList.toggle("attivo", b.dataset.nuovo === m));
   document.querySelectorAll(".pagina").forEach(p => p.classList.toggle("disegna", !!m));
@@ -607,6 +788,9 @@ function mostraProprieta() {
   const sel = campi.filter(c => scelti.has(c.uid));
   $("nessuno").style.display = sel.length ? "none" : "block";
   $("proprieta").style.display = sel.length ? "block" : "none";
+  const pagineScelte = sel.map(c => c.pagina), piene = n => [...new Set(pagineScelte)].some(p => pagineScelte.filter(x => x === p).length >= n);
+  $("allinea-campi").hidden = !piene(2);
+  document.querySelectorAll("[data-distribuisci]").forEach(b => b.disabled = !piene(3));
   if (!sel.length) return;
   const c = sel[0], uno = sel.length === 1;
   $("quanti").textContent = uno ? `Pagina ${c.pagina + 1}` + (c.xref ? " · campo già presente nel PDF" : "") : `${sel.length} campi scelti: le modifiche valgono per tutti`;
@@ -687,7 +871,7 @@ $("trova").onclick = () => {
   if (!doc.trovati.length) return;
   salvaStato();
   const nuovi = doc.trovati.map(c => ({ ...c, uid: prossimo++ }));
-  campi.push(...nuovi); doc.trovati = []; $("trova").disabled = true;
+  nuovi.forEach(inserisci); doc.trovati = []; $("trova").disabled = true;
   scelti = new Set(nuovi.map(c => c.uid)); aggiorna();
   $("esito").innerHTML = `<div class="ok">✅ Aggiunti ${nuovi.length} campi (sono quelli evidenziati in giallo).</div>`;
 };
@@ -739,7 +923,13 @@ document.addEventListener("keydown", e => {
   if (!doc) return;
   const inCampo = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName);
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !inCampo) { e.preventDefault(); annulla(); return; }
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "d") {
+    e.preventDefault();                            // altrimenti il browser apre i preferiti
+    if (!e.repeat && !ordinando) { document.activeElement?.blur(); duplica(); }
+    return;
+  }
   if (inCampo) return;
+  if (e.key === "Escape" && ordinando) { modoOrdine(false); aggiorna(); return; }
   if (e.key === "Escape") { impostaModo(null); scelti.clear(); aggiorna(); return; }
   if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); eliminaScelti(); return; }
   const passi = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
@@ -770,7 +960,8 @@ $("crea").onclick = async () => {
     const a = document.createElement("a"); a.href = URL.createObjectURL(await risp.blob()); a.download = nome; a.click();
     storia = []; $("annulla").disabled = true;
     $("esito").innerHTML = `<div class="ok">✅ <b>${esc(nome)}</b> nella cartella Download, con ${campi.length} campi. ` +
-      `Il PDF originale non è stato toccato. Puoi continuare a modificare e crearlo di nuovo.</div>`;
+      `Il PDF originale non è stato toccato. Puoi continuare a modificare e crearlo di nuovo.` +
+      (sovrapposti().size ? ` <b>⚠️ Attenzione: ${sovrapposti().size} campi si sovrappongono.</b>` : "") + `</div>`;
   } catch (e) { $("esito").innerHTML = `<div class="errore">Errore: il programma è ancora aperto? (${esc(e.message)})</div>`; }
   finally { b.disabled = false; }
 };

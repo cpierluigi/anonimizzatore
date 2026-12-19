@@ -969,6 +969,7 @@ def _scelta(page, c, nome):
             raise ValueError("Scegli un valore presente tra le opzioni di " + nome)
         w.field_value = c["valore"]
     page.add_widget(w)
+    return w
 
 
 def _gruppi(doc, gruppi, usati):
@@ -988,6 +989,7 @@ def _gruppi(doc, gruppi, usati):
             w = _aggiungi(doc,page,dict(tipo="spunta"),c["rect"],gruppo+"_"+str(i))
             x = w.xref
             figli.append(x)
+            c["_riquadri"] = [x]
             radici.append(_campo_pdf(doc,x))
             for chiave in ("FT","Ff","T","V","MK","BS"):
                 doc.xref_set_key(x,chiave,"null")
@@ -1061,6 +1063,29 @@ def _aggiungi(doc, page, c, rect, nome, script=None):
     elif c.get("obbligatorio"):
         _imposta_obbligatorio(doc, w.xref, True)
     return w
+
+
+def _ordine_tab(doc, campi):
+    """Il tasto TAB segue l'ordine dei campi nell'elenco: nel PDF e' l'ordine dei riquadri in /Annots."""
+    per_pagina = {}
+    for c in campi:
+        for x in c.get("_riquadri") or ([c["xref"]] if c.get("xref") else []):
+            per_pagina.setdefault(int(c["pagina"]), []).append(x)
+    for n, voluti in per_pagina.items():
+        pagina = doc[n].xref
+        t, v = doc.xref_get_key(pagina, "Annots")
+        if t == "xref":
+            v = doc.xref_object(int(v.split()[0]))
+        attuali = [int(x) for x in re.findall(r"(\d+)\s+\d+\s+R", v)]
+        nuovi = [x for x in voluti if x in attuali]
+        posti = iter(nuovi)
+        messi = set(nuovi)
+        finali = [next(posti) if x in messi else x for x in attuali]
+        if finali == attuali and not any(c.get("_riquadri") for c in campi if int(c["pagina"]) == n):
+            continue                            # niente di nuovo: la pagina resta com'era
+        doc.xref_set_key(pagina, "Annots", "[" + " ".join(f"{x} 0 R" for x in finali) + "]")
+        if doc.xref_get_key(pagina, "Tabs")[0] != "null":
+            doc.xref_set_key(pagina, "Tabs", "null")     # un ordine «per righe/struttura» avrebbe la precedenza
 
 
 def righe_paragrafo(c):
@@ -1148,7 +1173,7 @@ def crea(id_, campi):
             gruppi.setdefault(nome_valido(c.get("gruppo","")),[]).append(c)
             creati += 1
         elif c["tipo"] in ("menu","lista"):
-            _scelta(page,c,nome)
+            c["_riquadri"] = [_scelta(page,c,nome).xref]
             creati += 1
         elif c["tipo"] == "riquadro" and c.get("fisso"):
             if not c.get("interlinea"):
@@ -1161,15 +1186,18 @@ def crea(id_, campi):
             stile = (1 if c.get("grassetto") else 0) + (2 if c.get("corsivo") else 0)
             fam = c.get("font") if c.get("font") in FAMIGLIE else "helv"
             testi = _testo_in_righe(c, len(r_righe), r_righe[0][2] - r_righe[0][0] - 6, fam, stile)
+            c["_riquadri"] = []
             for k, rr in enumerate(r_righe, 1):
                 js = _js_paragrafo(nome + " riga ", k, len(r_righe), float(c["dim"]), (rr[2] - rr[0]) - 6, fam, stile)
-                _aggiungi(doc, page, {**c, "valore": testi[k - 1]}, rr, f"{nome} riga {k}", js)
+                w = _aggiungi(doc, page, {**c, "valore": testi[k - 1]}, rr, f"{nome} riga {k}", js)
+                c["_riquadri"].append(w.xref)
                 nomi_usati.add(f"{nome} riga {k}")
             creati += 1
         else:
-            _aggiungi(doc, page, c, c["rect"], nome)
+            c["_riquadri"] = [_aggiungi(doc, page, c, c["rect"], nome).xref]
             creati += 1
     _gruppi(doc,gruppi,nomi_usati)
+    _ordine_tab(doc, campi)
     for p, rot in zip(doc, rotazioni):
         p.set_rotation(rot)
     if any(c["tipo"] == "caselle" or (c["tipo"]=="riquadro" and c.get("interlinea") and not c.get("fisso")) for c in campi):

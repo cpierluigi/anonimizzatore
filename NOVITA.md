@@ -9,3 +9,5 @@
 - Moduli gestisce meglio le parole spezzate, il testo incollato e i bordi delle tabelle.
 - Lo ZIP del programma include solo i percorsi previsti e verifica il contenuto prima della consegna.
 - Nei moduli già esistenti si possono cambiare nome, obbligatorietà delle caselle e formato data. Il testo passa intero da un tipo di campo all’altro e i simboli come € restano corretti.
+- In Moduli puoi duplicare i campi con Ctrl+D, allinearli, distribuirli e dare loro la stessa misura.
+- In Moduli scegli l’ordine del tasto TAB cliccando i campi, e un avviso segnala quelli che si sovrappongono.
