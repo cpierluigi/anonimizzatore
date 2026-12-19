@@ -27,6 +27,7 @@ sono vuoti, quindi l'aspetto lo disegna il lettore PDF quando si scrive.
 """
 import base64
 import json
+import math
 import re
 import time
 import uuid
@@ -167,6 +168,8 @@ def _campi_esistenti(doc):
                         kind, val = doc.xref_get_key(_campo_pdf(doc,w.xref),key)
                         if kind in ("int","float"):
                             base[prop] = float(val)
+                    if doc.xref_get_key(_campo_pdf(doc,w.xref),"AnonUnico")[1] == "true":
+                        base["unico"] = True
             elif w.field_type in (pymupdf.PDF_WIDGET_TYPE_COMBOBOX, pymupdf.PDF_WIDGET_TYPE_LISTBOX) and not (w.field_flags & ((1<<21)|(1<<18))) and all(isinstance(s,str) for s in (w.choice_values or [])):
                 base.update(tipo="menu" if w.field_type == pymupdf.PDF_WIDGET_TYPE_COMBOBOX else "lista",
                             opzioni=w.choice_values or [], valore=w.field_value or "")
@@ -175,11 +178,37 @@ def _campi_esistenti(doc):
                             selezionato=doc.xref_get_key(w.xref,"AS")[1] != "/Off")
             elif w.field_type == pymupdf.PDF_WIDGET_TYPE_CHECKBOX:
                 base.update(tipo="spunta", bordo=bool(w.border_color and w.border_width),
+                            segno="x" if doc.xref_get_key(w.xref,"MK/CA")[1] == "8" else "v",
                             selezionato=doc.xref_get_key(w.xref,"AS")[1] not in ("null","/Off"))
             else:
                 base.update({"tipo": "altro", "descrizione": w.field_type_string})
             campi.append(base)
-    return campi
+    return _ricomponi_riquadri(doc, campi)
+
+
+def _ricomponi_riquadri(doc, campi):
+    """Un riquadro libero nel PDF e' fatto di una riga per campo: qui torna un campo solo (con i suoi «membri»)."""
+    gruppi = {}
+    for c in campi:
+        m = re.fullmatch(r"(.*) riga (\d+)", c["nome"], re.S) if c["tipo"] == "testo" else None
+        t, v = doc.xref_get_key(_campo_pdf(doc, c["xref"]), "AnonBlocco") if m else ("null", "")
+        if t == "array":
+            gruppi.setdefault((c["pagina"], m.group(1), v), []).append((int(m.group(2)), c))
+    via, al_posto = set(), {}
+    for (_, nome, v), righe in gruppi.items():
+        try:
+            *rect, passo, libere, scarto, n = [float(x) for x in v.strip("[]").split()]
+        except ValueError:
+            continue
+        righe.sort(key=lambda r: r[0])
+        if [k for k, _ in righe] != list(range(1, int(n) + 1)) or len(rect) != 4:
+            continue                             # righe tolte o aggiunte da un altro programma: restano separate
+        primo = righe[0][1]
+        via.update(id(c) for _, c in righe)
+        al_posto[id(min((c for _, c in righe), key=campi.index))] = {
+            **primo, "tipo": "riquadro", "nome": nome, "rect": rect, "interlinea": passo, "righeLibere": int(libere), "scarto": scarto,
+            "valore": "\n".join(c["valore"] for _, c in righe).rstrip("\n"), "membri": [c["xref"] for _, c in righe]}
+    return [al_posto.get(id(c), c) for c in campi if id(c) not in via or id(c) in al_posto]
 
 
 # ---------------------------------------------------------------- riconoscimento
@@ -589,7 +618,7 @@ def _paragrafi(campi):
 
 # ---------------------------------------------------------------- creazione
 
-def _js_paragrafo(prefisso, i, n, dim, larghezza, famiglia, stile):
+def _js_paragrafo(prefisso, i, n, dim, larghezza, famiglia, stile, blocco=False):
     """Script per la riga i (1..n) di un paragrafo fatto di righe separate.
 
     Restituisce (tasti, convalida):
@@ -599,6 +628,8 @@ def _js_paragrafo(prefisso, i, n, dim, larghezza, famiglia, stile):
                 ridistribuisce il testo di questa riga e di quelle sotto come un paragrafo continuo
                 (le righe sotto risalgono se c'e' posto). Se non ci sta tutto, l'ultima riga tiene il resto
                 cosi' com'e' (senza spazi aggiunti) e il lettore fa un bip.
+    Con «blocco» (riquadro libero, per esempio sopra una tabella) ogni riga resta al suo posto: quelle sotto
+    non risalgono mai e si spostano solo le parole che non entrano.
     """
     import pymupdf
     f = pymupdf.Font(FAMIGLIE[famiglia][stile][2])
@@ -658,6 +689,20 @@ def _js_paragrafo(prefisso, i, n, dim, larghezza, famiglia, stile):
         "for(var k=I+1;k<=N;k++){var f=this.getField(P+k);if(f){var nv=righe[k-I]||'';if(f.valueAsString!==nv){f.value=nv;}}}}"
         "finally{this.__anonOcc=false;}"
     )
+    if blocco:
+        convalida = comune + (
+            # taglia: [quello che sta nella riga r, tutto il resto]
+            "function taglia(s,r){I=r;var a=capo(s,N);I=%d;var t=a.length>1?a[1]:'';"
+            "for(var h=2;h<a.length;h++){t+=sep[P+(r+h-1)]+a[h];}return [a[0],t];}"
+            "if(this.__anonOcc){return;}"
+            "var v=String(event.value).replace(/[\\r\\n\\t]+/g,' ');"
+            "if(w(v)<=MAX||I===N){if(w(v)>MAX){app.beep(0);}if(v!==event.value){event.value=v;}return;}"
+            "this.__anonOcc=true;try{var a=taglia(v,I);event.value=a[0];var resto=a[1];"
+            "for(var r=I+1;r<=N&&resto!=='';r++){var f=this.getField(P+r);if(!f){break;}var c=f.valueAsString;"
+            "var s=resto+(c===''?'':' '+c);if(r===N||w(s)<=MAX){if(w(s)>MAX){app.beep(0);}f.value=s;break;}"
+            "a=taglia(s,r);f.value=a[0];resto=a[1];}}"
+            "finally{this.__anonOcc=false;}" % i
+        )
     # ogni script nella sua funzione: nei lettori PDF le «var» in cima sono condivise tra gli script e scrivere
     # f.value fa partire la convalida della riga sotto, che cambierebbe I e k allo script della riga sopra
     return "(function(){" + tasti + "}).call(this);", "(function(){" + convalida + "}).call(this);"
@@ -798,7 +843,7 @@ def _testo_in_righe(c, n, larghezza, famiglia, stile):
     """Divide il testo iniziale fra le n righe di un paragrafo, con le stesse misure dello script del PDF."""
     import pymupdf
     f = pymupdf.Font(FAMIGLIE[famiglia][stile][2])
-    valore = str(c.get("valore") or "").replace("\r\n", "\n").replace("\r", "\n").strip("\n")
+    valore = str(c.get("valore") or "").replace("\r\n", "\n").replace("\r", "\n").rstrip("\n")
     if not valore.strip():
         return [""] * n
 
@@ -811,18 +856,18 @@ def _testo_in_righe(c, n, larghezza, famiglia, stile):
                 if f.text_length(prova, float(c["dim"])) <= larghezza:
                     r = prova
                 elif f.text_length(p, float(c["dim"])) > larghezza:
-                    raise ValueError(f"Nel paragrafo «{c['nome']}» c'è una parola più lunga della riga: "
-                                     "allarga il paragrafo o riduci il carattere.")
+                    raise ValueError(f"In «{c['nome']}» c'è una parola più lunga della riga: "
+                                     "allarga il campo o riduci il carattere.")
                 else:
                     righe.append(r)
                     r = p
             righe.append(r or "")
         return righe
     righe = dividi(valore)
-    if len(righe) > n:                          # tolgo gli a capo prima di arrendermi
+    if len(righe) > n and not c.get("_blocco"):  # tolgo gli a capo prima di arrendermi
         righe = dividi(re.sub(r"\s*\n\s*", " ", valore))
     if len(righe) > n:
-        raise ValueError(f"Il testo del paragrafo «{c['nome']}» ha bisogno di {len(righe)} righe, ma ce ne sono {n}: "
+        raise ValueError(f"Il testo di «{c['nome']}» ha bisogno di {len(righe)} righe, ma ce ne sono {n}: "
                          "aumenta le righe o accorcia il testo.")
     return righe + [""] * (n - len(righe))
 
@@ -935,6 +980,7 @@ def _aspetto(doc, pagina, w, c):
         doc.xref_set_key(campo, "AnonPasso", f"{passo:.8f}")
         doc.xref_set_key(campo, "AnonRighe", str(quanti))
         doc.xref_set_key(campo, "AnonOffset", f"{scarto:.6f}")
+        doc.xref_set_key(campo, "AnonUnico", "true" if c.get("unico") else "null")
     risorsa = pagina.insert_font(fontname=font)
     ops.append(f"BT /F0 {dim} Tf {colore} rg")
     for x,y,r in posizioni:
@@ -1053,8 +1099,8 @@ def _gruppi(doc, gruppi, usati):
 
 
 
-def _bordo_spunta(doc, w, visibile):
-    """Mantiene il nome dello stato di esportazione e il valore corrente."""
+def _bordo_spunta(doc, w, visibile, segno="v"):
+    """Disegna la casella con o senza bordo, con la spunta o con la X. Mantiene il nome dello stato di esportazione e il valore corrente."""
     x = w.xref
     stato = w.on_state() or "Yes"
     nome = "".join(chr(b) if 33 <= b <= 126 and chr(b) not in "#%()/<>[]{}"
@@ -1067,13 +1113,17 @@ def _bordo_spunta(doc, w, visibile):
         ops = ["q 0 G"]
         if visibile:
             ops.append(f"{tratto} w {tratto/2} {tratto/2} {lato-tratto} {lato-tratto} re S")
-        if attivo:
+        if attivo and segno == "x":
+            a, b = lato*.2, lato*.8
+            ops.append(f"1 J {lato*.11} w {a} {a} m {b} {b} l S {a} {b} m {b} {a} l S")
+        elif attivo:
             ops.append(f"1 J 1 j {lato*.12} w {lato*.18} {lato*.51} m {lato*.42} {lato*.25} l {lato*.83} {lato*.78} l S")
         doc.update_stream(ref, (" ".join(ops)+" Q").encode())
         return ref
     doc.xref_set_key(x, "BS", f"<</S/S/W {tratto if visibile else 0}>>")
     doc.xref_set_key(x, "Border", "[0 0 0]")
     doc.xref_set_key(x, "MK/BC", "[0 0 0]" if visibile else "null")
+    doc.xref_set_key(x, "MK/CA", "(8)" if segno == "x" else "(4)")     # se il lettore la ridisegna, usa lo stesso segno
     doc.xref_set_key(x, "AP", f"<</N<</Off {simbolo(False)} 0 R /{nome} {simbolo(True)} 0 R>>>>")
 
 
@@ -1101,15 +1151,17 @@ def _aggiungi(doc, page, c, rect, nome, script=None):
             w.script_format = 'AFDate_FormatEx("dd/mm/yyyy");'
             w.script_stroke = 'AFDate_KeystrokeEx("dd/mm/yyyy");'
         if script:
-            w.script_stroke, w.script_change = script
+            w.script_stroke, w.script_change = script[:2]
+            if len(script) > 2:
+                w.script_format = script[2]
     page.add_widget(w)
     if c["tipo"] != "spunta":
         _imposta_testo(doc, w.xref, c, multilinea=c["tipo"] == "riquadro")
         _aspetto(doc,page,w,c)
     elif c.get("obbligatorio"):
         _imposta_obbligatorio(doc, w.xref, True)
-    if c["tipo"]=="spunta" and c.get("bordo") is False:
-        _bordo_spunta(doc,page.load_widget(w.xref),False)
+    if c["tipo"]=="spunta" and (c.get("bordo") is False or c.get("segno")=="x"):
+        _bordo_spunta(doc,page.load_widget(w.xref),c.get("bordo") is not False,c.get("segno"))
     return w
 
 
@@ -1117,7 +1169,7 @@ def _ordine_tab(doc, campi):
     """Il tasto TAB segue l'ordine dei campi nell'elenco: nel PDF e' l'ordine dei riquadri in /Annots."""
     per_pagina = {}
     for c in campi:
-        for x in c.get("_riquadri") or ([c["xref"]] if c.get("xref") else []):
+        for x in c.get("_riquadri") or (c.get("membri") or [c["xref"]] if c.get("xref") else []):
             per_pagina.setdefault(int(c["pagina"]), []).append(x)
     for n, voluti in per_pagina.items():
         pagina = doc[n].xref
@@ -1141,8 +1193,37 @@ def righe_paragrafo(c):
     x0, y0, x1, y1 = c["rect"]
     n = max(1, int(c.get("righe") or 1))
     passo = float(c.get("interlinea") or (y1 - y0) / n)
-    alt = min(passo, max(float(c.get("dim") or 11), 8) * 1.75)
+    alt = passo if c.get("_blocco") else min(passo, max(float(c.get("dim") or 11), 8) * 1.75)
     return [[x0, y0 + passo * (k + 1) - alt, x1, y0 + passo * (k + 1)] for k in range(n)]
+
+
+def _riquadro_in_righe(c):
+    """I lettori PDF ignorano l'interlinea dei campi a piu' righe: appena si scrive, il testo scivola rispetto al foglio.
+    Percio' il riquadro diventa una riga per campo, alla distanza scelta (se non si chiede un campo unico)."""
+    if c["tipo"] != "riquadro" or c.get("fisso") or c.get("unico"):
+        return c
+    auto = not c.get("interlinea")
+    if auto and c.get("xref") and not c.get("righeLibere"):
+        return c                                 # riquadro fatto con un altro programma: resta com'e'
+    if c.get("membri") and not c.get("cambiato"):
+        return c
+    x0, y0, x1, y1 = [float(v) for v in c["rect"]]
+    H, dim = y1 - y0, float(c.get("dim") or 11)
+    passo = float(c.get("interlinea") or dim * 1.2)
+    libere, scarto = int(c.get("righeLibere") or 0), float(c.get("scarto") or 0)
+    if not (math.isfinite(passo) and math.isfinite(scarto) and 1 <= passo <= 1000 and 0 <= libere <= 1000 and x1 - x0 > 10):
+        raise ValueError(f"Verifica misure, righe e interlinea di «{c['nome']}».")
+    n = libere or max(1, int((H - max(0, scarto) + .5) / passo))
+    if n > 1000:
+        raise ValueError(f"Troppe righe in «{c['nome']}»: aumenta l'interlinea.")
+    alto = ((H - n * passo) / 2 if libere else 0) + scarto
+    if dim > passo or alto + passo / 2 < .56 * dim - .05 or alto + (n - .5) * passo + .56 * dim > H + .05:
+        if auto and not libere:
+            return c
+        raise ValueError(f"In «{c['nome']}» il testo uscirebbe dal riquadro: aumenta lo spazio o riduci carattere, righe o interlinea.")
+    blocco = f"[{x0:.4f} {y0:.4f} {x1:.4f} {y1:.4f} {passo:.6f} {libere} {scarto:.4f} {n}]"
+    return {**c, "tipo": "paragrafo", "cambiato": True, "dim": dim, "righe": n, "interlinea": passo, "maxlen": 0,
+            "rect": [x0, y0 + alto, x1, y0 + alto + n * passo], "_blocco": blocco}
 
 
 def crea(id_, campi):
@@ -1155,13 +1236,14 @@ def crea(id_, campi):
     rotazioni = [p.rotation for p in doc]
     for p in doc:
         p.set_rotation(0)
-    tenuti = {c["xref"]: c for c in campi if c.get("xref")}
+    campi = [_riquadro_in_righe(c) for c in campi]
+    tenuti = {x: c for c in campi if c.get("xref") for x in (c.get("membri") or [c["xref"]])}
     radio_presenti = {w.xref for p in doc for w in p.widgets() if w.field_type==pymupdf.PDF_WIDGET_TYPE_RADIOBUTTON
                       and doc.xref_get_key(_campo_pdf(doc,w.xref),"AnonGruppo")[1]=="true"}
     ricrea_radio = radio_presenti != {c.get("xref") for c in campi if c["tipo"]=="radio"} or any(
         c.get("cambiato") and c.get("xref") in radio_presenti for c in campi)
     nomi_usati, rinomina = set(), {}
-    con_valore = False
+    con_valore, da_rifare = False, []
     # 1) campi gia' presenti: tolgo quelli cancellati o da rifare, aggiorno quelli cambiati
     for p in doc:
         for w in list(p.widgets()):
@@ -1169,11 +1251,14 @@ def crea(id_, campi):
             if c is None:
                 p.delete_widget(w)
                 continue
-            rifare = c.get("cambiato") and (c["tipo"] in ("paragrafo","menu","lista") or c.get("fisso") or c.get("tipo_originale", c["tipo"]) != c["tipo"]
+            if c.get("membri") and not c.get("cambiato"):
+                nomi_usati.add(w.field_name)
+                continue
+            rifare = c.get("cambiato") and (c.get("membri") or c["tipo"] in ("paragrafo","menu","lista") or c.get("fisso") or c.get("tipo_originale", c["tipo"]) != c["tipo"]
                                              or c["pagina"] != p.number)
             if rifare or (ricrea_radio and w.xref in radio_presenti):
                 p.delete_widget(w)
-                c["xref"] = None
+                da_rifare.append(c)
                 continue
             nuovo_nome = nome_valido(c.get("nome"))
             if c.get("cambiato") and nuovo_nome and c["tipo"] != "radio" and c["nome"] != w.field_name:
@@ -1187,8 +1272,8 @@ def crea(id_, campi):
                 if mossa:
                     w.rect = pymupdf.Rect(c["rect"])
                     w.update()
-                if c["tipo"]=="spunta" and (c.get("bordoModificato") or (mossa and c.get("bordo") is False)):
-                    _bordo_spunta(doc,w,c.get("bordo",True))
+                if c["tipo"]=="spunta" and (c.get("bordoModificato") or (mossa and (c.get("bordo") is False or c.get("segno")=="x"))):
+                    _bordo_spunta(doc,w,c.get("bordo") is not False,c.get("segno"))
                 if bool(w.field_flags & FF_REQUIRED) != bool(c.get("obbligatorio")):
                     _imposta_obbligatorio(doc, w.xref, c.get("obbligatorio"))
                 continue
@@ -1202,6 +1287,8 @@ def crea(id_, campi):
             _imposta_formato(doc, w.xref, "data" if c["tipo"] == "testo" and c.get("formato") == "data" else "libero")
             _aspetto(doc,p,w,c)
             con_valore = con_valore or bool(w.field_value)
+    for c in da_rifare:
+        c["xref"] = c["membri"] = None
     _rinomina_paragrafi(doc, rinomina, nomi_usati)
     _rinomina(doc, rinomina, nomi_usati)
     _risorse_font(doc)
@@ -1239,9 +1326,13 @@ def crea(id_, campi):
             testi = _testo_in_righe(c, len(r_righe), r_righe[0][2] - r_righe[0][0] - 6, fam, stile)
             c["_riquadri"] = []
             for k, rr in enumerate(r_righe, 1):
-                js = _js_paragrafo(nome + " riga ", k, len(r_righe), float(c["dim"]), (rr[2] - rr[0]) - 6, fam, stile)
+                js = _js_paragrafo(nome + " riga ", k, len(r_righe), float(c["dim"]), (rr[2] - rr[0]) - 6, fam, stile, bool(c.get("_blocco")))
+                if c.get("_blocco") and k < len(r_righe):      # Invio passa alla riga sotto
+                    js += ("if(event.commitKey===2){var g=this.getField(%s);if(g){g.setFocus();}}" % json.dumps(f"{nome} riga {k + 1}"),)
                 w = _aggiungi(doc, page, {**c, "valore": testi[k - 1]}, rr, f"{nome} riga {k}", js)
                 c["_riquadri"].append(w.xref)
+                if c.get("_blocco"):
+                    doc.xref_set_key(_campo_pdf(doc, w.xref), "AnonBlocco", c["_blocco"])
                 nomi_usati.add(f"{nome} riga {k}")
             creati += 1
         else:

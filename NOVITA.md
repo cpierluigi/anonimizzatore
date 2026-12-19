@@ -15,3 +15,5 @@
 - In Moduli selezioni più campi trascinando sul foglio, ingrandisci con Ctrl e la rotella e provi il modulo con «Anteprima» o «Verifica PDF».
 - In Moduli scrivi direttamente nel riquadro libero, scegli righe e interlinea separatamente e le allinei alla tabella stampata.
 - Puoi togliere il bordo alle checkbox. Quelle trovate sul foglio non lo raddoppiano più.
+- Nel riquadro libero le righe restano alla distanza scelta anche quando si compila il PDF: il testo combacia con la tabella e con Invio si passa alla riga dopo.
+- Le checkbox si possono segnare con la spunta o con la X, e larghezza e altezza dei campi si scrivono a mano in millimetri, anche per più campi insieme.

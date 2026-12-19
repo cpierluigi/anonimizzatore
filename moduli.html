@@ -164,10 +164,14 @@
   #strumenti {display:none}
   .editor #strumenti {display:flex;align-items:center;gap:14px;flex:none;padding:6px 14px;background:#f8f9fd;border-bottom:1px solid #cdd5e3;overflow:auto;white-space:nowrap;color:#40506a;font-size:.81rem}
   #strumenti div,#pdfProva>div {display:flex;align-items:center;gap:5px}
-  #strumenti :is(button,select),#scrivi,#in_righe,#centra,#pdfProva button {background:white;color:#243452;border:1px solid #cbd4e4;border-radius:6px;padding:5px 9px;font:600 .85rem "Segoe UI",sans-serif;min-height:32px}
+  #strumenti :is(button,select),#scrivi,#centra,#pdfProva button {background:white;color:#243452;border:1px solid #cbd4e4;border-radius:6px;padding:5px 9px;font:600 .85rem "Segoe UI",sans-serif;min-height:32px}
   #strumenti #modalita,#scrivi,#pdfProva button {background:#4941bd;color:white;border:1px solid #443eac}
   #strumenti #modalita[aria-pressed=true] {background:#166250;border-color:#166250}
-  #scrivi,#in_righe {display:block;margin-top:6px}
+  #scrivi {display:block;margin-top:6px}
+  .campo.spunta .segno {position:absolute;inset:0;display:grid;place-items:center;line-height:1;color:#0d806488;pointer-events:none;overflow:hidden}
+  .pagina .simulato[type=checkbox].croce:checked::after {width:auto;height:100%;margin:0;transform:none;border:0;
+    background:linear-gradient(45deg,transparent 44%,#151525 44% 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,#151525 44% 56%,transparent 56%)}
+  #tutte_spunte {margin-top:6px}
   #percento {text-align:center;min-width:45px;font-variant-numeric:tabular-nums}
   #guida {white-space:normal;margin-left:auto}
   #selezionati {color:#423ca1;font-weight:600}
@@ -346,8 +350,16 @@ document.getElementById("spegni").onclick = async () => {
           <option value="spunta">Checkbox (spunta)</option>
           <option value="altro" disabled>Altro (già presente)</option>
         </select>
-        <div id="extra_spunta" hidden><label><input id="bordo" type="checkbox"> Mostra bordo nel PDF</label>
-          <p class="piccolo">Disattivalo se il quadrato è già stampato. La guida tratteggiata serve solo per modificare il campo.</p></div>
+        <div id="misure">
+          <div class="riga"><div><label for="m_larghezza">Larghezza (mm)</label><input type="number" id="m_larghezza" min="1" step="0.1"></div>
+            <div><label for="m_altezza">Altezza (mm)</label><input type="number" id="m_altezza" min="1" step="0.1"></div></div>
+          <p class="piccolo" id="m_nota" style="margin:4px 0 0"></p>
+        </div>
+        <div id="extra_spunta" hidden><label for="segno">Segno quando è selezionata</label>
+          <select id="segno"><option value="v">✓ Spunta</option><option value="x">✕ Croce (X)</option></select>
+          <label><input id="bordo" type="checkbox"> Mostra bordo nel PDF</label>
+          <p class="piccolo">Disattivalo se il quadrato è già stampato. La guida tratteggiata serve solo per modificare il campo.</p>
+          <div class="scelte"><button id="tutte_spunte">Usa per tutte le checkbox del PDF</button></div></div>
         <div id="extra_radio" hidden>
           <label for="gruppo">Gruppo di risposte</label><input id="gruppo" type="text">
           <p class="piccolo">Crea almeno due pulsanti con lo stesso gruppo. Usa il nome del campo per distinguere le risposte, ad esempio Sì e No.</p>
@@ -358,6 +370,7 @@ document.getElementById("spegni").onclick = async () => {
         </div>
         <div id="extra_caselle" hidden>
           <label for="numero">Numero di caselle</label><input id="numero" type="number" min="1" max="9999" step="1">
+          <label for="m_casella">Larghezza di ogni casella (mm)</label><input id="m_casella" type="number" min="1" step="0.01">
           <div class="piccolo" id="misura"></div>
         </div>
         <div id="extra_libero" hidden>
@@ -369,9 +382,9 @@ document.getElementById("spegni").onclick = async () => {
           <div class="scelte azioni"><button id="griglia">Allinea alla tabella</button><button id="uniforma">Dividi l’area</button></div>
           <p id="avvisoRighe" class="piccolo" aria-live="polite"></p>
           <button id="scrivi">Scrivi sulla pagina</button>
-          <button id="in_righe" title="Mantiene righe, interlinea e posizione">Fai compilare riga per riga</button>
           <label><input type="checkbox" id="fisso"> Fissa il testo nel PDF</label>
-          <p class="piccolo"><b>Se il modulo lo compila un’altra persona</b> e le righe devono restare alla tua distanza, usa «Fai compilare riga per riga»: in un riquadro libero il lettore PDF usa la sua interlinea. Il testo fissato resta preciso ma non si può più modificare.</p>
+          <label><input type="checkbox" id="unico"> Campo unico, senza righe fisse</label>
+          <p class="piccolo">Nel PDF le righe restano alla distanza che hai scelto, anche quando si scrive. Con «Campo unico» l’interlinea la decide il lettore PDF e il testo può non combaciare con il foglio. Il testo fissato non si può più modificare.</p>
         </div>
         <div id="extra_valore" hidden>
           <label for="valore">Testo iniziale (facoltativo)</label><textarea id="valore" rows="3"></textarea>
@@ -520,7 +533,7 @@ function aggiorna() {
       }
     }
     e.innerHTML = interno + `<span class="etichetta">${esc(c.nome)}</span>` + (c.tipo === "spunta" ? "" : '<div class="maniglia"></div>');
-    if (c.tipo === "spunta") e.innerHTML += '<div class="maniglia"></div>';
+    if (c.tipo === "spunta") e.innerHTML += `<span class="segno" style="font-size:${Math.min(x1 - x0, y1 - y0) * scala * .9}px">${c.segno === "x" ? "✕" : "✓"}</span><div class="maniglia"></div>`;
     if (ordinando) e.innerHTML += `<span class="posto${posto <= (contatori[c.pagina] || 0) ? " fatto" : ""}">${posto}</span>`;
     e.onmousedown = ev => iniziaTrascina(ev, c, e);
     pag.appendChild(e);
@@ -649,7 +662,7 @@ function duplica() {
       const copia = JSON.parse(JSON.stringify(c));
       const base = c.nome.replace(/ riga \d+$/, "").replace(/ \d+$/, "") || "Campo", usati = new Set(campi.map(x => x.nome));
       let k = 2; while (usati.has(`${base} ${k}`)) k++;
-      delete copia.tipo_originale; delete copia.selezionato;
+      delete copia.tipo_originale; delete copia.selezionato; delete copia.membri;
       Object.assign(copia, { xref: null, uid: prossimo++, nome: `${base} ${k}`, rect: [c.rect[0] + dx, c.rect[1] + dy, c.rect[2] + dx, c.rect[3] + dy] });
       inserisci(copia); scelti.add(copia.uid);
     }
@@ -770,6 +783,7 @@ function iniziaDisegno(ev, n, pag) {
     // copio il formato dell'ultimo campo scelto, cosi' i campi nuovi sono uguali agli altri
     const modello = campi.find(c => scelti.has(c.uid) && c.tipo !== "spunta" && c.tipo !== "altro");
     if (modello && tipo !== "spunta") for (const k of ["font", "grassetto", "corsivo", "dim", "colore"]) nuovo[k] = modello[k];
+    if (tipo === "spunta") Object.assign(nuovo, ultimaSpunta);
     preparaTipo(nuovo,tipo,modello);
     inserisci(nuovo); scelti.clear(); scelti.add(nuovo.uid);
     impostaModo(null); aggiorna();
@@ -824,11 +838,22 @@ function preparaTipo(c,t,modello) {
     if (!c.opzioni.includes(c.valore)) c.valore="";
   }
 }
+const MM=72/25.4;                                  // punti in un millimetro
+const ultimaSpunta={};                             // le checkbox nuove nascono come l'ultima che hai sistemato
+function mostraMisure(sel) {
+  for (const [id,a] of [["m_larghezza",0],["m_altezza",1]]) {
+    const v=sel.map(c=>(c.rect[a+2]-c.rect[a])/MM), uguali=v.every(x=>Math.abs(x-v[0])<.05);
+    $(id).value=uguali ? +v[0].toFixed(1) : ""; $(id).placeholder=uguali ? "" : "diverse";
+  }
+  $("m_nota").textContent=sel.length>1 ? "Scrivi una misura: diventa uguale per tutti i campi scelti." : "";
+}
 function mostraExtra(c,uno) {
+  mostraMisure(campi.filter(x=>scelti.has(x.uid)));
   const libero=c.tipo==="riquadro", codice=c.tipo==="caselle", scelta=["menu","lista"].includes(c.tipo);
   const spunte=campi.filter(x=>scelti.has(x.uid));
   $("extra_spunta").hidden=!spunte.every(x=>x.tipo==="spunta");
   $("bordo").checked=c.bordo!==false;
+  $("segno").value=spunte.every(x=>(x.segno==="x")===(c.segno==="x")) ? (c.segno==="x"?"x":"v") : "";
   $("bordo").indeterminate=spunte.some(x=>(x.bordo!==false)!==$("bordo").checked);
   $("extra_radio").hidden=!uno||c.tipo!=="radio";
   $("extra_scelta").hidden=!uno||!scelta;
@@ -845,7 +870,8 @@ function mostraExtra(c,uno) {
   $("distribuisci").value=c.righeLibere||"";
   $("scarto").value=c.scarto||0;
   if(libero) avvisa(c);
-  $("fisso").checked=!!c.fisso;
+  $("fisso").checked=!!c.fisso;$("unico").checked=!!c.unico;$("unico").disabled=!!c.fisso;
+  $("m_casella").value=codice ? +((c.rect[2]-c.rect[0])/c.maxlen/MM).toFixed(2) : "";
   const v=String(c.valore||"").replace(/\r\n?/g,"\n");
   if ($("valore").value!==v) $("valore").value=v;
   $("valore").rows=libero||righe?4:1;
@@ -1052,7 +1078,7 @@ function geometria(c){
   return {h,dim,passo,n,top};
 }
 function righeUsate(c){
-  const dim=+c.dim||11,max=c.rect[2]-c.rect[0]-4;
+  const dim=+c.dim||11,max=c.rect[2]-c.rect[0]-6;
   metro.font=(c.corsivo?"italic ":"")+(c.grassetto?"700 ":"")+dim*10+"px "+(FONT_CSS[c.font]||"Arial");
   const largo=s=>metro.measureText(s).width/10;
   let n=0;
@@ -1078,7 +1104,7 @@ function vistaRiquadro(c,stile){
   const {h,n,passo,top}=geometria(c);
   const unico=scelti.size===1&&scelti.has(c.uid)&&!ordinando&&!modoNuovo;
   const guida=unico?'<div class="guide" style="top:'+top*scala+'px;height:'+(n?n*passo:h)*scala+'px;background-size:100% '+passo*scala+'px"></div>':"";
-  const css=stile+";top:"+top*scala+"px;left:"+2*scala+"px;width:"+((c.rect[2]-c.rect[0]-4)*scala)+"px;height:"+Math.max(1,(h-top)*scala)+"px;line-height:"+passo*scala+"px";
+  const css=stile+";top:"+top*scala+"px;left:"+3*scala+"px;width:"+((c.rect[2]-c.rect[0]-6)*scala)+"px;height:"+Math.max(1,(h-top)*scala)+"px;line-height:"+passo*scala+"px";
   if(!unico)return '<div class="prova libero" style="'+css+'">'+esc(c.valore||"")+'</div>';
   return guida+'<textarea class="libero diretto" aria-label="Scrivi nel riquadro" placeholder="Scrivi qui…" style="'+css+'"></textarea><span class="presa" title="Trascina per spostare">✥</span>';
 }
@@ -1096,14 +1122,36 @@ function collegaScrittura(input,c,prima){
 }
 function scriviQui(){areaPDF.querySelector(".diretto")?.focus({preventScroll:true})}
 $("scrivi").onclick=scriviQui;
-$("bordo").onchange=()=>cambia(c=>{if(c.tipo==="spunta"){c.bordo=$("bordo").checked;c.bordoModificato=true}});
+$("bordo").onchange=()=>cambia(c=>{if(c.tipo==="spunta"){ultimaSpunta.bordo=c.bordo=$("bordo").checked;c.bordoModificato=true}});
+$("segno").onchange=()=>cambia(c=>{if(c.tipo==="spunta"){ultimaSpunta.segno=c.segno=$("segno").value;c.bordoModificato=true}});
+$("tutte_spunte").onclick=()=>{
+  const m=campi.find(c=>scelti.has(c.uid)&&c.tipo==="spunta");if(!m)return;
+  salvaStato();
+  for(const c of campi)if(c.tipo==="spunta"){c.bordo=m.bordo!==false;c.segno=m.segno==="x"?"x":"v";c.bordoModificato=c.cambiato=true}
+  aggiorna();
+};
+// misure scritte a mano, anche per piu' campi insieme
+function imponiMisura(asse,mm){
+  if(!(mm>0)){mostraProprieta();return}
+  cambia(c=>{
+    const P=doc.pagine[c.pagina],lato=[P.w,P.h],quadrato=["spunta","radio"].includes(c.tipo);
+    for(const a of quadrato?[0,1]:[asse]){
+      const l=Math.min(Math.max(mm*MM,3),quadrato?Math.min(...lato):lato[a]);
+      c.rect[a]=Math.max(0,Math.min(c.rect[a],lato[a]-l));c.rect[a+2]=c.rect[a]+l;
+    }
+    if(asse===1&&c.tipo==="paragrafo")c.interlinea=+Math.min(100,Math.max(6,(c.rect[3]-c.rect[1])/Math.max(1,c.righe))).toFixed(3);
+  });
+}
+$("m_larghezza").onchange=()=>imponiMisura(0,+$("m_larghezza").value);
+$("m_altezza").onchange=()=>imponiMisura(1,+$("m_altezza").value);
+$("m_casella").onchange=()=>{const c=campi.find(c=>scelti.has(c.uid));imponiMisura(0,+$("m_casella").value*c.maxlen)};
 $("scarto").onchange=()=>cambia(c=>{c.scarto=+$("scarto").value;c.interlinea ||= (+c.dim||11)*1.2});
 $("centra").onclick=()=>cambia(c=>c.scarto=0);
 $("uniforma").onclick=()=>cambia(c=>{
   const {h,passo,n}=geometria(c);
   c.righeLibere=n||Math.max(1,Math.round(h/passo));c.interlinea=h/c.righeLibere;c.scarto=0;
 });
-$("in_righe").onclick=()=>{$("p_tipo").value="paragrafo";$("p_tipo").onchange()};
+$("unico").onchange=()=>cambia(c=>c.unico=$("unico").checked);
 $("griglia").onclick=$("griglia2").onclick=()=>{
   const c=campi.find(c=>scelti.has(c.uid));if(!c)return;
   const avviso=$(c.tipo==="paragrafo"?"avvisoGriglia":"avvisoRighe");avviso.textContent="";
@@ -1142,6 +1190,7 @@ function disegnaProva(){
       el.type=c.tipo==="spunta"?"checkbox":"radio";
       if(el.type==="radio")el.name="gruppo-"+c.gruppo;
       if(c.bordo===false)el.classList.add("nudo");
+      if(c.segno==="x")el.classList.add("croce");
       el.checked=risposte.get(c.uid)??!!c.selezionato;
       el.onchange=()=>{
         if(c.tipo==="radio")for(const a of campi)if(a.tipo==="radio"&&a.gruppo===c.gruppo)risposte.set(a.uid,false);
