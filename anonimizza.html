@@ -454,12 +454,13 @@ function rapportoControllo(c, finale) {
   } else righe.push("✅ Ho riletto tutto il documento (anche intestazioni, note e commenti).");
   for (const x of c.leggibili)
     righe.push(`🔴 <b>${esc(x.testo)}</b> si legge ancora` + (x.pagine.length
-      ? ` a pagina ${x.pagine.map(p => `${p} <button class="piccolo" data-vai="${p}">👁 Vai</button>`).join(", ")}` : "") + ".");
+      ? ` a pagina ${x.pagine.map(p => `${p} <button class="piccolo" data-vai="${p}">👁 Vai</button>`).join(", ")}` : "")
+      + ((x.dove || []).length ? ` (${x.dove.map(esc).join(", ")})` : "") + ".");
   if (c.non_trovati.length)
     righe.push(`⚠️ Non li ho ritrovati nel documento (spezzati su due righe o scritti diversamente): <b>${c.non_trovati.map(esc).join(" · ")}</b>. Cercali tu e coprili con una zona a mano.`);
   for (const a of c.avvisi) righe.push("⚠️ " + esc(a));
   righe.push(c.nascosti.length
-    ? `ℹ️ Restano dati nascosti nel file: ${c.nascosti.map(n => esc(n.cosa)).join(" · ")}. Per toglierli usa <a href="/pulisci">🧹 Dati nascosti</a>.`
+    ? `⚠️ Restano nel file: <b>${c.nascosti.map(n => esc(n.cosa)).join(" · ")}</b>. Possono contenere dati personali: passa il file scaricato da <a href="/pulisci">🧹 Dati nascosti</a> prima di condividerlo.`
     : "✅ Dati nascosti (autore, commenti, allegati…): nessuno.");
   const tuttoOk = c.esito === "ok";
   righe.push(tuttoOk ? "<b>✅ Nessun dato da coprire si legge ancora.</b> Dai comunque un'occhiata all'anteprima."

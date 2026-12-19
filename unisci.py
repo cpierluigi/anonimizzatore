@@ -42,9 +42,8 @@ def carica(nome, dati):
         pdf = dati
     else:
         raise ValueError(f"«{nome}»: si possono usare solo PDF e immagini (JPG, PNG…).")
-    doc = pymupdf.open(stream=pdf, filetype="pdf")
-    if doc.needs_pass:
-        raise ValueError(f"«{nome}» è protetto da password: aprilo, salvalo senza password e riprova.")
+    import salva_pdf
+    doc = salva_pdf.apri(pdf, nome)
     pagine = len(doc)
     miniature = []
     for n, p in enumerate(doc):

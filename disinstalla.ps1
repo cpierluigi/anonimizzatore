@@ -10,7 +10,10 @@ $dest = if ($env:ANONIMIZZATORE_CARTELLA) { $env:ANONIMIZZATORE_CARTELLA } else 
 $dati = Join-Path $env:LOCALAPPDATA 'Anonimizzatore_personale'
 $lnk  = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Anonimizzatore.lnk'
 
-$programma = Test-Path (Join-Path $dest 'app.py')
+# la cartella si cancella solo se e' davvero un'installazione: c'e' il segno lasciato da installa.ps1,
+# oppure (installazioni piu' vecchie) ci sono i file principali del programma
+$programma = (Test-Path (Join-Path $dest '.installato_da_anonimizzatore')) -or
+    ((Test-Path (Join-Path $dest 'app.py')) -and (Test-Path (Join-Path $dest 'documenti.py')) -and (Test-Path (Join-Path $dest 'AVVIA.bat')))
 if ((Test-Path $dest) -and -not $programma) {
     Write-Host "La cartella $dest non contiene l'Anonimizzatore: non la tocco."; $dest = $null
 }
@@ -24,29 +27,34 @@ if (Test-Path $lnk)        { $cosa += "  - l'icona sul Desktop" }
 if (-not $cosa) { Write-Host "L'Anonimizzatore non risulta installato su questo PC: niente da togliere."; return }
 
 Write-Host "`nVerranno CANCELLATI per sempre:"; $cosa | ForEach-Object { Write-Host $_ }
-if (-not $env:ANONIMIZZATORE_SI) {
-    $r = Read-Host "`nScrivi SI (maiuscolo) per confermare"
-    if ($r -cne 'SI') { Write-Host "Annullato: non ho cancellato nulla."; return }
-}
+# la conferma si chiede SEMPRE (nessuna variabile la salta)
+$r = Read-Host "`nScrivi SI (maiuscolo) per confermare"
+if ($r -cne 'SI') { Write-Host "Annullato: non ho cancellato nulla."; return }
 
 # 1) spengo il programma se e' acceso
 $porta = if ($env:ANONIMIZZATORE_PORTA) { $env:ANONIMIZZATORE_PORTA } else { 8771 }
 try { Invoke-WebRequest -Uri "http://127.0.0.1:$porta/chiudi" -Method Post -UseBasicParsing -TimeoutSec 3 | Out-Null; Start-Sleep 2 } catch {}
 Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='pythonw.exe'" |
-    Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($dati, [StringComparison]::OrdinalIgnoreCase) } |
+    Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($dati.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Start-Sleep 1
 
 # 2) cancello (anche i file in sola lettura)
+$rimasto = $false
 function Remove-Cartella($p) {
     if (-not (Test-Path $p)) { return }
     Get-ChildItem -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue |
         ForEach-Object { try { $_.Attributes = 'Normal' } catch {} }
     Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue
-    if (Test-Path $p) { Write-Host "Non sono riuscito a cancellare tutto $p (forse un file e' aperto): riprova dopo aver riavviato il PC." }
+    if (Test-Path $p) { $script:rimasto = $true; Write-Host "Non sono riuscito a cancellare tutto $p (forse un file e' aperto): riprova dopo aver riavviato il PC." }
     else { Write-Host "Cancellato: $p" }
 }
 if ($dest -and $programma) { Set-Location $env:USERPROFILE; Remove-Cartella $dest }
 Remove-Cartella $dati
-if (Test-Path $lnk) { Remove-Item -LiteralPath $lnk -Force; Write-Host "Cancellata l'icona sul Desktop." }
-Write-Host "`nFatto: l'Anonimizzatore e' stato tolto da questo PC."
+if (Test-Path $lnk) {
+    Remove-Item -LiteralPath $lnk -Force -ErrorAction SilentlyContinue
+    if (Test-Path $lnk) { $rimasto = $true; Write-Host "Non sono riuscito a cancellare l'icona sul Desktop." }
+    else { Write-Host "Cancellata l'icona sul Desktop." }
+}
+if ($rimasto) { Write-Host "`nATTENZIONE: e' rimasto qualcosa (vedi sopra). Riavvia il PC e lancia di nuovo la disinstallazione." }
+else { Write-Host "`nFatto: l'Anonimizzatore e' stato tolto da questo PC." }

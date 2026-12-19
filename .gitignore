@@ -1,5 +1,7 @@
 # Dati personali del prof: MAI su GitHub
-liste_personali.json
+liste_personali*.json
+liste_personali*.tmp
+.installato_da_anonimizzatore
 registro*.txt
 
 # Modello (2,8 GB): si scarica con INSTALLA.bat / scarica_modello.py

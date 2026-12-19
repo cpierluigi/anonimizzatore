@@ -263,9 +263,8 @@ def avvia_analisi(nome, dati, modello, blocco_modello):
     n_pagine = 1
     if tipo == "pdf":
         import pymupdf
-        with pymupdf.open(stream=dati, filetype="pdf") as doc:
-            if doc.needs_pass:
-                raise ValueError("Il PDF è protetto da password: aprilo, salvalo senza password e riprova.")
+        import salva_pdf
+        with salva_pdf.apri(dati) as doc:
             n_pagine = len(doc)
     lavoro_id = uuid.uuid4().hex[:12]
     lavoro = {"nome": nome, "tipo": tipo, "dati": dati, "pagine": n_pagine, "pagine_lette": 0, "fase": "lettura",
@@ -494,9 +493,12 @@ def _lavora(lavoro, modello, blocco_modello):
         pezzi = [(n, p) for n, testo in enumerate(pagine, 1) for p in _pezzi(testo)]
         lavoro["totale"] = len(pezzi)
         lavoro["fase"] = "analisi"
-        for pagina, pezzo in pezzi:
-            for tipo, valore in regole_privacy.oscura(pezzo)[1]:
+        # le regole (email, IBAN, codice fiscale...) sulla pagina INTERA: un dato a cavallo tra due pezzi
+        # da 2500 caratteri verrebbe spezzato e non riconosciuto
+        for pagina, testo in enumerate(pagine, 1):
+            for tipo, valore in regole_privacy.oscura(testo)[1]:
                 _aggiungi(lavoro, valore, ETICHETTE.get(tipo, tipo), "regole", pagina)
+        for pagina, pezzo in pezzi:
             if modello is not None:
                 with blocco_modello:
                     r = modello.redact(pezzo).to_dict()
@@ -797,6 +799,75 @@ def _zone_pagina(pagina, zone):
     return out
 
 
+def _togli_da_commenti_e_campi(doc, elementi, usati):
+    """I dati scritti FUORI dal contenuto della pagina: testo dei commenti e valori dei campi del modulo.
+    Li sostituisco come nel resto del documento (pseudonimo o segnaposto; col riquadro nero: «[...]»).
+    Gli allegati non si possono modificare: li segnala il controllo finale."""
+    el = [dict(e, sostituto=e.get("sostituto") or "[...]") for e in elementi]
+    for pagina in doc:
+        for a in list(pagina.annots() or []):
+            info = a.info or {}
+            nuovo = {k: _sostituisci(info.get(k) or "", el, usati) for k in ("content", "title", "subject")}
+            if any(nuovo[k] != (info.get(k) or "") for k in nuovo):
+                a.set_info(**nuovo)
+                try:
+                    doc.xref_set_key(a.xref, "RC", "null")      # la copia «formattata» del testo, col dato vecchio
+                except Exception:
+                    pass
+                a.update()
+        for w in list(pagina.widgets() or []):
+            v = w.field_value
+            if isinstance(v, str) and v and w.field_type in (pymupdf_tipi_testo() or ()):
+                v2 = _sostituisci(v, el, usati)
+                if v2 != v:
+                    w.field_value = v2
+                    w.update()
+            try:                                             # valore predefinito (si rivede con «Ripristina»)
+                import pulisci
+                c = pulisci._campo(doc, w.xref)
+                tipo, dv = doc.xref_get_key(c, "DV")
+                if tipo == "string" and _sostituisci(dv, el, usati) != dv:
+                    doc.xref_set_key(c, "DV", "null")
+            except Exception:
+                pass
+
+
+def pymupdf_tipi_testo():
+    import pymupdf
+    return (pymupdf.PDF_WIDGET_TYPE_TEXT, pymupdf.PDF_WIDGET_TYPE_COMBOBOX)
+
+
+def _testi_fuori_pagina(doc):
+    """[(pagina o None, dove, testo)]: commenti, campi del modulo, allegati (nome e contenuto)."""
+    import pymupdf
+    out = []
+    for n, pagina in enumerate(doc):
+        for a in pagina.annots() or []:
+            info = a.info or {}
+            t = " ".join(info.get(k) or "" for k in ("content", "title", "subject")).strip()
+            if t:
+                out.append((n + 1, "in un commento", t))
+        for w in pagina.widgets() or []:
+            v = w.field_value
+            if isinstance(v, str) and v.strip() and v != "Off":
+                out.append((n + 1, "in un campo del modulo", v))
+    for nome in doc.embfile_names():
+        testo = nome
+        try:
+            b = doc.embfile_get(nome)
+            if b[:5] == b"%PDF-":
+                with pymupdf.open(stream=b, filetype="pdf") as d2:
+                    testo += "\n" + "\n".join(p.get_text() for p in d2)
+            elif b[:2] in (b"\xff\xfe", b"\xfe\xff"):
+                testo += "\n" + b.decode("utf-16", "ignore")
+            else:
+                testo += "\n" + b.decode("utf-8", "ignore")
+        except Exception:
+            pass
+        out.append((None, f"nell'allegato «{nome}»", testo))
+    return out
+
+
 def _crea_pdf(dati, elementi, ocr, testo_semplice=False, zone=None, ocr_img=None):
     import pymupdf
     doc = pymupdf.open(stream=dati, filetype="pdf")
@@ -884,6 +955,7 @@ def _crea_pdf(dati, elementi, ocr, testo_semplice=False, zone=None, ocr_img=None
                 larghezza = pymupdf.get_text_length(scritta, "helv", fs)
                 pagina.insert_text(pymupdf.Point(r.x0 + (r.width - larghezza) / 2, r.y0 + (r.height + fs * 0.7) / 2),
                                    scritta, fontname="helv", fontsize=fs, color=(1, 1, 1))
+    _togli_da_commenti_e_campi(doc, elementi, usati)
     doc.set_metadata({})
     try:
         doc.del_xml_metadata()
@@ -1088,11 +1160,16 @@ def _controllo(dati, mime, nome, elementi, usati, lavoro, con_ocr, non_trovati):
                 "da_ocr": 0, "leggibili": [], "non_trovati": list(non_trovati), "nascosti": [], "avvisi": []}
     trovati = {}                      # testo -> pagine dove si legge ancora
 
-    def cerca(testo, pagina):
+    dove = {}                         # testo -> dove si legge ancora fuori dalla pagina (commento, campo, allegato)
+
+    def cerca(testo, pagina, dove_qui=None):
         testo = " ".join(testo.split())
         for e in elementi:
             if _trova_re(e["testo"]).search(testo):
-                trovati.setdefault(e.get("parte_di") or e["testo"], set()).add(pagina)
+                chiave = e.get("parte_di") or e["testo"]
+                trovati.setdefault(chiave, set()).add(pagina)
+                if dove_qui:
+                    dove.setdefault(chiave, set()).add(dove_qui)
     try:
         if mime == "application/pdf":
             import pymupdf
@@ -1110,21 +1187,26 @@ def _controllo(dati, mime, nome, elementi, usati, lavoro, con_ocr, non_trovati):
                             rapporto["pagine_ocr"] += 1
                         except Exception:
                             rapporto["avvisi"].append(f"Pagina {n + 1}: non sono riuscito a ricontrollarla con l'OCR.")
+                for pag, dove_qui, t in _testi_fuori_pagina(d):
+                    cerca(t, pag, dove_qui)
         elif "wordprocessingml" in mime:
             cerca("\n".join(_testi_docx(dati)), None)
         else:
             cerca(dati.decode("utf-8", "ignore"), None)
     except Exception as ex:
         rapporto["avvisi"].append(f"Non sono riuscito a rileggere il file creato ({type(ex).__name__}): controllalo tu.")
-    rapporto["leggibili"] = [{"testo": t, "pagine": sorted(p for p in pagine if p)} for t, pagine in
-                             sorted(trovati.items(), key=lambda x: x[0].lower())]
+    rapporto["leggibili"] = [{"testo": t, "pagine": sorted(p for p in pagine if p), "dove": sorted(dove.get(t, ()))}
+                             for t, pagine in sorted(trovati.items(), key=lambda x: x[0].lower())]
     if mime == "application/pdf" or "wordprocessingml" in mime:
         try:
             import pulisci
             rapporto["nascosti"] = pulisci.analizza(nome, dati)["trovati"]
-        except Exception:
-            pass
-    rapporto["esito"] = "ok" if not (rapporto["leggibili"] or rapporto["non_trovati"] or rapporto["avvisi"]) else "controlla"
+        except Exception as ex:
+            rapporto["avvisi"].append(f"Non sono riuscito a controllare i dati nascosti ({type(ex).__name__}): "
+                                      "passa il file da «Dati nascosti» prima di condividerlo.")
+    # «ok» (verde) solo se non resta NIENTE da controllare, nemmeno commenti, allegati o campi compilati
+    rapporto["esito"] = "ok" if not (rapporto["leggibili"] or rapporto["non_trovati"] or rapporto["avvisi"]
+                                     or rapporto["nascosti"]) else "controlla"
     return rapporto
 
 

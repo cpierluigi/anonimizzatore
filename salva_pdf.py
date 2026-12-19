@@ -13,6 +13,23 @@ il primo salvataggio o riparo il difetto conosciuto (file gia' rovinati in ingre
 """
 import re
 
+
+def apri(dati, nome=None):
+    """Apre un PDF con messaggi chiari in italiano: file rovinato o non PDF, password, nessuna pagina."""
+    import pymupdf
+    chi = f"«{nome}»" if nome else "Il file"
+    try:
+        doc = pymupdf.open(stream=dati, filetype="pdf")
+    except Exception:
+        raise ValueError(f"{chi} non è un PDF valido oppure è rovinato: aprilo, salvalo di nuovo come PDF e riprova.")
+    if doc.needs_pass:
+        doc.close()
+        raise ValueError(f"{chi} è protetto da password: aprilo, salvalo senza password e riprova.")
+    if len(doc) == 0:
+        doc.close()
+        raise ValueError(f"{chi} non contiene pagine.")
+    return doc
+
 _RIF = r"(\d+)\s+0\s+R"
 
 

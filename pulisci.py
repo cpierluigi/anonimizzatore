@@ -20,9 +20,8 @@ def _breve(v, n=60):
 # ------------------------------------------------------------------ PDF
 def _analizza_pdf(dati):
     import pymupdf
-    doc = pymupdf.open(stream=dati, filetype="pdf")
-    if doc.needs_pass:
-        raise ValueError("Il PDF è protetto da password: aprilo, salvalo senza password e riprova.")
+    import salva_pdf
+    doc = salva_pdf.apri(dati)
     trovati = []
     for k, v in (doc.metadata or {}).items():
         if v and k in CAMPI_PDF:
@@ -35,6 +34,11 @@ def _analizza_pdf(dati):
         trovati.append({"cosa": "Commenti, note ed evidenziazioni", "valore": str(commenti)})
     if doc.embfile_count():
         trovati.append({"cosa": "File allegati dentro il PDF", "valore": ", ".join(doc.embfile_names()[:5])})
+    # campi del modulo GIA' compilati: si vedono, ma spesso contengono nomi e dati (il valore non lo mostro)
+    compilati = _campi_compilati(doc)
+    if compilati:
+        trovati.append({"cosa": "Campi del modulo compilati (si possono svuotare)",
+                        "valore": f"{len(compilati)}: " + _breve(", ".join(compilati))})
     js = 0
     for x in range(1, doc.xref_length()):
         try:
@@ -50,9 +54,58 @@ def _analizza_pdf(dati):
     return trovati, info
 
 
-def _pulisci_pdf(dati):
+def _campi_compilati(doc):
+    """Nomi dei campi del modulo che hanno un valore (o un valore predefinito)."""
+    nomi = []
+    for p in doc:
+        for w in p.widgets() or []:
+            v = w.field_value
+            pieno = (isinstance(v, str) and v.strip() and v not in ("Off", "No")) or (v is True)
+            try:
+                pieno = pieno or doc.xref_get_key(_campo(doc, w.xref), "DV")[0] == "string"
+            except Exception:
+                pass
+            if pieno and w.field_name not in nomi:
+                nomi.append(w.field_name or "senza nome")
+    return nomi
+
+
+def _campo(doc, xref):
+    """Il dizionario del CAMPO (quello con il nome /T): il valore /V sta li', non sempre nel riquadro."""
+    for _ in range(20):
+        if doc.xref_get_key(xref, "T")[0] != "null" or doc.xref_get_key(xref, "Parent")[0] != "xref":
+            break
+        xref = int(doc.xref_get_key(xref, "Parent")[1].split()[0])
+    return xref
+
+
+def _svuota_campi(doc):
     import pymupdf
-    doc = pymupdf.open(stream=dati, filetype="pdf")
+    testo = (pymupdf.PDF_WIDGET_TYPE_TEXT, pymupdf.PDF_WIDGET_TYPE_COMBOBOX, pymupdf.PDF_WIDGET_TYPE_LISTBOX)
+    spunte = (pymupdf.PDF_WIDGET_TYPE_CHECKBOX, pymupdf.PDF_WIDGET_TYPE_RADIOBUTTON)
+    for p in doc:
+        for w in list(p.widgets() or []):
+            if w.field_type in testo + spunte:
+                c = _campo(doc, w.xref)
+                doc.xref_set_key(c, "V", "()" if w.field_type in testo else "/Off")
+                doc.xref_set_key(c, "DV", "null")
+        for w in list(p.widgets() or []):        # ridisegno i riquadri, ora vuoti
+            try:
+                if w.field_type in testo:
+                    w.field_value = ""
+                elif w.field_type in spunte:
+                    w.field_value = False
+                else:
+                    continue
+                w.update()
+            except Exception:
+                pass
+
+
+def _pulisci_pdf(dati, svuota_campi=False):
+    import pymupdf
+    import salva_pdf
+    doc = salva_pdf.apri(dati)
     # commenti: li tolgo uno per uno (i link e i campi dei moduli restano)
     for p in doc:
         for a in list(p.annots()):
@@ -62,6 +115,8 @@ def _pulisci_pdf(dati):
     doc.scrub(attached_files=True, clean_pages=False, embedded_files=True, hidden_text=False, javascript=True,
               metadata=True, redactions=False, remove_links=False, reset_fields=False, reset_responses=True,
               thumbnails=True, xml_metadata=True)
+    if svuota_campi:
+        _svuota_campi(doc)
     doc.set_metadata({})
     try:
         doc.del_xml_metadata()
@@ -198,9 +253,9 @@ def analizza(nome, dati):
     return {"trovati": trovati, **info}
 
 
-def pulisci(nome, dati):
+def pulisci(nome, dati, svuota_campi=False):
     tipo = _tipo(nome)
-    nuovo = _pulisci_pdf(dati) if tipo == "pdf" else _pulisci_docx(dati)
+    nuovo = _pulisci_pdf(dati, svuota_campi) if tipo == "pdf" else _pulisci_docx(dati)
     rimasti = analizza(nome, nuovo)["trovati"]
     base, est = nome.rsplit(".", 1)
     return nuovo, base + "_pulito." + est, rimasti

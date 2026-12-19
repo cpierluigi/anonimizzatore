@@ -13,9 +13,8 @@ def da_pdf(nome, dati, qualita="buona", formato="jpg"):
     import pymupdf
     dpi = QUALITA.get(qualita, 200)
     formato = "png" if formato == "png" else "jpg"
-    doc = pymupdf.open(stream=dati, filetype="pdf")
-    if doc.needs_pass:
-        raise ValueError("Il PDF è protetto da password: aprilo, salvalo senza password e riprova.")
+    import salva_pdf
+    doc = salva_pdf.apri(dati, nome)
     if len(doc) > 500:
         raise ValueError("Il PDF ha più di 500 pagine: dividilo prima con 📑 Pagine.")
     base = nome.rsplit(".", 1)[0]

@@ -85,7 +85,12 @@ class Gestore(BaseHTTPRequestHandler):
 
     def _leggi_json(self, massimo):
         dati = self._leggi(massimo)
-        return None if dati is None else json.loads(dati.decode("utf-8"))
+        if dati is None:
+            raise ValueError("Troppi dati in una volta sola: togli qualche voce dalla lista e riprova.")
+        try:
+            return json.loads(dati.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            raise ValueError("Richiesta non valida: ricarica la pagina e riprova.")
 
     def do_GET(self):
         url = urlparse(self.path)
@@ -93,7 +98,11 @@ class Gestore(BaseHTTPRequestHandler):
                   "/pagine": "unisci.html", "/unisci": "unisci.html", "/pulisci": "pulisci.html", "/immagini": "immagini.html",
                   "/moduli": "moduli.html"}
         if url.path in pagine:
-            self._invia(200, (QUI / pagine[url.path]).read_bytes(), "text/html; charset=utf-8")
+            try:
+                self._invia(200, (QUI / pagine[url.path]).read_bytes(), "text/html; charset=utf-8")
+            except OSError:
+                self._invia(500, f"<meta charset='utf-8'><p>Manca il file {pagine[url.path]}: il programma è incompleto. "
+                                 "Rifai l'aggiornamento (AGGIORNA.bat) o reinstallalo.</p>", "text/html; charset=utf-8")
         elif url.path == "/aggiornamenti/controlla":
             try:
                 self._json(200, aggiornamenti.controlla())
@@ -151,7 +160,8 @@ class Gestore(BaseHTTPRequestHandler):
                 return self._json(200, pulisci.analizza(self._nome(), self._leggi_o_errore()))
             if self.path == "/pulisci/crea":
                 nome = self._nome()
-                dati, nuovo_nome, rimasti = pulisci.pulisci(nome, self._leggi_o_errore())
+                dati, nuovo_nome, rimasti = pulisci.pulisci(nome, self._leggi_o_errore(),
+                                                            self.headers.get("X-Svuota-Campi") == "1")
                 mime = "application/pdf" if nome.lower().endswith(".pdf") else \
                     "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                 return self._file(dati, nuovo_nome, mime, rimasti)
@@ -178,14 +188,18 @@ class Gestore(BaseHTTPRequestHandler):
                 return self._file(dati, base + "_compilabile.pdf", "application/pdf", info)
         except ValueError as e:          # errori spiegati in italiano (file sbagliato, pagine non valide…)
             return self._json(200, {"errore": str(e)})
-        except Exception as e:
-            return self._json(200, {"errore": f"{type(e).__name__}: {e}"})
+        except Exception as e:          # errore imprevisto: messaggio in italiano, dettaglio tecnico nel registro
+            import traceback
+            traceback.print_exc()
+            return self._json(200, {"errore": "Non sono riuscito a completare l'operazione: il file potrebbe essere "
+                                               f"rovinato o di un tipo non previsto. (Dettaglio tecnico: {type(e).__name__})"})
         self._invia(404, "{}")
 
     def _analizza_documento(self):
-        richiesta = self._leggi_json(60 * 1024 * 1024)
-        if richiesta is None:
+        if int(self.headers.get("Content-Length", 0)) > 60 * 1024 * 1024:
+            self._leggi(0)                       # butto via i dati, poi rispondo
             return self._json(413, {"errore": "File troppo grande (massimo 40 MB)."})
+        richiesta = self._leggi_json(60 * 1024 * 1024)
         if not stato["pronto"]:
             return self._json(200, {"errore": stato["errore"] or "Il modello si sta ancora caricando: aspetta qualche secondo e riprova."})
         dati = base64.b64decode(richiesta["dati"])

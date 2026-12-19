@@ -23,12 +23,19 @@ try {
     $src = Get-ChildItem -Path $tmp2 -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'app.py') } | Select-Object -First 1
     if (-not $src) { throw "Lo zip scaricato non contiene il programma." }
     $aggiorna = Test-Path (Join-Path $dest 'app.py')
+    # mai dentro una cartella che c'e' gia' e contiene altro: potrebbero essere file tuoi
+    if (-not $aggiorna -and (Test-Path $dest) -and (Get-ChildItem -LiteralPath $dest -Force | Select-Object -First 1)) {
+        throw "La cartella $dest esiste gia' e non contiene l'Anonimizzatore: scegli un'altra cartella (variabile ANONIMIZZATORE_CARTELLA) oppure svuotala."
+    }
     if ($aggiorna) {
-        $vecchio = Join-Path $dest ('_vecchio_' + (Get-Date -Format 'yyyy-MM-dd_HHmm'))
+        # copia di TUTTO quello che verra' sostituito (file e cartelle), in una cartella col nome sempre nuovo
+        $vecchio = Join-Path $dest ('_vecchio_' + (Get-Date -Format 'yyyy-MM-dd_HHmmss'))
+        $n = 2; $base = $vecchio
+        while (Test-Path $vecchio) { $vecchio = "$base`_$n"; $n++ }
         New-Item -ItemType Directory -Path $vecchio | Out-Null
-        Get-ChildItem -Path $src.FullName -File | ForEach-Object {
+        Get-ChildItem -Path $src.FullName -Force | Where-Object { $_.Name -ne 'tessdata' } | ForEach-Object {
             $p = Join-Path $dest $_.Name
-            if (Test-Path $p) { Copy-Item -Path $p -Destination $vecchio }
+            if (Test-Path $p) { Copy-Item -LiteralPath $p -Destination $vecchio -Recurse -Force }
         }
         Write-Host "Programma aggiornato. Copia dei file vecchi in: $vecchio"
     } else {
@@ -36,6 +43,8 @@ try {
         Write-Host "Programma installato in: $dest"
     }
     Copy-Item -Path (Join-Path $src.FullName '*') -Destination $dest -Recurse -Force
+    # segno che questa cartella l'ha creata l'installazione: la disinstallazione tocca solo cartelle cosi'
+    Set-Content -LiteralPath (Join-Path $dest '.installato_da_anonimizzatore') -Value 'Cartella creata da installa.ps1' -Encoding ASCII
 } finally {
     Remove-Item -Path $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }

@@ -36,8 +36,8 @@ def luhn_valido(numero):
 
 def iban_valido(iban):
     """Controllo mod 97 degli IBAN (vale per tutti i paesi)."""
-    iban = iban.replace(" ", "").upper()
-    if not 15 <= len(iban) <= 34:
+    iban = "".join(iban.split()).upper()          # tutti gli spazi: anche tabulazioni e spazi non separabili
+    if not 15 <= len(iban) <= 34 or not iban.isascii() or not iban.isalnum():
         return False
     spostato = iban[4:] + iban[:4]
     cifre = "".join(str(int(c, 36)) for c in spostato)

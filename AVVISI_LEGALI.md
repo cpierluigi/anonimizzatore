@@ -10,8 +10,10 @@ Il testo completo è nel file [`LICENSE`](LICENSE).
 
 In breve (il testo che vale è quello della licenza):
 - puoi usarlo, copiarlo, modificarlo e darlo ad altri, anche a scuola o al lavoro;
-- se lo dai ad altri (o lo fai usare via rete) modificato, devi rendere disponibile il codice sorgente
-  delle tue modifiche con la stessa licenza e lasciare questi avvisi.
+- se lo **dai ad altri** (così com'è o modificato), devi darlo con la stessa licenza, lasciare questi avvisi
+  e rendere disponibile il codice sorgente completo;
+- se lo **modifichi e lo fai usare ad altri via rete** (per esempio su un server della scuola), devi offrire
+  a quegli utenti il codice sorgente della tua versione modificata (sezione 13 della licenza).
 
 La licenza AGPL è obbligatoria perché il programma usa **PyMuPDF / MuPDF**, distribuite da Artifex
 con licenza AGPL-3.0 (oppure con licenza commerciale di Artifex).
@@ -33,8 +35,10 @@ L'autore non risponde di danni, perdite di dati o violazioni derivanti dall'uso 
   (titolare o incaricato del trattamento secondo il Regolamento UE 2016/679).
 - I dati sostituiti con pseudonimi («Persona A») possono restare dati personali se una persona è
   comunque riconoscibile dal contesto.
-- Le liste personali («copri sempre» / «non coprire mai») restano nel file `liste_personali.json` sul tuo
-  computer e non fanno parte di questa repository.
+- Le liste personali («copri sempre» / «non coprire mai») restano nel file `liste_personali.json` nella
+  cartella del programma e non fanno parte di questa repository. **Attenzione:** se la cartella del programma
+  sta su una cartella condivisa (NAS, server, cartella di rete), chi ha accesso a quella cartella può leggere
+  anche le liste. In quel caso limita i permessi della cartella oppure non mettere nomi nelle liste.
 
 ## Componenti di terze parti
 
@@ -48,6 +52,15 @@ L'autore non risponde di danni, perdite di dati o violazioni derivanti dall'uso 
 | [python-docx](https://github.com/python-openxml/python-docx) | Steve Canny e contributori | MIT | installato con `pip` |
 | [Pillow](https://python-pillow.org) | Jeffrey A. Clark e contributori | MIT-CMU (HPND) | installato con `pip` |
 | [huggingface_hub](https://github.com/huggingface/huggingface_hub) | Hugging Face | Apache 2.0 | installato con `pip` |
+| [safetensors](https://github.com/huggingface/safetensors) | Hugging Face | Apache 2.0 | installato con `pip` |
+| [tiktoken](https://github.com/openai/tiktoken) | OpenAI | MIT | installato con `pip` |
+| [NumPy](https://numpy.org) | NumPy Developers | BSD 3-Clause | installato con `pip` |
+| [packaging](https://github.com/pypa/packaging) | PyPA | Apache 2.0 o BSD 2-Clause | installato con `pip` |
+| [lxml](https://lxml.de) | lxml dev team | BSD 3-Clause | installato con `pip` (serve a python-docx) |
+
+Le librerie installate con `pip` non sono contenute in questa repository: le scarica `INSTALLA.bat`
+da PyPI (e PyTorch da download.pytorch.org), ognuna con la propria licenza. Insieme a quelle elencate
+`pip` può installare altre piccole librerie di supporto, anch'esse con licenze libere.
 
 Le licenze Apache 2.0 sono disponibili su <https://www.apache.org/licenses/LICENSE-2.0>.
 

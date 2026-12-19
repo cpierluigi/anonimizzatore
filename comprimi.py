@@ -118,9 +118,8 @@ def comprimi(dati, livello="equilibrata"):
     if livello not in LIVELLI:
         livello = "equilibrata"
     t0 = time.time()
-    doc = pymupdf.open(stream=dati, filetype="pdf")
-    if doc.needs_pass:
-        raise ValueError("Il PDF è protetto da password: aprilo, salvalo senza password e riprova.")
+    import salva_pdf
+    doc = salva_pdf.apri(dati)
     pagine = len(doc)
     immagini = sum(len(p.get_images()) for p in doc)
     note = []

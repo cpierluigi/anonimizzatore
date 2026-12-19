@@ -68,7 +68,7 @@ $("zona").ondragleave = () => $("zona").classList.remove("sopra");
 $("zona").ondrop = e => { e.preventDefault(); $("zona").classList.remove("sopra"); [...e.dataTransfer.files].forEach(analizza); };
 $("file").onchange = e => { [...e.target.files].forEach(analizza); e.target.value = ""; };
 
-const invia = (url, f) => fetch(url, { method: "POST", headers: { "Content-Type": "application/octet-stream", "X-Nome": encodeURIComponent(f.name) }, body: f });
+const invia = (url, f, extra) => fetch(url, { method: "POST", headers: { "Content-Type": "application/octet-stream", "X-Nome": encodeURIComponent(f.name), ...(extra || {}) }, body: f });
 
 async function analizza(f) {
   const id = "f" + (n++), box = document.createElement("div");
@@ -81,13 +81,14 @@ async function analizza(f) {
     box.innerHTML = `<h3>📄 ${esc(f.name)}</h3>` + (r.trovati.length
       ? `<p><b>Ho trovato ${r.trovati.length} cos${r.trovati.length === 1 ? "a" : "e"} nascost${r.trovati.length === 1 ? "a" : "e"}:</b></p>
          <table>${r.trovati.map(t => `<tr><td>${esc(t.cosa)}</td><td><b>${esc(t.valore)}</b></td></tr>`).join("")}</table>
-         ${extra}<button class="grande" data-pulisci>🧹 Togli tutto e scarica la copia pulita</button><div class="esito"></div>`
+         ${extra}${r.trovati.some(t => t.cosa.startsWith("Campi del modulo")) ? `<p><label><input type="checkbox" data-svuota checked> Svuota anche i <b>campi del modulo</b> già compilati (consigliato se condividi il file)</label></p>` : ""}<button class="grande" data-pulisci>🧹 Togli tutto e scarica la copia pulita</button><div class="esito"></div>`
       : `<div class="ok">✅ Nessun dato nascosto: il file è già pulito.</div>${extra}`);
     const b = box.querySelector("[data-pulisci]");
     if (b) b.onclick = async () => {
       b.disabled = true; box.querySelector(".esito").innerHTML = '<div class="avviso">⏳ Pulisco…</div>';
       try {
-        const risp = await invia("/pulisci/crea", f);
+        const sv = box.querySelector("[data-svuota]");
+        const risp = await invia("/pulisci/crea", f, sv && sv.checked ? { "X-Svuota-Campi": "1" } : null);
         if ((risp.headers.get("Content-Type") || "").startsWith("application/json")) {
           const e = await risp.json(); box.querySelector(".esito").innerHTML = `<div class="errore">${esc(e.errore)}</div>`; b.disabled = false; return;
         }

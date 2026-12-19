@@ -66,12 +66,8 @@ def carica(nome, dati):
     _pulisci_vecchi()
     if not nome.lower().endswith(".pdf"):
         raise ValueError(f"«{nome}»: serve un PDF (un Word va prima salvato come PDF).")
-    try:
-        doc = pymupdf.open(stream=dati, filetype="pdf")
-    except Exception:
-        raise ValueError(f"«{nome}» non sembra un PDF valido.")
-    if doc.needs_pass:
-        raise ValueError(f"«{nome}» è protetto da password: aprilo, salvalo senza password e riprova.")
+    import salva_pdf
+    doc = salva_pdf.apri(dati, nome)
     if len(doc) > MAX_PAGINE:
         raise ValueError(f"«{nome}» ha {len(doc)} pagine: per i moduli il massimo è {MAX_PAGINE}.")
     if doc.is_dirty or doc.is_repaired:      # PDF riparato all'apertura: lavoro sulla copia sana
@@ -560,8 +556,10 @@ def _js_paragrafo(prefisso, i, n, dim, larghezza, famiglia, stile):
     Restituisce (tasti, convalida):
       tasti     mentre scrivi in fondo alla riga e la riga e' piena: l'ultima parola passa alla riga
                 sotto (se e' vuota) e il cursore la segue;
-      convalida quando lasci la riga (anche dopo un «incolla» o una modifica in mezzo): se il testo
-                non ci sta, lo ridistribuisce su questa riga e su quelle sotto.
+      convalida quando lasci la riga (anche dopo un «incolla», una cancellazione o una modifica in mezzo):
+                ridistribuisce il testo di questa riga e di quelle sotto come un paragrafo continuo
+                (le righe sotto risalgono se c'e' posto). Se non ci sta tutto, l'ultima riga tiene il resto
+                cosi' com'e' (senza spazi aggiunti) e il lettore fa un bip.
     """
     import pymupdf
     f = pymupdf.Font(FAMIGLIE[famiglia][stile][2])
@@ -590,18 +588,27 @@ def _js_paragrafo(prefisso, i, n, dim, larghezza, famiglia, stile):
         "if(w(nuovo)>MAX&&event.change.length<=2&&event.selStart>=event.value.length){"
         "var g=this.getField(P+(I+1));if(g&&g.valueAsString===''){"
         "var sp=nuovo.lastIndexOf(' ');"
-        "if(sp>=event.value.length){event.change='';g.setFocus();}"
+        "if(sp>=event.value.length){var cd=nuovo.substring(sp+1);event.change='';"
+        "if(cd!==''){g.value=cd;global.__parCoda={f:P+(I+1),t:cd};}g.setFocus();}"
         "else if(sp>0){var coda=nuovo.substring(sp+1);event.selStart=sp;event.selEnd=event.value.length;event.change='';"
         "g.value=coda;global.__parCoda={f:P+(I+1),t:coda};g.setFocus();}"
         "else{g.value=event.change;global.__parCoda={f:P+(I+1),t:event.change};event.change='';g.setFocus();}}}}"
     )
     convalida = comune + (
-        "var v=event.value;if(w(v)>MAX){var dopo=[];"
+        # __parOcc: mentre questa riga scrive in quelle sotto, la loro convalida non deve ripartire
+        "if(global.__parOcc){return;}"
+        "var v=String(event.value).replace(/[\\r\\n\\t]+/g,' ');var dopo=[];"
         "for(var k=I+1;k<=N;k++){var f=this.getField(P+k);if(f&&f.valueAsString!==''){dopo.push(f.valueAsString);}}"
-        "var righe=capo(v+(dopo.length?' '+dopo.join(' '):''));"
-        "if(righe.length>N-I+1){righe[N-I]=righe.slice(N-I).join(' ');app.beep(0);}"
-        "event.value=righe[0];"
-        "for(var k=I+1;k<=N;k++){var f=this.getField(P+k);if(f){f.value=righe[k-I]||'';}}}"
+        "if(w(v)<=MAX&&!dopo.length){if(v!==event.value){event.value=v;}return;}"
+        "var tutto=dopo.length?v.replace(/ +$/,'')+' '+dopo.join(' '):v;"
+        "var pre=tutto.match(/^ */)[0];tutto=tutto.substring(pre.length);"
+        "var righe=capo(tutto),posto=N-I+1;"
+        "if(righe.length>posto){var pos=0;for(var k=0;k<posto-1;k++){pos=tutto.indexOf(righe[k],pos)+righe[k].length;}"
+        "righe=righe.slice(0,posto-1).concat([tutto.substring(pos).replace(/^ /,'')]);app.beep(0);}"
+        "righe[0]=pre+righe[0];"
+        "global.__parOcc=true;try{event.value=righe[0];"
+        "for(var k=I+1;k<=N;k++){var f=this.getField(P+k);if(f){var nv=righe[k-I]||'';if(f.valueAsString!==nv){f.value=nv;}}}}"
+        "finally{global.__parOcc=false;}"
     )
     # ogni script nella sua funzione: nei lettori PDF le «var» in cima sono condivise tra gli script e scrivere
     # f.value fa partire la convalida della riga sotto, che cambierebbe I e k allo script della riga sopra
