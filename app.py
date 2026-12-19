@@ -6,6 +6,7 @@ Tutto su questo PC, senza mandare nulla su internet:
   /pagine         -> unire, dividere, riordinare, ruotare, togliere pagine di PDF e foto
   /pulisci        -> togliere i dati nascosti (autore, commenti, revisioni, allegati…) da PDF e Word
   /immagini       -> PDF in immagini e foto (raddrizzate) in PDF
+  /modifica       -> modifica PDF: testo, immagini, logo, filigrana, numeri di pagina
   /moduli         -> prepara modulo: PDF con campi compilabili (caratteri, dimensioni, interlinea)
   /aggiornamenti  -> cercare versioni nuove e installarle (internet solo quando premi il pulsante)
 
@@ -34,6 +35,7 @@ import aggiorna  # noqa: E402
 import unisci  # noqa: E402
 import pulisci  # noqa: E402
 import immagini  # noqa: E402
+import modifica  # noqa: E402
 import moduli  # noqa: E402
 
 stato = {"pronto": False, "errore": None, "opf": None, "versioni": []}
@@ -97,7 +99,7 @@ class Gestore(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         pagine = {"/": "anonimizza.html", "/comprimi": "comprimi.html", "/aggiornamenti": "aggiornamenti.html",
                   "/pagine": "unisci.html", "/unisci": "unisci.html", "/pulisci": "pulisci.html", "/immagini": "immagini.html",
-                  "/moduli": "moduli.html"}
+                  "/modifica": "modifica.html", "/moduli": "moduli.html"}
         if url.path in pagine:
             try:
                 self._invia(200, (QUI / pagine[url.path]).read_bytes(), "text/html; charset=utf-8")
@@ -183,13 +185,27 @@ class Gestore(BaseHTTPRequestHandler):
                 dati, info = immagini.a_pdf(foto, r.get("pagina", "a4"))
                 base = (r.get("nome") or "foto.pdf").strip().rsplit(".", 1)[0] or "foto"
                 return self._file(dati, base + ".pdf", "application/pdf", info)
+            if self.path == "/modifica/carica":
+                return self._json(200, modifica.carica(self._nome(), self._leggi_o_errore()))
+            if self.path in ("/modifica/sfondo", "/modifica/figura"):
+                r = self._leggi_json(256 * 1024) or {}
+                if self.path.endswith("figura"):
+                    return self._json(200, modifica.figura(r.get("id", ""), r.get("pagina", 0), r.get("indice", 0)))
+                return self._json(200, modifica.sfondo(r.get("id", ""), r.get("pagina", 0), r.get("righe") or [], r.get("figure") or []))
+            if self.path == "/modifica/crea":
+                r = self._leggi_json(80 * 1024 * 1024)
+                if r is None:
+                    raise ValueError("Troppe immagini in una volta sola: salva, poi riapri il PDF e aggiungi le altre.")
+                dati, info = modifica.crea(r.get("id", ""), r)
+                base = (r.get("nome") or "documento.pdf").strip().rsplit(".", 1)[0] or "documento"
+                return self._file(dati, base + "_modificato.pdf", "application/pdf", info)
             if self.path == "/moduli/carica":
                 return self._json(200, moduli.carica(self._nome(), self._leggi_o_errore()))
             if self.path == "/moduli/crea":
                 r = self._leggi_json(20 * 1024 * 1024)
                 if r is None:
                     raise ValueError("Troppi campi in una volta sola.")
-                dati, info = moduli.crea(r.get("id", ""), r.get("campi") or [])
+                dati, info = moduli.crea(r.get("id", ""), r.get("campi") or [], r.get("firme") or {})
                 base = (r.get("nome") or "modulo.pdf").strip().rsplit(".", 1)[0] or "modulo"
                 return self._file(dati, base + "_compilabile.pdf", "application/pdf", info)
         except ValueError as e:          # errori spiegati in italiano (file sbagliato, pagine non valide…)

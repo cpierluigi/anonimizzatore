@@ -217,7 +217,7 @@ def verifica(errore_prima, cosa):
     s = riavvia()
     if s is None:
         raise Errore("La versione nuova non si è avviata.")
-    for pagina in ("/", "/moduli", "/aggiornamenti"):
+    for pagina in ("/", "/modifica", "/moduli", "/aggiornamenti"):
         chiedi(pagina, attesa=30)
     di("Controllo che il modello si carichi…")
     fine = time.time() + 600

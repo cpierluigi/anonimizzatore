@@ -18,6 +18,7 @@ Tipi di campo:
              va a capo da solo nella riga dopo (piccolo script). Senza script (telefono) si scrive riga per riga.
   riquadro   campo unico a piu' righe (interlinea iniziale configurabile)
   spunta     casella da spuntare
+  firma      immagine della firma messa sulla pagina, oppure campo vuoto da firmare (immagine o certificato)
   altro      campi gia' presenti di altri tipi (scelte, pulsanti, firme): si possono spostare o togliere
 
 Caratteri: Helvetica (= Arial), Times (= Times New Roman), Courier, con grassetto e corsivo.
@@ -148,8 +149,13 @@ def _campi_esistenti(doc):
     for p in doc:
         for w in p.widgets():
             r = w.rect
+            campo = _campo_pdf(doc, w.xref)
+            t, aiuto = doc.xref_get_key(campo, "TU")
             base = {"xref": w.xref, "pagina": p.number, "rect": [r.x0, r.y0, r.x1, r.y1],
-                    "nome": w.field_name or "", "obbligatorio": bool(w.field_flags & FF_REQUIRED)}
+                    "nome": w.field_name or "", "obbligatorio": bool(w.field_flags & FF_REQUIRED),
+                    "soloLettura": bool(w.field_flags & FF_SOLO_LETTURA), "suggerimento": aiuto if t == "string" else ""}
+            if doc.xref_get_key(campo, "AnonRipetuto")[1] == "true":
+                base["legame"] = f"p{campo}"
             if w.field_type == pymupdf.PDF_WIDGET_TYPE_TEXT:
                 risorsa, dim, colore = _leggi_da(_da_del_campo(doc, w.xref))
                 fam, stile = DA_A_FONT.get(risorsa, (None, 0))
@@ -158,7 +164,7 @@ def _campi_esistenti(doc):
                     "tipo": "riquadro" if w.field_flags & FF_MULTILINE else "caselle" if w.field_flags & FF_CASELLE else "testo",
                     "font": fam or "orig:" + risorsa, "grassetto": stile in (1, 3), "corsivo": stile in (2, 3),
                     "dim": dim, "colore": colore, "allinea": int(q) if t == "int" else 0,
-                    "formato": "data" if "AFDate" in _script(doc, w.xref, "F") else "libero",
+                    **dict(zip(("formato", "decimali"), _formato_letto(doc, w.xref))), "calcolo": _calcolo_letto(doc, w.xref),
                     "maxlen": w.text_maxlen or 0, "valore": w.field_value or ""})
                 if base["tipo"] == "riquadro":
                     tipo, passo = doc.xref_get_key(_campo_pdf(doc,w.xref),"AnonPasso")
@@ -180,10 +186,15 @@ def _campi_esistenti(doc):
                 base.update(tipo="spunta", bordo=bool(w.border_color and w.border_width),
                             segno="x" if doc.xref_get_key(w.xref,"MK/CA")[1] == "8" else "v",
                             selezionato=doc.xref_get_key(w.xref,"AS")[1] not in ("null","/Off"))
+            elif w.field_type == pymupdf.PDF_WIDGET_TYPE_SIGNATURE and doc.xref_get_key(campo, "V")[0] == "null":
+                base.update(tipo="firma", modo="digitale")
+            elif w.field_type == pymupdf.PDF_WIDGET_TYPE_BUTTON and base["nome"].endswith(CODA_IMMAGINE) \
+                    and "buttonImportIcon" in doc.xref_get_key(w.xref, "A/JS")[1]:
+                base.update(tipo="firma", modo="carica", nome=base["nome"][:-len(CODA_IMMAGINE)])
             else:
                 base.update({"tipo": "altro", "descrizione": w.field_type_string})
             campi.append(base)
-    return _ricomponi_riquadri(doc, campi)
+    return _collega_calcoli_letti(doc, _ricomponi_riquadri(doc, campi))
 
 
 def _ricomponi_riquadri(doc, campi):
@@ -776,9 +787,10 @@ def _azione(doc, js):
     return f"<</S/JavaScript/JS {pymupdf.get_pdf_str(js)}>>"
 
 
-def _imposta_formato(doc, xref, formato):
-    """Mette o toglie il formato data; gli altri script del campo restano."""
-    if ("data" if "AFDate" in _script(doc, xref, "F") else "libero") == formato:
+def _imposta_formato(doc, xref, formato, dec=2):
+    """Mette o toglie il formato; gli altri script del campo restano."""
+    ora = _formato_letto(doc, xref)
+    if ora[0] == formato and (formato not in NUMERICI or ora[1] == dec):
         return                                  # gia' cosi' (anche una data con un altro ordine non si tocca)
     campo = _campo_pdf(doc, xref)
     for x in {xref, campo}:
@@ -787,9 +799,10 @@ def _imposta_formato(doc, xref, formato):
             t, v = doc.xref_get_key(x, "AA/" + k)
             if t in ("xref", "dict"):
                 voci[k] = v
-        if formato == "data" and x == campo:
-            voci["F"] = _azione(doc, 'AFDate_FormatEx("dd/mm/yyyy");')
-            voci["K"] = _azione(doc, 'AFDate_KeystrokeEx("dd/mm/yyyy");')
+        if x == campo:
+            for k, js in zip("FK", _script_formato(formato, dec)):
+                if js:
+                    voci[k] = _azione(doc, js)
         doc.xref_set_key(x, "AA", "<<" + "".join(f"/{k} {v}" for k, v in voci.items()) + ">>" if voci else "null")
 
 
@@ -996,7 +1009,7 @@ def _aspetto(doc, pagina, w, c):
 def _aspetto_riga(doc, pagina, w, c):
     """Il testo iniziale di un campo a una riga, disegnato col carattere scelto (MuPDF sa usare solo quelli normali)."""
     import pymupdf
-    testo = str(c.get("valore") or "").replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
+    testo = _valore_formattato(c).replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
     if not testo or str(c.get("font", "")).startswith("orig:") or pagina.rotation:
         return
     try:
@@ -1036,6 +1049,7 @@ def _scelta(page, c, nome):
             raise ValueError("Scegli un valore presente tra le opzioni di " + nome)
         w.field_value = c["valore"]
     page.add_widget(w)
+    _rifinisci(page.parent, w.xref, c)
     return w
 
 
@@ -1078,10 +1092,13 @@ def _gruppi(doc, gruppi, usati):
                 doc.update_stream(ref,("q 1 w "+cerchio(9)+"S "+(cerchio(5)+"f " if on else "")+"Q").encode())
                 return ref
             doc.xref_set_key(x,"AP",f"<</N<</Off {icona(False)} 0 R /{i} {icona(True)} 0 R>>>>")
-        flags = (1<<15) | (1<<14) | (FF_REQUIRED if any(c.get("obbligatorio") for c in campi) else 0)
+        flags = (1<<15) | (1<<14) | (FF_REQUIRED if any(c.get("obbligatorio") for c in campi) else 0) \
+            | (FF_SOLO_LETTURA if any(c.get("soloLettura") for c in campi) else 0)
+        aiuto = next((str(c["suggerimento"]) for c in campi if c.get("suggerimento")), "")
         kids = " ".join(f"{x} 0 R" for x in figli)
         opt = " ".join(map(pymupdf.get_pdf_str,nomi))
-        doc.update_object(padre,f"<</FT/Btn/Ff {flags}/T {pymupdf.get_pdf_str(gruppo)} /Opt[{opt}]/Kids[{kids}]/V/{attivo}/AnonGruppo true>>")
+        doc.update_object(padre,f"<</FT/Btn/Ff {flags}/T {pymupdf.get_pdf_str(gruppo)} /Opt[{opt}]/Kids[{kids}]/V/{attivo}/AnonGruppo true"
+                          + (f"/TU {pymupdf.get_pdf_str(aiuto[:300])}" if aiuto else "") + ">>")
         obj, key = doc.pdf_catalog(), "AcroForm"
         tipo, v = doc.xref_get_key(obj,key)
         if tipo=="xref":
@@ -1137,7 +1154,7 @@ def _aggiungi(doc, page, c, rect, nome, script=None):
     w.fill_color = None
     if c["tipo"] == "spunta":
         w.field_type = pymupdf.PDF_WIDGET_TYPE_CHECKBOX
-        w.field_value = False
+        w.field_value = bool(c.get("selezionato"))
         w.border_color = (0, 0, 0)
         w.border_width = 0.8
     else:
@@ -1147,9 +1164,12 @@ def _aggiungi(doc, page, c, rect, nome, script=None):
         if c.get("maxlen"):
             w.text_maxlen = int(c["maxlen"])
         _prepara(w,c)
-        if c["tipo"] == "testo" and c.get("formato") == "data":
-            w.script_format = 'AFDate_FormatEx("dd/mm/yyyy");'
-            w.script_stroke = 'AFDate_KeystrokeEx("dd/mm/yyyy");'
+        if c["tipo"] == "testo":
+            f, k = _script_formato(c.get("formato"), _decimali(c))
+            if f:
+                w.script_format = f
+            if k:
+                w.script_stroke = k
         if script:
             w.script_stroke, w.script_change = script[:2]
             if len(script) > 2:
@@ -1162,6 +1182,358 @@ def _aggiungi(doc, page, c, rect, nome, script=None):
         _imposta_obbligatorio(doc, w.xref, True)
     if c["tipo"]=="spunta" and (c.get("bordo") is False or c.get("segno")=="x"):
         _bordo_spunta(doc,page.load_widget(w.xref),c.get("bordo") is not False,c.get("segno"))
+    _rifinisci(doc, w.xref, c)
+    return w
+
+
+# ---------------------------------------------------------------- formati, calcoli, campi ripetuti, firme
+
+FF_SOLO_LETTURA = 1
+NUMERICI = ("numero", "euro", "percento")
+CODA_NUMERO = {"numero": "", "euro": " \\u20ac", "percento": "%"}
+LEGABILI = ("testo", "caselle", "spunta", "menu", "lista")
+OPERAZIONI = {"somma": "SUM", "media": "AVG", "prodotto": "PRD", "differenza": "DIF", "minimo": "MIN", "massimo": "MAX"}
+
+
+def _decimali(c):
+    try:
+        return min(6, max(0, int(c.get("decimali", 0 if c.get("formato") == "percento" else 2))))
+    except (TypeError, ValueError):
+        return 2
+
+
+def _script_formato(formato, dec=2):
+    """(script di formato, script dei tasti) del campo: sono le funzioni standard dei lettori PDF, con la virgola italiana."""
+    if formato == "data":
+        return 'AFDate_FormatEx("dd/mm/yyyy");', 'AFDate_KeystrokeEx("dd/mm/yyyy");'
+    if formato in NUMERICI:
+        arg = f'({dec}, 2, 0, 0, "{CODA_NUMERO[formato]}", false);'
+        return "AFNumber_Format" + arg, "AFNumber_Keystroke" + arg
+    if formato in ("cap", "telefono"):
+        intero, parziale, testo = ((r"/^\d{5}$/", r"/^\d{0,5}$/", "Il CAP ha 5 cifre.") if formato == "cap" else
+                                   (r"/^\+?[\d ().\/-]{5,24}$/", r"/^\+?[\d ().\/-]{0,24}$/", "Scrivi un numero di telefono."))
+        return None, ("/*Anon:%s*/if(event.willCommit){if(event.value!==''&&!%s.test(event.value)){app.alert('%s');event.rc=false;}}"
+                      "else if(!%s.test(AFMergeChange(event))){event.rc=false;}") % (formato, intero, testo, parziale)
+    return None, None
+
+
+def _formato_letto(doc, xref):
+    """(formato, decimali) di un campo gia' nel PDF; i formati che non conosco risultano «libero» e non si toccano."""
+    f, k = _script(doc, xref, "F"), _script(doc, xref, "K")
+    if "AFDate" in f:
+        return "data", 2
+    m = re.search(r'AFNumber_Format\((\d), 2, 0, 0, "([^"]*)", false\)', f)
+    if m:
+        for nome, coda in CODA_NUMERO.items():
+            if m[2] == coda:
+                return nome, int(m[1])
+    m = re.search(r"/\*Anon:(cap|telefono)\*/", k)
+    return (m[1], 2) if m else ("libero", 2)
+
+
+def _numero(testo):
+    """«1.234,50 €» -> Decimal; None se non e' un numero."""
+    from decimal import Decimal, InvalidOperation
+    s = re.sub(r"[\s€%]", "", str(testo or ""))
+    if "," in s or re.fullmatch(r"-?\d{1,3}(\.\d{3})+", s):
+        s = s.replace(".", "").replace(",", ".")
+    if not re.fullmatch(r"[-+]?(\d+\.?\d*|\.\d+)", s):
+        return None
+    try:
+        return Decimal(s)
+    except InvalidOperation:
+        return None
+
+
+def _valore_formattato(c):
+    """Come si vede il valore iniziale (il lettore PDF lo formatta da solo solo quando si scrive)."""
+    from decimal import Decimal, ROUND_HALF_UP
+    v = str(c.get("valore") or "")
+    if c.get("tipo") != "testo" or c.get("formato") not in NUMERICI or not v.strip():
+        return v
+    x = _numero(v)
+    if x is None:
+        raise ValueError(f"In «{c['nome']}» il testo iniziale deve essere un numero.")
+    s = f"{x.quantize(Decimal(1).scaleb(-_decimali(c)), ROUND_HALF_UP):,}"
+    return s.replace(",", "#").replace(".", ",").replace("#", ".") + {"euro": " €", "percento": "%"}.get(c["formato"], "")
+
+
+def _controlla_iniziale(c):
+    v = str(c.get("valore") or "").strip()
+    if c["tipo"] == "testo" and v:
+        _valore_formattato(c)
+        if c.get("formato") == "cap" and not re.fullmatch(r"\d{5}", v):
+            raise ValueError(f"In «{c['nome']}» il CAP iniziale deve avere 5 cifre.")
+
+
+def _js_calcolo(op, nomi, pesi):
+    """I campi vuoti non contano (la media dei voti non deve abbassarsi); il risultato ha la virgola."""
+    return ("/*AnonCalcolo:%s*/(function(){var N=%s,P=%s,v=[],pieni=0;"
+            "for(var i=0;i<N.length;i++){var f=this.getField(N[i]);var s=f?String(f.valueAsString).replace(/[\\s\\u20ac%%]/g,''):'';"
+            "if(s.indexOf(',')>=0||/^-?\\d{1,3}(\\.\\d{3})+$/.test(s)){s=s.replace(/\\./g,'').replace(',','.');}"
+            "if(/^[-+]?(\\d+\\.?\\d*|\\.\\d+)$/.test(s)){v.push(parseFloat(s)*P[i]);pieni++;}else if('%s'==='DIF'){v.push(0);}}"
+            "if(!pieni){event.value='';return;}var r=v[0];for(var k=1;k<v.length;k++){%s}%s"
+            "event.value=String(Math.round(r*1e8)/1e8).replace('.',',');}).call(this);") % (
+        op, json.dumps(nomi), json.dumps(pesi), op,
+        {"SUM": "r+=v[k];", "AVG": "r+=v[k];", "PRD": "r*=v[k];", "DIF": "r-=v[k];", "MIN": "r=Math.min(r,v[k]);", "MAX": "r=Math.max(r,v[k]);"}[op],
+        "r/=v.length;" if op == "AVG" else "")
+
+
+def _calcolo_letto(doc, xref):
+    m = re.match(r"/\*AnonCalcolo:(\w+)\*/\(function\(\)\{var N=(\[.*?\]),P=\[", _script(doc, xref, "C"), re.S)
+    op = next((k for k, v in OPERAZIONI.items() if m and v == m[1]), None)
+    return {"op": op, "nomi": json.loads(m[2])} if op else None
+
+
+def _collega_calcoli_letti(doc, campi):
+    """Dai nomi scritti nello script ai campi dell'elenco (le righe di un riquadro sono un campo solo)."""
+    if not any(c.get("calcolo") for c in campi):
+        return campi
+    nome_di = {w.xref: w.field_name for p in doc for w in p.widgets()}
+    chi = {}
+    for c in campi:
+        for x in c.get("membri") or [c["xref"]]:
+            chi.setdefault(nome_di.get(x), c["xref"])
+    for c in campi:
+        if c.get("calcolo"):
+            c["calcolo"] = {"op": c["calcolo"]["op"], "fonti": list(dict.fromkeys(chi[n] for n in c["calcolo"]["nomi"] if n in chi))}
+    return campi
+
+
+def _ordine_calcoli(campi):
+    """I campi calcolati, prima quelli che servono agli altri. I riferimenti sono gli «uid» dell'editor."""
+    per_uid = {c["uid"]: c for c in campi if c.get("uid") is not None}
+    calcolati, stato = [], {}
+
+    def visita(c):
+        u = c["uid"]
+        if stato.get(u) == 2:
+            return
+        if stato.get(u) == 1:
+            raise ValueError(f"Il calcolo di «{c['nome']}» gira in tondo: un campo non può dipendere da sé stesso.")
+        stato[u] = 1
+        for f in c["calcolo"]["fonti"]:
+            if per_uid[f].get("calcolo"):
+                visita(per_uid[f])
+        stato[u] = 2
+        calcolati.append(c)
+    for c in campi:
+        k = c.get("calcolo")
+        if not k:
+            continue
+        if c["tipo"] != "testo" or k.get("op") not in OPERAZIONI:
+            c["calcolo"] = None
+            continue
+        c["calcolo"] = {"op": k["op"], "fonti": [f for f in k.get("fonti") or [] if f in per_uid and f != c["uid"]]}
+        if not c["calcolo"]["fonti"]:
+            raise ValueError(f"«{c['nome']}» è un campo calcolato: scegli quali campi usare, oppure togli il calcolo.")
+    for c in campi:
+        if c.get("calcolo"):
+            visita(c)
+    return calcolati, per_uid
+
+
+def _peso(c, op):
+    return .01 if op == "prodotto" and c["tipo"] == "testo" and c.get("formato") == "percento" else 1
+
+
+def _calcola_iniziali(calcolati, per_uid):
+    """Il risultato con i valori iniziali: il lettore ricalcola solo quando si scrive."""
+    from decimal import Decimal
+    for c in calcolati:
+        op, v, pieni = c["calcolo"]["op"], [], 0
+        for f in c["calcolo"]["fonti"]:
+            s = per_uid[f]
+            for riga in str(s.get("valore") or "").split("\n"):
+                x = _numero(riga)
+                if x is not None:
+                    v.append(x * Decimal(str(_peso(s, op))))
+                    pieni += 1
+                elif op == "differenza":
+                    v.append(Decimal(0))
+        r = ""
+        if pieni:
+            t = v[0]
+            for x in v[1:]:
+                t = {"somma": t + x, "media": t + x, "prodotto": t * x, "differenza": t - x, "minimo": min(t, x), "massimo": max(t, x)}[op]
+            if op == "media":
+                t /= len(v)
+            r = f"{round(t, 8):f}"
+            r = (r.rstrip("0").rstrip(".") if "." in r else r).replace(".", ",")
+        if r != str(c.get("valore") or ""):
+            c["valore"], c["cambiato"] = r, True
+
+
+def _acroform(doc, chiave):
+    """(oggetto, percorso) di una voce dell'AcroForm, diretto o indiretto che sia."""
+    t, v = doc.xref_get_key(doc.pdf_catalog(), "AcroForm")
+    return (int(v.split()[0]), chiave) if t == "xref" else (doc.pdf_catalog(), "AcroForm/" + chiave)
+
+
+def _elenco_acroform(doc, chiave):
+    obj, key = _acroform(doc, chiave)
+    t, v = doc.xref_get_key(obj, key)
+    if t == "xref":
+        v = doc.xref_object(int(v.split()[0]))
+    return [int(x) for x in re.findall(r"(\d+)\s+\d+\s+R", v)] if t in ("xref", "array") else []
+
+
+def _scrivi_elenco(doc, chiave, xref):
+    obj, key = _acroform(doc, chiave)
+    doc.xref_set_key(obj, key, "[" + " ".join(f"{x} 0 R" for x in xref) + "]")
+
+
+def _scrivi_calcoli(doc, calcolati, per_uid):
+    nome_di = {w.xref: w.field_name for p in doc for w in p.widgets()}
+    ordine = []
+    for c in calcolati:
+        op = c["calcolo"]["op"]
+        nomi, pesi = [], []
+        for f in c["calcolo"]["fonti"]:
+            s = per_uid[f]
+            for x in s.get("_riquadri") or s.get("membri") or [s.get("xref")]:
+                if nome_di.get(x) and nome_di[x] not in nomi:
+                    nomi.append(nome_di[x])
+                    pesi.append(_peso(s, op))
+        campo = _campo_pdf(doc, (c.get("_riquadri") or [c["xref"]])[0])
+        js = _js_calcolo(OPERAZIONI[op], nomi, pesi)
+        if _script(doc, campo, "C") != js:
+            if doc.xref_get_key(campo, "AA")[0] != "dict":
+                doc.xref_set_key(campo, "AA", "<<>>")
+            doc.xref_set_key(campo, "AA/C", _azione(doc, js))
+        ordine.append(campo)
+    vecchi = [x for x in _elenco_acroform(doc, "CO") if x not in ordine and doc.xref_object(x) != "null"
+              and doc.xref_get_key(x, "AA/C")[0] != "null"]
+    if ordine or _elenco_acroform(doc, "CO"):
+        _scrivi_elenco(doc, "CO", vecchi + list(dict.fromkeys(ordine)))
+
+
+def _togli_calcolo(doc, xref):
+    for x in {xref, _campo_pdf(doc, xref)}:
+        if "/*AnonCalcolo:" in _script(doc, x, "C"):
+            doc.xref_set_key(x, "AA/C", "null")
+
+
+def _rifinisci(doc, xref, c):
+    """Suggerimento e sola lettura: valgono per tutti i tipi di campo."""
+    import pymupdf
+    campo = _campo_pdf(doc, xref)
+    aiuto = re.sub(r"\s+", " ", str(c.get("suggerimento") or "")).strip()[:300]
+    doc.xref_set_key(campo, "TU", pymupdf.get_pdf_str(aiuto) if aiuto else "null")
+    t, ff = doc.xref_get_key(campo, "Ff")
+    ff = int(ff) if t == "int" else 0
+    doc.xref_set_key(campo, "Ff", str(ff | FF_SOLO_LETTURA if c.get("soloLettura") else ff & ~FF_SOLO_LETTURA))
+
+
+def _unisci_ripetuti(doc, xref):
+    """Lo stesso campo in piu' punti: un solo campo «padre» con un riquadro per pagina, cosi' il valore e' uno."""
+    padre = _campo_pdf(doc, xref[0])
+    if padre == xref[0]:                        # campo e riquadro nello stesso oggetto: li divido
+        padre = doc.get_new_xref()
+        voci = []
+        for k in ("FT", "Ff", "T", "V", "DA", "Q", "MaxLen", "Opt", "TU", "AA"):
+            t, v = doc.xref_get_key(xref[0], k)
+            if t != "null":
+                voci.append(f"/{k} {_testo_pdf(v) if t == 'string' else v}")
+                doc.xref_set_key(xref[0], k, "null")
+        doc.update_object(padre, f"<<{' '.join(voci)}>>")
+    vecchi = {x for w in xref for x in (w, _campo_pdf(doc, w))} - {padre}
+    for x in xref:
+        for k in ("FT", "Ff", "T", "V", "MaxLen", "Opt", "TU", "AA"):
+            doc.xref_set_key(x, k, "null")
+        doc.xref_set_key(x, "Parent", f"{padre} 0 R")
+    doc.xref_set_key(padre, "Kids", "[" + " ".join(f"{x} 0 R" for x in xref) + "]")
+    doc.xref_set_key(padre, "AnonRipetuto", "true")
+    campi = [x for x in _elenco_acroform(doc, "Fields") if x not in vecchi and x != padre]
+    _scrivi_elenco(doc, "Fields", campi + [padre])
+
+
+def _testo_pdf(v):
+    import pymupdf
+    return pymupdf.get_pdf_str(v)
+
+
+def _ripetuti_da_rifare(doc, campi):
+    """Legami da ricostruire: ci sono riquadri nuovi, cambiati, tolti o staccati. Restituisce (legami, padri vecchi, xref)."""
+    gruppi, padri = {}, {}
+    for c in campi:
+        if c.get("legame") and c["tipo"] in LEGABILI:
+            gruppi.setdefault(c["legame"], []).append(c)
+    for p in doc:
+        for w in p.widgets():
+            x = _campo_pdf(doc, w.xref)
+            if x != w.xref and doc.xref_get_key(x, "AnonRipetuto")[1] == "true":
+                padri.setdefault(x, []).append(w.xref)
+    per_xref = {c["xref"]: c for c in campi if c.get("xref")}
+    rifare, vecchi, toccati = set(), set(), set()
+    for legame, lista in gruppi.items():
+        if any(c.get("cambiato") or not c.get("xref") for c in lista):
+            rifare.add(legame)
+    for padre, figli in padri.items():
+        presenti = [per_xref.get(x) for x in figli]
+        legami = {c.get("legame") if c else None for c in presenti}
+        if len(legami) != 1 or None in legami or legami & rifare:
+            vecchi.add(padre)
+            rifare |= legami - {None}
+            toccati.update(figli)
+    for legame in rifare:
+        toccati.update(c["xref"] for c in gruppi.get(legame, []) if c.get("xref"))
+    return rifare, vecchi, toccati
+
+
+def _immagine_firma(dati):
+    """La firma arriva dalla pagina come PNG: la controllo prima di metterla nel PDF."""
+    import binascii
+    import pymupdf
+    try:
+        png = base64.b64decode(str(dati).split(",", 1)[-1], validate=True)
+        if len(png) > 12 * 1024 * 1024 or png[:8] != b"\x89PNG\r\n\x1a\n":
+            raise ValueError
+        pix = pymupdf.Pixmap(png)
+        if pix.width * pix.height > 20_000_000:
+            raise ValueError
+    except (binascii.Error, ValueError, RuntimeError):
+        raise ValueError("L'immagine della firma non è valida: ricaricala.") from None
+    return png
+
+
+CODA_IMMAGINE = "_af_image"        # i lettori PDF riconoscono da qui i campi in cui si puo' caricare un'immagine
+
+
+def _campo_firma(doc, page, c, nome):
+    """Campo vuoto da firmare: «carica» = chi compila ci clicca e sceglie l'immagine; «digitale» = firma con certificato."""
+    import pymupdf
+    w = pymupdf.Widget()
+    w.field_type = pymupdf.PDF_WIDGET_TYPE_TEXT
+    w.field_name = nome
+    w.rect = pymupdf.Rect(c["rect"])
+    w.border_color = w.fill_color = None
+    page.add_widget(w)
+    x, L, H = w.xref, w.rect.width, w.rect.height
+    campo = _campo_pdf(doc, x)
+    for o in {x, campo}:
+        for k in ("V", "DA", "Q", "MaxLen", "AA", "AP", "MK", "BS", "Border"):
+            doc.xref_set_key(o, k, "null")
+    obbligatorio = FF_REQUIRED if c.get("obbligatorio") else 0
+    digitale = c.get("modo") == "digitale"
+    doc.xref_set_key(campo, "FT", "/Sig" if digitale else "/Btn")
+    doc.xref_set_key(campo, "Ff", str(obbligatorio if digitale else obbligatorio | 1 << 16))
+    ref = doc.get_new_xref()
+    if digitale:
+        doc.update_object(ref, f"<</Type/XObject/Subtype/Form/BBox[0 0 {L} {H}]/Resources<<>>>>")
+        doc.update_stream(ref, b"q Q")
+    else:
+        scritta = "Clicca per inserire la firma"
+        f = pymupdf.Font("helv")
+        dim = max(4, min(10, H * .5, (L - 8) / f.text_length(scritta, 1)))
+        risorsa = page.insert_font(fontname="helv")
+        doc.update_object(ref, f"<</Type/XObject/Subtype/Form/BBox[0 0 {L} {H}]/Resources<</Font<</F0 {risorsa} 0 R>>>>>>")
+        doc.update_stream(ref, (f"q .45 .5 .6 RG .6 w [3 2] 0 d .5 .5 {L-1} {H-1} re S Q BT /F0 {dim} Tf .35 .4 .5 rg "
+                                f"{(L-f.text_length(scritta, dim))/2:.3f} {H/2-.34*dim:.3f} Td ({scritta}) Tj ET").encode("ascii"))
+        doc.xref_set_key(x, "MK", f"<</TP 1/I {ref} 0 R/IF<</SW/A/S/P/A[.5 .5]/FB true>>>>")
+        doc.xref_set_key(x, "H", "/N")
+        doc.xref_set_key(x, "A", _azione(doc, "event.target.buttonImportIcon();"))
+    doc.xref_set_key(x, "AP", f"<</N {ref} 0 R>>")
     return w
 
 
@@ -1226,7 +1598,7 @@ def _riquadro_in_righe(c):
             "rect": [x0, y0 + alto, x1, y0 + alto + n * passo], "_blocco": blocco}
 
 
-def crea(id_, campi):
+def crea(id_, campi, firme=None):
     import pymupdf
     import salva_pdf
     if id_ not in file_caricati:
@@ -1236,7 +1608,14 @@ def crea(id_, campi):
     rotazioni = [p.rotation for p in doc]
     for p in doc:
         p.set_rotation(0)
+    calcolati, per_uid = _ordine_calcoli(campi)
+    _calcola_iniziali(calcolati, per_uid)
+    for c in campi:
+        _controlla_iniziale(c)
     campi = [_riquadro_in_righe(c) for c in campi]
+    calcolati = [c for c in calcolati if 0 <= int(c["pagina"]) < len(doc)]
+    per_uid = {c["uid"]: c for c in campi if c.get("uid") is not None}      # i riquadri ora sono divisi in righe
+    legami, padri_vecchi, staccati = _ripetuti_da_rifare(doc, campi)
     tenuti = {x: c for c in campi if c.get("xref") for x in (c.get("membri") or [c["xref"]])}
     radio_presenti = {w.xref for p in doc for w in p.widgets() if w.field_type==pymupdf.PDF_WIDGET_TYPE_RADIOBUTTON
                       and doc.xref_get_key(_campo_pdf(doc,w.xref),"AnonGruppo")[1]=="true"}
@@ -1254,7 +1633,7 @@ def crea(id_, campi):
             if c.get("membri") and not c.get("cambiato"):
                 nomi_usati.add(w.field_name)
                 continue
-            rifare = c.get("cambiato") and (c.get("membri") or c["tipo"] in ("paragrafo","menu","lista") or c.get("fisso") or c.get("tipo_originale", c["tipo"]) != c["tipo"]
+            rifare = w.xref in staccati or c.get("cambiato") and (c.get("membri") or c["tipo"] in ("paragrafo","menu","lista","firma") or c.get("fisso") or c.get("tipo_originale", c["tipo"]) != c["tipo"]
                                              or c["pagina"] != p.number)
             if rifare or (ricrea_radio and w.xref in radio_presenti):
                 p.delete_widget(w)
@@ -1276,6 +1655,8 @@ def crea(id_, campi):
                     _bordo_spunta(doc,w,c.get("bordo") is not False,c.get("segno"))
                 if bool(w.field_flags & FF_REQUIRED) != bool(c.get("obbligatorio")):
                     _imposta_obbligatorio(doc, w.xref, c.get("obbligatorio"))
+                if c["tipo"] != "altro":
+                    _rifinisci(doc, w.xref, c)
                 continue
             w.rect = pymupdf.Rect(c["rect"])
             if c["tipo"] in ("testo", "riquadro", "caselle"):
@@ -1284,16 +1665,21 @@ def crea(id_, campi):
                 _prepara(w,c)
             w.update()
             _imposta_testo(doc, w.xref, c, multilinea=c["tipo"] == "riquadro")
-            _imposta_formato(doc, w.xref, "data" if c["tipo"] == "testo" and c.get("formato") == "data" else "libero")
+            _imposta_formato(doc, w.xref, c.get("formato") or "libero" if c["tipo"] == "testo" else "libero", _decimali(c))
+            if not c.get("calcolo"):
+                _togli_calcolo(doc, w.xref)
+            _rifinisci(doc, w.xref, c)
             _aspetto(doc,p,w,c)
             con_valore = con_valore or bool(w.field_value)
     for c in da_rifare:
         c["xref"] = c["membri"] = None
+    if padri_vecchi:
+        _scrivi_elenco(doc, "Fields", [x for x in _elenco_acroform(doc, "Fields") if x not in padri_vecchi])
     _rinomina_paragrafi(doc, rinomina, nomi_usati)
     _rinomina(doc, rinomina, nomi_usati)
     _risorse_font(doc)
     # 2) campi nuovi
-    gruppi = {}
+    gruppi, ripetuti, immagini = {}, {}, {}
     creati = 0
     for c in campi:
         if c.get("xref") or c["tipo"] == "altro":
@@ -1301,14 +1687,32 @@ def crea(id_, campi):
         if not 0 <= int(c["pagina"]) < len(doc):
             continue
         page = doc[int(c["pagina"])]
+        if c["tipo"] == "firma" and c.get("modo") == "immagine":
+            chiave = str(c.get("immagine"))
+            if not page.is_wrapped:
+                page.wrap_contents()             # altrimenti la firma seguirebbe le trasformazioni lasciate aperte dalla pagina
+            if chiave not in immagini:
+                immagini[chiave] = page.insert_image(pymupdf.Rect(c["rect"]), stream=_immagine_firma((firme or {}).get(chiave)), keep_proportion=False)
+            else:
+                page.insert_image(pymupdf.Rect(c["rect"]), xref=immagini[chiave], keep_proportion=False)
+            creati += 1
+            continue
         base = nome_valido(c.get("nome")) or "Campo"
+        if c["tipo"] == "firma" and c.get("modo") != "digitale":
+            base += CODA_IMMAGINE
         nome, k = base, 2
         while nome in nomi_usati or any(u.startswith(nome + " riga ") for u in nomi_usati):
-            nome = f"{base} {k}"
+            nome = f"{base} {k}" if not base.endswith(CODA_IMMAGINE) else f"{base[:-len(CODA_IMMAGINE)]} {k}{CODA_IMMAGINE}"
             k += 1
         nomi_usati.add(nome)
+        if c.get("legame") in legami and c["tipo"] in LEGABILI:
+            ripetuti.setdefault(c["legame"], []).append(c)
         if c["tipo"] == "radio":
             gruppi.setdefault(nome_valido(c.get("gruppo","")),[]).append(c)
+            creati += 1
+        elif c["tipo"] == "firma":
+            c["_riquadri"] = [_campo_firma(doc, page, c, nome).xref]
+            _rifinisci(doc, c["_riquadri"][0], c)
             creati += 1
         elif c["tipo"] in ("menu","lista"):
             c["_riquadri"] = [_scelta(page,c,nome).xref]
@@ -1339,6 +1743,10 @@ def crea(id_, campi):
             c["_riquadri"] = [_aggiungi(doc, page, c, c["rect"], nome).xref]
             creati += 1
     _gruppi(doc,gruppi,nomi_usati)
+    for lista in ripetuti.values():
+        if len(lista) > 1:
+            _unisci_ripetuti(doc, [c["_riquadri"][0] for c in lista])
+    _scrivi_calcoli(doc, calcolati, per_uid)
     _ordine_tab(doc, campi)
     for p, rot in zip(doc, rotazioni):
         p.set_rotation(rot)

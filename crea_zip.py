@@ -17,7 +17,7 @@ nome = f"Anonimizzatore_{datetime.datetime.now():%Y-%m-%d_%H%M%S}{'_con_modello'
 destinazione = cartella / nome
 FILE_PRINCIPALI = ["app.py", "documenti.py", "comprimi.py", "aggiornamenti.py", "aggiorna.py", "crea_zip.py",
                    "regole_privacy.py", "scarica_modello.py", "anonimizza.html", "comprimi.html", "aggiornamenti.html",
-                   "unisci.py", "pulisci.py", "immagini.py", "spezza_testo.py", "lingue_ocr.py", "salva_pdf.py", "moduli.py", "moduli.html", "unisci.html", "pulisci.html", "immagini.html",
+                   "unisci.py", "pulisci.py", "immagini.py", "spezza_testo.py", "lingue_ocr.py", "salva_pdf.py", "modifica.py", "modifica.html", "moduli.py", "moduli.html", "unisci.html", "pulisci.html", "immagini.html",
                    "AVVIA.bat", "AVVIA_CON_FINESTRA.bat", "INSTALLA.bat", "AGGIORNA.bat", "CREA_ZIP.bat", "LEGGIMI.txt", "crea_bat.py"]
 LEGALI = ["LICENSE", "AVVISI_LEGALI.md", "README.md",          # dalla cartella «pubblico»
           "installa.ps1", "disinstalla.ps1", "SCARICA_E_INSTALLA.bat", "DISINSTALLA.bat"]

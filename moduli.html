@@ -168,6 +168,26 @@
   #strumenti #modalita,#scrivi,#pdfProva button {background:#4941bd;color:white;border:1px solid #443eac}
   #strumenti #modalita[aria-pressed=true] {background:#166250;border-color:#166250}
   #scrivi {display:block;margin-top:6px}
+  #dlgFirma {width:min(560px,94vw);border:0;border-radius:12px;padding:20px 24px;box-shadow:0 12px 50px #1b1f4a55}
+  #dlgFirma::backdrop {background:#1b1f4a66}
+  #dlgFirma h2 {margin:0 0 8px}
+  #firme {display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+  #firme button {width:150px;height:76px;padding:6px;background:#fff;border:1.5px solid #cbd4e4;border-radius:8px;cursor:pointer;margin:0}
+  #firme button:is(:hover,:focus-visible) {border-color:#4941bd;outline:0}
+  #firme img {width:100%;height:100%;object-fit:contain}
+  .campo.firma {background:#2b6cb014;border:1.5px dashed #2b6cb0;overflow:visible}
+  .campo.firma.immagine {background:none;border:1px dashed transparent}
+  .campo.firma.immagine:is(:hover,.scelto) {border-color:#2b6cb0}
+  .campo.firma .disegno {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none}
+  .campo.firma .invito {position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:#2b5080;pointer-events:none;overflow:hidden;text-align:center}
+  .campo.firma:not(.scelto) .maniglia,.campo.firma .etichetta {display:none}
+  .campo.fonte {outline:3px solid #0b9a66 !important;background:#0b9a6630}
+  .campo .legata {position:absolute;right:1px;top:0;font-size:9px;line-height:1;pointer-events:none}
+  .calcola .campo {cursor:pointer}
+  .pagina .simulato[readonly] {background:#8a93a51c}
+  .pagina .simulato.errato {outline:2px solid #D11A2A}
+  .pagina img.simulato {outline:0;background:none}
+  #extra_ripeti {margin-top:12px;padding-top:8px;border-top:1px solid #eee}
   .campo.spunta .segno {position:absolute;inset:0;display:grid;place-items:center;line-height:1;color:#0d806488;pointer-events:none;overflow:hidden}
   .pagina .simulato[type=checkbox].croce:checked::after {width:auto;height:100%;margin:0;transform:none;border:0;
     background:linear-gradient(45deg,transparent 44%,#151525 44% 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,#151525 44% 56%,transparent 56%)}
@@ -226,7 +246,7 @@
   <h1>📝 Prepara modulo</h1>
   <div class="strumenti">
     <button class="scorri" hidden aria-label="Voci precedenti">‹</button>
-    <nav aria-label="Strumenti"><a href="/"><span class="icona" aria-hidden="true">🕵️ </span>Anonimizza</a> <a href="/comprimi"><span class="icona" aria-hidden="true">🗜️ </span>Comprimi</a> <a href="/pagine"><span class="icona" aria-hidden="true">📑 </span>Pagine</a> <a href="/pulisci"><span class="icona" aria-hidden="true">🧹 </span>Dati nascosti</a> <a href="/immagini"><span class="icona" aria-hidden="true">🖼️ </span>Immagini</a> <a href="/moduli" class="attivo" aria-current="page"><span class="icona" aria-hidden="true">📝 </span>Moduli</a> <a href="/aggiornamenti"><span class="icona" aria-hidden="true">🔄 </span>Aggiornamenti</a></nav>
+    <nav aria-label="Strumenti"><a href="/"><span class="icona" aria-hidden="true">🕵️ </span>Anonimizza</a> <a href="/comprimi"><span class="icona" aria-hidden="true">🗜️ </span>Comprimi</a> <a href="/pagine"><span class="icona" aria-hidden="true">📑 </span>Pagine</a> <a href="/pulisci"><span class="icona" aria-hidden="true">🧹 </span>Dati nascosti</a> <a href="/immagini"><span class="icona" aria-hidden="true">🖼️ </span>Immagini</a> <a href="/modifica"><span class="icona" aria-hidden="true">✏️ </span>Modifica</a> <a href="/moduli" class="attivo" aria-current="page"><span class="icona" aria-hidden="true">📝 </span>Moduli</a> <a href="/aggiornamenti"><span class="icona" aria-hidden="true">🔄 </span>Aggiornamenti</a></nav>
     <button class="scorri" hidden aria-label="Voci successive">›</button>
   </div>
   <button type="button" data-schermo aria-pressed="false" title="Tutto schermo" aria-label="Tutto schermo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg><span>Tutto schermo</span></button>
@@ -291,6 +311,7 @@ document.getElementById("spegni").onclick = async () => {
     <button data-nuovo="lista">☷ Elenco</button>
     <button data-nuovo="paragrafo" title="Più righe con interlinea a scelta">¶ Righe collegate</button>
     <button data-nuovo="spunta" title="Casella da spuntare">☑ Checkbox</button>
+    <button id="btnFirma" title="Metti la tua firma, oppure un campo da far firmare">✍ Firma</button>
     </div><div class="gruppo"><button id="trova" title="Aggiunge i campi trovati da soli (non tocca quelli che ci sono già)">Trova campi</button>
     <button id="annulla" title="Annulla l'ultima modifica (Ctrl+Z)" disabled>↶ Annulla</button>
     <button id="soloPagina">Pagina</button>
@@ -312,6 +333,19 @@ document.getElementById("spegni").onclick = async () => {
   <dialog id="pdfProva"><div><strong>PDF generato</strong><span>Le prove di compilazione non modificano il progetto.</span>
   <a id="linkProva" target="_blank" rel="noopener">Apri in una scheda</a><button id="chiudiProva">Torna alle modifiche</button></div>
   <iframe title="Anteprima del PDF generato"></iframe></dialog>
+
+  <dialog id="dlgFirma" aria-labelledby="titoloFirma">
+    <h2 id="titoloFirma">Firma</h2>
+    <p><b>Metti la tua firma</b><br><span class="piccolo">Carica una o più immagini (anche la foto di una firma su carta bianca), poi clicca quella da mettere sul foglio. Puoi usarla tutte le volte che vuoi.</span></p>
+    <div id="firme"></div><p id="senzaFirme" class="piccolo">Nessuna firma caricata.</p>
+    <div class="scelte"><button id="caricaFirma">Carica immagini…</button></div>
+    <p id="erroreFirma" class="erroreRighe" aria-live="polite"></p>
+    <input type="file" id="fileFirma" accept="image/png,image/jpeg,image/webp,image/bmp" multiple hidden>
+    <p><b>Oppure fai firmare chi compila</b></p>
+    <div class="scelte"><button data-firma="carica">Campo per la sua immagine</button> <button data-firma="digitale">Firma digitale con certificato</button></div>
+    <p class="piccolo">Le immagini restano in questa pagina: alla chiusura si cancellano.</p>
+    <div class="scelte" style="justify-content:end"><button id="chiudiFirma">Chiudi</button></div>
+  </dialog>
 
   <div id="lavoro">
     <div id="pagine"></div>
@@ -348,6 +382,7 @@ document.getElementById("spegni").onclick = async () => {
           <option value="menu">Menu a tendina</option>
           <option value="lista">Elenco</option>
           <option value="spunta">Checkbox (spunta)</option>
+          <option value="firma" disabled>Firma</option>
           <option value="altro" disabled>Altro (già presente)</option>
         </select>
         <div id="misure">
@@ -355,6 +390,12 @@ document.getElementById("spegni").onclick = async () => {
             <div><label for="m_altezza">Altezza (mm)</label><input type="number" id="m_altezza" min="1" step="0.1"></div></div>
           <p class="piccolo" id="m_nota" style="margin:4px 0 0"></p>
         </div>
+        <div id="extra_firma" hidden>
+          <label><input id="sfondo" type="checkbox"> Togli lo sfondo (carta)</label>
+          <div class="scelte"><button id="cambiaFirma">Cambia immagine…</button></div>
+          <p class="piccolo">Tira l’angolo blu per ingrandirla o rimpicciolirla: le proporzioni restano. Nel PDF finito la firma fa parte della pagina.</p>
+        </div>
+        <p id="extra_firma_campo" class="piccolo" hidden></p>
         <div id="extra_spunta" hidden><label for="segno">Segno quando è selezionata</label>
           <select id="segno"><option value="v">✓ Spunta</option><option value="x">✕ Croce (X)</option></select>
           <label><input id="bordo" type="checkbox"> Mostra bordo nel PDF</label>
@@ -419,10 +460,25 @@ document.getElementById("spegni").onclick = async () => {
               quando una riga è piena si va a capo da soli. Cambiando l'interlinea il paragrafo si allunga o si accorcia.</p>
           </div>
           <div id="limiti"><label>Contenuto</label>
-          <select id="p_formato"><option value="libero">Libero</option><option value="data">Data (gg/mm/aaaa)</option></select>
+          <select id="p_formato"><option value="libero">Libero</option><option value="data">Data (gg/mm/aaaa)</option><option value="numero">Numero</option><option value="euro">Euro (€)</option>
+            <option value="percento">Percentuale (%)</option><option value="cap">CAP (5 cifre)</option><option value="telefono">Telefono</option></select>
+          <div id="riga_decimali" hidden><label for="p_decimali">Cifre dopo la virgola</label><input type="number" id="p_decimali" min="0" max="6" step="1"></div>
+          <div id="extra_calcolo" hidden><label for="p_calcolo">Calcolo automatico</label>
+            <select id="p_calcolo"><option value="">Nessuno</option><option value="somma">Somma</option><option value="media">Media</option><option value="prodotto">Prodotto</option>
+              <option value="differenza">Differenza (il primo meno gli altri)</option><option value="minimo">Il più piccolo</option><option value="massimo">Il più grande</option></select>
+            <div id="fonti" hidden><div class="scelte" style="margin-top:6px"><button id="scegli_fonti">Scegli i campi</button></div>
+              <p id="elenco_fonti" class="piccolo" style="margin:4px 0"></p>
+              <p class="piccolo" style="margin:4px 0">I campi vuoti non contano. Nel prodotto le percentuali valgono come percentuali: 200 × 22% = 44.</p></div></div>
           <label>Numero massimo di caratteri (0 = nessun limite)</label><input type="number" id="p_maxlen" min="0" max="9999"></div>
         </div>
-        <label style="margin-top:12px"><input type="checkbox" id="p_obbl"> Obbligatorio</label>
+        <div id="extra_comuni"><label for="p_aiuto">Suggerimento per chi compila</label><input type="text" id="p_aiuto" maxlength="300" placeholder="Compare passando sul campo">
+          <label style="margin-top:12px"><input type="checkbox" id="p_lettura"> Sola lettura (si vede ma non si modifica)</label></div>
+        <label id="riga_obbl"><input type="checkbox" id="p_obbl"> Obbligatorio</label>
+        <div id="extra_ripeti" hidden><label for="ripeti_dove">Ripeti su altre pagine</label>
+          <select id="ripeti_dove"><option value="tutte">Su tutte le pagine</option><option value="dopo">Su quelle dopo questa</option><option value="scelte">Solo sulle pagine…</option></select>
+          <input type="text" id="ripeti_pagine" placeholder="2, 4-6" aria-label="Pagine" hidden>
+          <div class="scelte" style="margin-top:6px"><button id="ripeti">Ripeti</button><button id="scollega" hidden>Scollega questo</button></div>
+          <p id="legato" class="piccolo" style="margin:6px 0 0" hidden></p><p id="ripeti_esito" class="piccolo" style="margin:6px 0 0" aria-live="polite"></p></div>
       </div></div>
       <hr style="border:0;border-top:1px solid #eee;margin:14px 0 8px">
       <b>Campi (<span id="conta">0</span>)</b>
@@ -453,6 +509,9 @@ async function carica(f) {
     if (r.errore) { $("esito").innerHTML = `<div class="errore">${esc(r.errore)}</div>`; return; }
     doc = r; inizializzaVista(); storia = []; scelti.clear(); prossimo = 1;
     campi = r.esistenti.map(c => ({ ...c, uid: prossimo++, tipo_originale: c.tipo }));
+    const uidDi = new Map(campi.map(c => [c.xref, c.uid]));
+    for (const c of campi) if (c.calcolo) c.calcolo.fonti = c.calcolo.fonti.map(x => uidDi.get(x));
+    modoCalcolo(null);
     let msg;
     if (r.esistenti.length) {
       msg = `✅ Il PDF ha già <b>${r.esistenti.length}</b> campi: li vedi e li puoi modificare.` +
@@ -498,15 +557,19 @@ function aggiorna() {
   const ripristina = attivo?.classList.contains("diretto") ? [attivo.dataset.uid,attivo.selectionStart,attivo.selectionEnd,attivo.scrollTop] : null;
   document.querySelectorAll(".campo").forEach(e => e.remove());
   const doppi = sovrapposti(), posti = {};
+  const calcolato = campi.find(c => c.uid === calcolando) || (scelti.size === 1 ? campi.find(c => scelti.has(c.uid)) : null);
+  const fonti = new Set(calcolato?.calcolo?.fonti);
   $("sovrapposti").hidden = !doppi.size;
   $("sovrapposti").textContent = `⚠️ ${doppi.size} campi si sovrappongono: mostra`;
   for (const c of campi) {
-    const posto = posti[c.pagina] = (posti[c.pagina] || 0) + 1;
+    const posto = firmaMessa(c) ? 0 : posti[c.pagina] = (posti[c.pagina] || 0) + 1;
     const pag = document.querySelector(`.pagina[data-n="${c.pagina}"]`); if (!pag) continue;
     const [x0, y0, x1, y1] = c.rect, e = document.createElement("div");
     e.className = "campo " + c.tipo + (scelti.has(c.uid) ? " scelto" : "") + (doppi.has(c.uid) ? " sovrapposto" : "");
     Object.assign(e.style, { left: x0 * scala + "px", top: y0 * scala + "px", width: (x1 - x0) * scala + "px", height: (y1 - y0) * scala + "px" });
-    e.title = c.nome; e.dataset.uid=c.uid;
+    e.title = c.suggerimento ? c.nome + " – " + c.suggerimento : c.nome; e.dataset.uid=c.uid;
+    if (fonti.has(c.uid)) e.classList.add("fonte");
+    if (firmaMessa(c)) e.classList.add("immagine");
     if(c.tipo==="spunta" && c.bordo===false)e.classList.add("senzaBordo");
     let interno = "";
     if (["caselle","riquadro","menu","lista","paragrafo"].includes(c.tipo) || (c.tipo==="testo" && (c.valore || scelti.has(c.uid)))) {   // anteprima del formato
@@ -529,12 +592,15 @@ function aggiorna() {
             `<div class="prova" style="${stile};top:${(r[3] - y0) * scala - dim * 1.25}px">${scritte ? esc(scritte[nr++] || "") : "Testo di prova del paragrafo, riga dopo riga…"}</div>`;
         }
       } else {
-        interno = `<div class="prova" style="${stile};top:${Math.max(0, ((y1 - y0) * scala - dim * 1.2) / 2)}px">${c.valore ? esc(c.valore) : "Mario Rossi 12/03/2026"}</div>`;
+        interno = `<div class="prova" style="${stile};top:${Math.max(0, ((y1 - y0) * scala - dim * 1.2) / 2)}px">${c.valore ? esc(mostraValore(c, c.valore)) : c.calcolo ? "= " + $("p_calcolo").querySelector(`[value="${c.calcolo.op}"]`).textContent.split(" (")[0] : esc({ numero: mostraValore(c, "1234,5"), euro: mostraValore(c, "1234,5"), percento: mostraValore(c, "22"), cap: "00100", telefono: "06 1234567" }[c.formato] || "Mario Rossi 12/03/2026")}</div>`;
       }
     }
     e.innerHTML = interno + `<span class="etichetta">${esc(c.nome)}</span>` + (c.tipo === "spunta" ? "" : '<div class="maniglia"></div>');
     if (c.tipo === "spunta") e.innerHTML += `<span class="segno" style="font-size:${Math.min(x1 - x0, y1 - y0) * scala * .9}px">${c.segno === "x" ? "✕" : "✓"}</span><div class="maniglia"></div>`;
-    if (ordinando) e.innerHTML += `<span class="posto${posto <= (contatori[c.pagina] || 0) ? " fatto" : ""}">${posto}</span>`;
+    if (c.legame) e.innerHTML += '<span class="legata">🔗</span>';
+    if (firmaMessa(c)) e.insertAdjacentHTML("afterbegin", `<img class="disegno" src="${firme[c.immagine].src}" alt="">`);
+    else if (c.tipo === "firma") e.insertAdjacentHTML("afterbegin", `<span class="invito">✍ ${c.modo === "digitale" ? "Firma digitale" : "Clicca per inserire la firma"}</span>`);
+    if (ordinando && posto) e.innerHTML += `<span class="posto${posto <= (contatori[c.pagina] || 0) ? " fatto" : ""}">${posto}</span>`;
     e.onmousedown = ev => iniziaTrascina(ev, c, e);
     pag.appendChild(e);
     const input=e.querySelector(".diretto");
@@ -542,7 +608,7 @@ function aggiorna() {
   }
   $("conta").textContent = campi.length;
   $("elenco").innerHTML = [...campi].sort((a, b) => a.pagina - b.pagina).map(c => `<div data-uid="${c.uid}" class="${scelti.has(c.uid) ? "scelto" : ""}">` +
-    `${{ caselle:"▥",radio:"◉",menu:"▾",lista:"☷",testo: "✏️", paragrafo: "¶", riquadro: "▭", spunta: "☑", altro: "•" }[c.tipo]} p.${c.pagina + 1} · ${esc(c.nome)}</div>`).join("");
+    `${{ caselle:"▥",radio:"◉",menu:"▾",lista:"☷",testo: "✏️", paragrafo: "¶", riquadro: "▭", spunta: "☑", firma: "✍", altro: "•" }[c.tipo]} p.${c.pagina + 1} · ${esc(c.nome)}</div>`).join("");
   $("elimina").disabled = $("duplica").disabled = !scelti.size;
   $("annulla").disabled = !storia.length;
   $("selezionati").textContent=scelti.size===1 ? "1 campo" : scelti.size ? scelti.size+" campi" : "";
@@ -552,6 +618,7 @@ function aggiorna() {
 $("elenco").onclick = e => {
   const d = e.target.closest("[data-uid]"); if (!d) return;
   const uid = +d.dataset.uid;
+  if (calcolando !== null) { usaNelCalcolo(campi.filter(c => c.uid === uid), true); return; }
   if (e.shiftKey) scelti.has(uid) ? scelti.delete(uid) : scelti.add(uid); else { scelti.clear(); scelti.add(uid); }
   aggiorna();
   document.querySelector(".campo.scelto")?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -580,7 +647,8 @@ function ordineLettura(lista) {
     const r = rigaDi(c), ultima = righe.at(-1);
     if (ultima && stessaRiga(ultima, r)) ultima.campi.push(c); else righe.push({ ...r, campi: [c] });
   }
-  return righe.flatMap(r => r.campi.sort((a, b) => a.rect[0] - b.rect[0]));
+  const ordinati = righe.flatMap(r => r.campi.sort((a, b) => a.rect[0] - b.rect[0]));
+  return [...ordinati.filter(c => !firmaMessa(c)), ...ordinati.filter(firmaMessa)];   // le immagini non si compilano: in fondo
 }
 function riordina(pagina, lista) {
   let k = 0;
@@ -588,7 +656,8 @@ function riordina(pagina, lista) {
 }
 function inserisci(nuovo) {                        // un campo nuovo prende il posto giusto, non l'ultimo
   const r = rigaDi(nuovo);
-  let dove = campi.findIndex(c => {
+  let dove = firmaMessa(nuovo) ? -1 : campi.findIndex(c => {
+    if (c.pagina === nuovo.pagina && firmaMessa(c)) return true;
     if (c.pagina !== nuovo.pagina) return false;
     const x = rigaDi(c);
     return stessaRiga(r, x) ? nuovo.rect[0] < c.rect[0] : r.y < x.y;
@@ -604,6 +673,7 @@ function modoOrdine(si) {
   $("pannello-ordine").hidden = !si; $("pannello-campo").hidden = si;
 }
 function numera(c) {
+  if (firmaMessa(c)) return;
   const fatti = contatori[c.pagina] || 0, lista = campi.filter(x => x.pagina === c.pagina), ora = lista.indexOf(c);
   if (ora < fatti) return;                         // gia' numerato
   salvaStato();
@@ -623,7 +693,7 @@ $("ordine-lettura").onclick = () => {
 // ------------------------------------------------------------ campi sovrapposti
 function sovrapposti() {
   const trovati = new Set(), pezzi = {};
-  for (const c of campi) (pezzi[c.pagina] ||= []).push(...(c.tipo === "paragrafo" ? righeParagrafo(c) : [c.rect]).map(r => ({ r, uid: c.uid })));
+  for (const c of campi) if (!firmaMessa(c)) (pezzi[c.pagina] ||= []).push(...(c.tipo === "paragrafo" ? righeParagrafo(c) : [c.rect]).map(r => ({ r, uid: c.uid })));
   for (const lista of Object.values(pezzi)) {
     lista.sort((a, b) => a.r[1] - b.r[1]);
     lista.forEach((a, i) => {
@@ -649,7 +719,7 @@ function ingombro(lista) {
 function duplica() {
   const scelta = campi.filter(c => scelti.has(c.uid)), sel = scelta.filter(c => c.tipo !== "altro");
   if (!sel.length) {
-    if (scelta.length) $("esito").innerHTML = '<div class="avviso">Firme e pulsanti già presenti nel PDF non si possono duplicare.</div>';
+    if (scelta.length) $("esito").innerHTML = '<div class="avviso">Firme già apposte e pulsanti già presenti nel PDF non si possono duplicare.</div>';
     return;
   }
   salvaStato(); scelti.clear();
@@ -662,7 +732,7 @@ function duplica() {
       const copia = JSON.parse(JSON.stringify(c));
       const base = c.nome.replace(/ riga \d+$/, "").replace(/ \d+$/, "") || "Campo", usati = new Set(campi.map(x => x.nome));
       let k = 2; while (usati.has(`${base} ${k}`)) k++;
-      delete copia.tipo_originale; delete copia.selezionato; delete copia.membri;
+      delete copia.tipo_originale; delete copia.selezionato; delete copia.membri; delete copia.legame;
       Object.assign(copia, { xref: null, uid: prossimo++, nome: `${base} ${k}`, rect: [c.rect[0] + dx, c.rect[1] + dy, c.rect[2] + dx, c.rect[3] + dy] });
       inserisci(copia); scelti.add(copia.uid);
     }
@@ -706,6 +776,7 @@ document.querySelectorAll("[data-misura]").forEach(b => b.onclick = () => {
     const limite = asse ? doc.pagine[n].h : doc.pagine[n].w;
     for (const c of gruppo) {
       if (["spunta", "radio"].includes(c.tipo)) continue;      // restano quadrate
+      if (firmaMessa(c)) { proporziona(c, asse ? misura * firme[c.immagine].w / firme[c.immagine].h : misura); continue; }
       c.rect[asse + 2] = Math.min(limite, c.rect[asse] + misura);
       if (asse && c.tipo === "paragrafo") c.interlinea = +((c.rect[3] - c.rect[1]) / Math.max(1, c.righe)).toFixed(2);
     }
@@ -721,6 +792,7 @@ function puntoPagina(ev, pag) {
 function iniziaTrascina(ev, c, el) {
   ev.stopPropagation(); ev.preventDefault();
   if (ordinando) { numera(c); return; }
+  if (calcolando !== null) { usaNelCalcolo([c], true); return; }
   if (modoNuovo) { iniziaDisegno(ev, c.pagina, el.parentElement); return; }
   if (ev.shiftKey) { scelti.has(c.uid) ? scelti.delete(c.uid) : scelti.add(c.uid); aggiorna(); return; }
   if (!scelti.has(c.uid)) { scelti.clear(); scelti.add(c.uid); }
@@ -740,6 +812,10 @@ function iniziaTrascina(ev, c, el) {
       if (ridimensiona) {
         x.rect = [o[0], o[1], Math.min(W, Math.max(o[0] + 6, o[2] + dx)), Math.min(H, Math.max(o[1] + 6, o[3] + dy))];
         if (x.tipo === "spunta") { const l = Math.max(x.rect[2] - x.rect[0], x.rect[3] - x.rect[1]); x.rect = [o[0], o[1], o[0] + l, o[1] + l]; }
+        if (firmaMessa(x)) {                         // proporzioni fisse, dentro la pagina
+          const f = firme[x.immagine], r = f.h / f.w, l = Math.max(8, Math.min(W - o[0], (H - o[1]) / r, Math.max(o[2] - o[0] + dx, (o[3] - o[1] + dy) / r)));
+          x.rect = [o[0], o[1], o[0] + l, o[1] + l * r];
+        }
         if (x.tipo === "paragrafo") x.interlinea = +((x.rect[3] - x.rect[1]) / Math.max(1, x.righe)).toFixed(2);
       } else {
         const ddx = Math.min(Math.max(dx, -o[0]), W - o[2]), ddy = Math.min(Math.max(dy, -o[1]), H - o[3]);
@@ -770,6 +846,7 @@ function iniziaDisegno(ev, n, pag) {
     document.removeEventListener("mousemove", muovi); document.removeEventListener("mouseup", fine); r.remove();
     let x0 = Math.min(p0[0], p1[0]), y0 = Math.min(p0[1], p1[1]), x1 = Math.max(p0[0], p1[0]), y1 = Math.max(p0[1], p1[1]);
     const tipo = modoNuovo;
+    if (tipo === "firma") { mettiFirma(n, x0, y0, x1, y1); return; }
     if (x1 - x0 < 6 || y1 - y0 < 6) {          // un clic senza trascinare: misura normale
       const w = ["spunta","radio"].includes(tipo) ? 11 : 180, h = ["spunta","radio"].includes(tipo) ? 11 : ["riquadro","lista","paragrafo"].includes(tipo) ? 80 : 20;
       x0 = p0[0]; y0 = p0[1] - (tipo === "spunta" ? 5.5 : h); x1 = x0 + w; y1 = y0 + h;
@@ -781,7 +858,7 @@ function iniziaDisegno(ev, n, pag) {
       font: "helv", grassetto: false, corsivo: false, dim: 11, colore: "#000000", allinea: 0, formato: "libero", maxlen: 0, obbligatorio: false };
     if (tipo === "paragrafo") { nuovo.interlinea = 18; nuovo.righe = Math.max(1, Math.round((y1 - y0) / 18)); nuovo.rect[3] = y0 + nuovo.righe * 18; }
     // copio il formato dell'ultimo campo scelto, cosi' i campi nuovi sono uguali agli altri
-    const modello = campi.find(c => scelti.has(c.uid) && c.tipo !== "spunta" && c.tipo !== "altro");
+    const modello = campi.find(c => scelti.has(c.uid) && !["spunta", "altro", "firma"].includes(c.tipo));
     if (modello && tipo !== "spunta") for (const k of ["font", "grassetto", "corsivo", "dim", "colore"]) nuovo[k] = modello[k];
     if (tipo === "spunta") Object.assign(nuovo, ultimaSpunta);
     preparaTipo(nuovo,tipo,modello);
@@ -801,6 +878,8 @@ function nomeLibero(base) {
 function impostaModo(m) {
   if (m && ordinando) { modoOrdine(false); aggiorna(); }
   modoNuovo = m;
+  if (m && calcolando !== null) { modoCalcolo(null); aggiorna(); }
+  $("btnFirma").classList.toggle("attivo", m === "firma");
   document.querySelectorAll("[data-nuovo]").forEach(b => b.classList.toggle("attivo", b.dataset.nuovo === m));
   document.querySelectorAll(".pagina").forEach(p => p.classList.toggle("disegna", !!m));
 }
@@ -824,7 +903,8 @@ function divideRighe(c, dim, larghezza) {          // il testo iniziale diviso f
 }
 function preparaTipo(c,t,modello) {
   c.fisso=false;
-  if (t!=="testo") c.formato="libero";
+  if (t!=="testo") { c.formato="libero"; if(c.calcolo){c.calcolo=null;c.soloLettura=false;c.valore=""} }
+  if (c.legame&&!LEGABILI.includes(t)) { c.legame=null; c.nome=nomeLibero(c.nome.replace(/ \d+$/,"")); }
   if (c.valore) {                                  // il testo gia' scritto segue il campo quando cambia tipo
     c.valore=String(c.valore).replace(/\r\n?/g,"\n");
     if (["testo","caselle"].includes(t)) c.valore=c.valore.replace(/\s*\n\s*/g," ");
@@ -912,7 +992,7 @@ function mostraProprieta() {
   const c = sel[0], uno = sel.length === 1;
   $("quanti").textContent = uno ? `Pagina ${c.pagina + 1}` + (c.xref ? " · campo già presente nel PDF" : "") : `${sel.length} campi scelti: le modifiche valgono per tutti`;
   $("p_nome").value = uno ? c.nome : ""; $("p_nome").disabled = !uno;
-  $("p_tipo").value = c.tipo; $("p_tipo").disabled = c.tipo === "altro";
+  $("p_tipo").value = c.tipo; $("p_tipo").disabled = sel.some(x => ["altro", "firma"].includes(x.tipo));
   const fontOrig = String(c.font || "").startsWith("orig:");
   if (fontOrig && ![...$("p_font").options].some(o => o.value === c.font))
     $("p_font").insertAdjacentHTML("beforeend", `<option value="${esc(c.font)}">${esc(c.font.slice(5))} (del modulo)</option>`);
@@ -928,6 +1008,7 @@ function mostraProprieta() {
   $("p_formato").value = c.formato || "libero"; $("p_maxlen").value = c.maxlen || 0;
   $("p_obbl").checked = !!c.obbligatorio;
   mostraExtra(c,uno);
+  mostraNuovi(c,sel,uno);
   const conTesto = sel.every(x => ["testo","riquadro","caselle","paragrafo"].includes(x.tipo));
   $("formato_testo").style.display = conTesto ? "block" : "none";
   $("formato_paragrafo").style.display = sel.every(x => x.tipo === "paragrafo") ? "block" : "none";
@@ -939,11 +1020,12 @@ function cambia(fn) {
   if (!sel.length) return;
   salvaStato();
   sel.forEach(c => { fn(c); c.cambiato = true; });
+  propaga(sel);
   aggiorna();
 }
 $("p_nome").onchange = () => cambia(c => { c.nome = $("p_nome").value.replace(/[().\\\[\]{}<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || c.nome; });
 $("p_tipo").onchange = () => cambia(c => {
-  const t = $("p_tipo").value; if (c.tipo === "altro") return;
+  const t = $("p_tipo").value; if (["altro", "firma"].includes(c.tipo)) return;
   if (t === "paragrafo" && c.tipo !== "paragrafo") {
     c.dim = +c.dim || 11;
     const libero = c.tipo === "riquadro", g = geometria(c);
@@ -964,7 +1046,10 @@ $("p_corsivo").onchange = () => cambia(c => { c.corsivo = $("p_corsivo").checked
 $("p_dim").onchange = () => cambia(c => { const d = +$("p_dim").value; c.dim = c.tipo === "paragrafo" && !d ? 11 : d; });
 $("p_colore").onchange = () => cambia(c => { c.colore = $("p_colore").value; });
 $("p_allinea").onchange = () => cambia(c => { c.allinea = +$("p_allinea").value; });
-$("p_formato").onchange = () => cambia(c => { c.formato = $("p_formato").value; });
+$("p_formato").onchange = () => cambia(c => {
+  c.formato = $("p_formato").value; c.decimali = c.formato === "percento" ? 0 : 2;
+  if (c.calcolo && !NUMERICI.includes(c.formato)) { c.calcolo = null; c.soloLettura = false; c.valore = ""; }
+});
 $("p_maxlen").onchange = () => cambia(c => { c.maxlen = Math.max(0, Math.round(+$("p_maxlen").value || 0)); });
 $("p_obbl").onchange = () => cambia(c => { c.obbligatorio = $("p_obbl").checked; });
 function rifaiParagrafo(c) {
@@ -983,7 +1068,10 @@ document.querySelectorAll("[data-inter]").forEach(b => b.onclick = () => cambia(
 function eliminaScelti() {
   if (!scelti.size) return;
   salvaStato();
-  campi = campi.filter(c => !scelti.has(c.uid)); scelti.clear(); aggiorna();
+  campi = campi.filter(c => !scelti.has(c.uid));
+  for (const c of campi) if (c.calcolo?.fonti.some(u => scelti.has(u))) { c.calcolo = { ...c.calcolo, fonti: c.calcolo.fonti.filter(u => !scelti.has(u)) }; c.cambiato = true; }
+  for (const c of campi) if (c.legame && campi.filter(x => x.legame === c.legame).length < 2) { c.legame = null; c.cambiato = true; }
+  scelti.clear(); aggiorna();
 }
 $("elimina").onclick = eliminaScelti;
 $("tutti").onclick = () => { campi.forEach(c => scelti.add(c.uid)); aggiorna(); };
@@ -1040,6 +1128,11 @@ function selezionaArea(ev,n,pag){
   function fine(e){
     document.removeEventListener("mousemove",muovi);r.remove();
     const [a,b]=puntoPagina(e,pag);
+    if(calcolando!==null){
+      const r=[Math.min(x,a),Math.min(y,b),Math.max(x,a),Math.max(y,b)];
+      if(r[2]-r[0]>1&&r[3]-r[1]>1)usaNelCalcolo(campi.filter(c=>c.pagina===n&&c.rect[0]<r[2]&&c.rect[2]>r[0]&&c.rect[1]<r[3]&&c.rect[3]>r[1]),false);
+      return;
+    }
     scelti=new Set(iniziali);
     if(Math.abs(a-x)>1 && Math.abs(b-y)>1){
       for(const c of campi){
@@ -1134,6 +1227,7 @@ $("tutte_spunte").onclick=()=>{
 function imponiMisura(asse,mm){
   if(!(mm>0)){mostraProprieta();return}
   cambia(c=>{
+    if(firmaMessa(c)){proporziona(c,mm*MM*(asse?firme[c.immagine].w/firme[c.immagine].h:1));return}
     const P=doc.pagine[c.pagina],lato=[P.w,P.h],quadrato=["spunta","radio"].includes(c.tipo);
     for(const a of quadrato?[0,1]:[asse]){
       const l=Math.min(Math.max(mm*MM,3),quadrato?Math.min(...lato):lato[a]);
@@ -1165,8 +1259,246 @@ $("griglia").onclick=$("griglia2").onclick=()=>{
   cambia(c=>{c.rect[1]=righe[0];c.rect[3]=righe[n];c[c.tipo==="paragrafo"?"righe":"righeLibere"]=n;c.interlinea=passo;c.scarto=0});
 };
 const guidaIniziale=$("guida").textContent;
+// ------------------------------------------------------------ formati numerici e calcoli (stesse regole del PDF)
+const NUMERICI=["numero","euro","percento"], LEGABILI=["testo","caselle","spunta","menu","lista"];
+const decimaliDi=c=>c.decimali??(c.formato==="percento"?0:2);
+function leggiNumero(testo){                       // «1.234,50 €» -> 1234.5, altrimenti null
+  let s=String(testo??"").replace(/[\s€%]/g,"");
+  if(s.includes(",")||/^-?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,"").replace(",",".");
+  return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(s) ? parseFloat(s) : null;
+}
+function mostraValore(c,v){
+  if(c.tipo!=="testo"||!NUMERICI.includes(c.formato))return v??"";
+  const n=leggiNumero(v);if(n===null)return v??"";
+  const d=decimaliDi(c);
+  return n.toLocaleString("it-IT",{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:"always"})+{numero:"",euro:" €",percento:"%"}[c.formato];
+}
+function valoreValido(c,v){
+  if(!v||c.tipo!=="testo")return true;
+  if(NUMERICI.includes(c.formato))return leggiNumero(v)!==null;
+  if(c.formato==="cap")return /^\d{5}$/.test(v);
+  if(c.formato==="telefono")return /^\+?[\d ().\/-]{5,24}$/.test(v);
+  return true;
+}
+function calcola(c,valoreDi){
+  const op=c.calcolo.op,v=[];let pieni=0;
+  for(const uid of c.calcolo.fonti){
+    const f=campi.find(x=>x.uid===uid);if(!f)continue;
+    const peso=op==="prodotto"&&f.tipo==="testo"&&f.formato==="percento"?.01:1;
+    const righe=["riquadro","paragrafo"].includes(f.tipo)?String(valoreDi(f)??"").split("\n"):[valoreDi(f)];
+    for(const r of righe){const n=leggiNumero(r);if(n!==null){v.push(n*peso);pieni++}else if(op==="differenza")v.push(0)}
+  }
+  if(!pieni)return "";
+  let r=v[0];
+  for(const n of v.slice(1))r={somma:r+n,media:r+n,prodotto:r*n,differenza:r-n,minimo:Math.min(r,n),massimo:Math.max(r,n)}[op];
+  if(op==="media")r/=v.length;
+  return String(Math.round(r*1e8)/1e8).replace(".",",");
+}
+// scelta dei campi da usare nel calcolo, cliccandoli sul foglio
+let calcolando=null;                               // uid del campo calcolato
+function modoCalcolo(uid){
+  calcolando=uid;document.body.classList.toggle("calcola",uid!==null);
+  $("guida").textContent=uid!==null?"Clicca (o racchiudi trascinando) i campi da usare nel calcolo, poi premi «Fine».":guidaIniziale;
+}
+const usabile=c=>["testo","caselle","riquadro","paragrafo","menu"].includes(c.tipo)&&c.uid!==calcolando;
+function usaNelCalcolo(lista,alterna){
+  const c=campi.find(x=>x.uid===calcolando);if(!c?.calcolo){modoCalcolo(null);aggiorna();return}
+  const buoni=lista.filter(usabile).map(x=>x.uid);if(!buoni.length)return;
+  salvaStato();
+  const f=new Set(c.calcolo.fonti);
+  for(const u of buoni)alterna&&f.has(u)?f.delete(u):f.add(u);
+  c.calcolo={...c.calcolo,fonti:[...f]};c.cambiato=true;aggiorna();
+}
+$("p_decimali").onchange=()=>cambia(c=>{c.decimali=Math.min(6,Math.max(0,Math.round(+$("p_decimali").value||0)))});
+$("p_calcolo").onchange=()=>{
+  const op=$("p_calcolo").value;
+  cambia(c=>{
+    if(c.tipo!=="testo")return;
+    if(!op){if(c.calcolo){c.calcolo=null;c.soloLettura=false;c.valore=""}return}
+    if(!c.calcolo)c.soloLettura=true;
+    c.calcolo={op,fonti:c.calcolo?.fonti||[]};
+    if(!NUMERICI.includes(c.formato)){c.formato="numero";c.decimali=2}
+  });
+  const c=campi.find(c=>scelti.has(c.uid));
+  modoCalcolo(op&&c&&!c.calcolo.fonti.length?c.uid:null);aggiorna();
+};
+$("scegli_fonti").onclick=()=>{
+  const c=campi.find(c=>scelti.has(c.uid));
+  modoCalcolo(calcolando===null?c.uid:null);aggiorna();
+};
+$("p_aiuto").onchange=()=>cambia(c=>{c.suggerimento=$("p_aiuto").value.trim().slice(0,300)});
+$("p_lettura").onchange=()=>cambia(c=>{c.soloLettura=$("p_lettura").checked});
+
+// ------------------------------------------------------------ lo stesso campo su piu' pagine
+const COMUNI=["nome","tipo","font","grassetto","corsivo","dim","colore","allinea","formato","decimali","maxlen","obbligatorio","soloLettura","suggerimento",
+  "valore","calcolo","opzioni","selezionato","bordo","segno","bordoModificato"];
+function propaga(sel){                             // i campi collegati restano uguali, posizione e misure a parte
+  for(const c of sel)if(c.legame)for(const x of campi)
+    if(x!==c&&x.legame===c.legame&&!sel.includes(x)){for(const k of COMUNI)x[k]=c[k]===undefined?undefined:structuredClone(c[k]);x.cambiato=true}
+}
+const firmaMessa=c=>c.tipo==="firma"&&c.modo==="immagine";
+function pagineScritte(testo,n){                   // «2, 4-6» -> [1,3,4,5]
+  const s=new Set();
+  for(const p of testo.split(/[,;\s]+/).filter(Boolean)){
+    const m=/^(\d+)(?:-(\d+))?$/.exec(p);if(!m||+m[1]<1||+(m[2]||m[1])>n||+(m[2]||m[1])<+m[1])return null;
+    for(let i=+m[1];i<=+(m[2]||m[1]);i++)s.add(i-1);
+  }
+  return [...s];
+}
+$("ripeti_dove").onchange=()=>{$("ripeti_pagine").hidden=$("ripeti_dove").value!=="scelte"};
+$("ripeti").onclick=()=>{
+  const sel=campi.filter(c=>scelti.has(c.uid)&&(LEGABILI.includes(c.tipo)||firmaMessa(c))),N=doc.pagine.length,dove=$("ripeti_dove").value;
+  if(!sel.length)return;
+  const scritte=dove==="scelte"?pagineScritte($("ripeti_pagine").value,N):null;
+  if(dove==="scelte"&&!scritte?.length){$("ripeti_esito").textContent="Scrivi le pagine così: 2, 4-6 (da 1 a "+N+").";return}
+  salvaStato();let messi=0;
+  for(const c of sel){
+    const pagine=(scritte||doc.pagine.map((_,i)=>i)).filter(n=>n!==c.pagina&&(dove!=="dopo"||n>c.pagina));
+    const firma=firmaMessa(c);
+    if(!firma&&pagine.length&&!c.legame){c.legame="g"+c.uid+"-"+Date.now();c.cambiato=true}
+    for(const n of pagine){
+      const uguale=x=>x.pagina===n&&(firma?firmaMessa(x)&&x.immagine===c.immagine&&Math.abs(x.rect[0]-c.rect[0])+Math.abs(x.rect[1]-c.rect[1])<2:x.legame===c.legame);
+      if(campi.some(uguale))continue;
+      const x=structuredClone(c),{w,h}=doc.pagine[n],l=Math.min(c.rect[2]-c.rect[0],w),a=Math.min(c.rect[3]-c.rect[1],h);
+      const x0=Math.max(0,Math.min(c.rect[0],w-l)),y0=Math.max(0,Math.min(c.rect[1],h-a));
+      for(const k of ["tipo_originale","membri"])delete x[k];
+      Object.assign(x,{xref:null,uid:prossimo++,pagina:n,rect:[x0,y0,x0+l,y0+a]});
+      if(firma)x.nome=nomeLibero("Firma");
+      inserisci(x);messi++;
+    }
+  }
+  aggiorna();$("ripeti_esito").textContent=messi?"Aggiunto in "+messi+(messi===1?" punto.":" punti."):"C’è già in tutte quelle pagine.";
+};
+$("scollega").onclick=()=>{
+  const c=campi.find(c=>scelti.has(c.uid));if(!c?.legame)return;
+  salvaStato();
+  const altri=campi.filter(x=>x!==c&&x.legame===c.legame);
+  c.nome=nomeLibero(c.nome.replace(/ \d+$/,""));c.legame=null;c.cambiato=true;
+  if(altri.length===1){altri[0].legame=null;altri[0].cambiato=true}
+  aggiorna();
+};
+
+// ------------------------------------------------------------ firme
+const firme={};                                    // id -> {src, w, h, altra}: restano solo in questa pagina, mai salvate sul PC
+let firmaScelta=null, numeroFirma=1, firmaDaCambiare=null;
+const LARGA=45*MM;
+function corpoPDF(){
+  const usate=Object.fromEntries(campi.filter(firmaMessa).map(c=>[c.immagine,firme[c.immagine]?.src]));
+  return JSON.stringify({id:doc.id,nome:doc.nome,campi,firme:usate});
+}
+function coloreCarta(luce,w,h){                    // la carta cambia da punto a punto (ombre nelle foto): la stimo a quadri e sfumo
+  const q=Math.max(8,Math.ceil(Math.max(w,h)/14)),C=Math.ceil(w/q),R=Math.ceil(h/q),g=new Float32Array(C*R);
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    const conta=new Uint32Array(256);let n=0;
+    for(let y=r*q;y<Math.min(h,(r+1)*q);y+=2)for(let x=c*q;x<Math.min(w,(c+1)*q);x+=2){conta[luce[y*w+x]]++;n++}
+    let v=255,s=0;while(v>1&&(s+=conta[v])<n*.25)v--;
+    g[r*C+c]=v;
+  }
+  const a=(c,r)=>g[Math.max(0,Math.min(R-1,r))*C+Math.max(0,Math.min(C-1,c))];
+  return (x,y)=>{
+    const u=x/q-.5,v=y/q-.5,c=Math.floor(u),r=Math.floor(v),s=u-c,t=v-r;
+    return Math.max(1,(a(c,r)*(1-s)+a(c+1,r)*s)*(1-t)+(a(c,r+1)*(1-s)+a(c+1,r+1)*s)*t);
+  };
+}
+async function leggiFirma(file){
+  const img=await createImageBitmap(file),k=Math.min(1,1600/Math.max(img.width,img.height));
+  const w=Math.max(1,Math.round(img.width*k)),h=Math.max(1,Math.round(img.height*k));
+  const t=document.createElement("canvas");t.width=w;t.height=h;
+  const g=t.getContext("2d",{willReadFrequently:true});g.drawImage(img,0,0,w,h);
+  const intera={src:t.toDataURL("image/png"),w,h};
+  const d=g.getImageData(0,0,w,h),p=d.data,luce=new Uint8Array(w*h);
+  for(let i=0;i<luce.length;i++){const a=p[i*4+3]/255;luce[i]=255-a*(255-Math.min(p[i*4],p[i*4+1],p[i*4+2]))}
+  const carta=coloreCarta(luce,w,h);let x0=w,y0=h,x1=-1,y1=-1;
+  for(let i=0;i<luce.length;i++){
+    const c=carta(i%w,Math.floor(i/w)),a=Math.max(0,Math.min(1,(c*.86-luce[i])/Math.max(1,c*.26)));p[i*4+3]=Math.round(p[i*4+3]*a);
+    if(p[i*4+3]>40){const x=i%w,y=(i-x)/w;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  }
+  const id="f"+numeroFirma++;firme[id]={...intera,altra:null};
+  if(x1-x0>4&&y1-y0>2){                            // senza sfondo e ritagliata intorno al tratto
+    g.clearRect(0,0,w,h);g.putImageData(d,0,0);
+    const m=Math.round(Math.max(w,h)*.01),a=Math.max(0,x0-m),b=Math.max(0,y0-m),L=Math.min(w,x1+m+1)-a,H=Math.min(h,y1+m+1)-b;
+    const r=document.createElement("canvas");r.width=L;r.height=H;r.getContext("2d").drawImage(t,a,b,L,H,0,0,L,H);
+    const pulita=id+"p";firme[pulita]={src:r.toDataURL("image/png"),w:L,h:H,altra:id};firme[id].altra=pulita;
+    return pulita;
+  }
+  return id;
+}
+const elencoFirme=[];                              // quelle mostrate nella finestra
+function disegnaFirme(){
+  $("firme").replaceChildren(...elencoFirme.map(id=>{
+    const b=document.createElement("button"),i=document.createElement("img");
+    i.src=firme[id].src;i.alt="Firma "+(elencoFirme.indexOf(id)+1);b.append(i);b.title="Metti questa firma sul foglio";
+    b.onclick=()=>{firmaScelta={modo:"immagine",immagine:id};$("dlgFirma").close();impostaModo("firma")};
+    return b;
+  }));
+  $("senzaFirme").hidden=!!elencoFirme.length;
+}
+$("btnFirma").onclick=()=>{impostaModo(null);$("erroreFirma").textContent="";disegnaFirme();$("dlgFirma").showModal()};
+$("chiudiFirma").onclick=()=>$("dlgFirma").close();
+$("caricaFirma").onclick=()=>{firmaDaCambiare=null;$("fileFirma").click()};
+$("cambiaFirma").onclick=()=>{firmaDaCambiare=campi.find(c=>scelti.has(c.uid))?.uid;$("fileFirma").click()};
+$("fileFirma").onchange=async e=>{
+  const file=[...e.target.files];e.target.value="";$("erroreFirma").textContent="";
+  for(const f of file)try{
+    const id=await leggiFirma(f);elencoFirme.push(id);
+    const c=campi.find(c=>c.uid===firmaDaCambiare);
+    if(c){salvaStato();usaImmagine(c,id);firmaDaCambiare=null;aggiorna();return}
+  }catch(_){$("erroreFirma").textContent="Non riesco a leggere «"+f.name+"»: usa un’immagine JPG o PNG.";if(firmaDaCambiare)alert($("erroreFirma").textContent)}
+  disegnaFirme();
+};
+document.querySelectorAll("[data-firma]").forEach(b=>b.onclick=()=>{firmaScelta={modo:b.dataset.firma};$("dlgFirma").close();impostaModo("firma")});
+function proporziona(c,l){                         // larghezza l, altezza dalla figura; resta dentro la pagina
+  const f=firme[c.immagine],{w,h}=doc.pagine[c.pagina],k=f.h/f.w;
+  l=Math.max(8,Math.min(l,w,h/k));
+  const x=Math.max(0,Math.min(c.rect[0],w-l)),y=Math.max(0,Math.min(c.rect[1],h-l*k));
+  c.rect=[x,y,x+l,y+l*k];c.cambiato=true;
+}
+function usaImmagine(c,id){const l=c.rect[2]-c.rect[0];c.immagine=id;proporziona(c,l)}
+function mettiFirma(n,x0,y0,x1,y1){
+  salvaStato();
+  const clic=x1-x0<6||y1-y0<6,campo=firmaScelta.modo!=="immagine";
+  if(clic&&campo){x1=x0+60*MM;y1=y0+18*MM}
+  const {w,h}=doc.pagine[n];x1=Math.min(w,x1);y1=Math.min(h,y1);
+  const c={xref:null,uid:prossimo++,pagina:n,rect:[x0,y0,x1,y1],tipo:"firma",...firmaScelta,nome:nomeLibero("Firma"),obbligatorio:false,soloLettura:false,suggerimento:""};
+  if(!campo){
+    const f=firme[c.immagine];
+    if(clic){const l=LARGA,a=l*f.h/f.w;c.rect=[Math.max(0,x0-l/2),Math.max(0,y0-a/2),0,0];proporziona(c,l)}
+    else proporziona(c,Math.min(x1-x0,(y1-y0)*f.w/f.h));
+  }
+  inserisci(c);scelti=new Set([c.uid]);impostaModo(null);aggiorna();pannelloVisibile(true);
+}
+$("sfondo").onchange=()=>{
+  salvaStato();
+  for(const c of campi)if(scelti.has(c.uid)&&firmaMessa(c)&&firme[c.immagine]?.altra){
+    const pulita=c.immagine.endsWith("p");if(pulita!==$("sfondo").checked)usaImmagine(c,firme[c.immagine].altra);
+  }
+  aggiorna();
+};
+function mostraNuovi(c,sel,uno){
+  const testo=sel.every(x=>x.tipo==="testo"),numero=testo&&sel.every(x=>NUMERICI.includes(x.formato));
+  $("riga_decimali").hidden=!numero;$("p_decimali").value=decimaliDi(c);
+  $("extra_calcolo").hidden=!uno||!testo;$("p_calcolo").value=c.calcolo?.op||"";
+  $("fonti").hidden=!c.calcolo;
+  $("scegli_fonti").textContent=calcolando===null?"Scegli i campi":"✓ Fine";
+  const nomi=(c.calcolo?.fonti||[]).map(u=>campi.find(x=>x.uid===u)?.nome).filter(Boolean);
+  $("elenco_fonti").textContent=nomi.length?nomi.join(" · "):"Nessun campo scelto.";
+  $("extra_firma").hidden=!sel.every(firmaMessa);
+  if(sel.every(firmaMessa)){$("sfondo").checked=c.immagine.endsWith("p");$("sfondo").disabled=!firme[c.immagine]?.altra;$("cambiaFirma").hidden=!uno}
+  $("extra_firma_campo").hidden=!uno||c.tipo!=="firma"||c.modo==="immagine";
+  $("extra_firma_campo").textContent=c.modo==="digitale"?"Chi riceve il modulo lo firma con il proprio certificato digitale, dal lettore PDF."
+    :"Chi compila clicca qui nel lettore PDF e sceglie l’immagine della sua firma. Nei browser e sul telefono può non funzionare.";
+  const fisse=sel.some(firmaMessa);
+  $("extra_comuni").hidden=fisse||sel.some(x=>x.tipo==="altro");$("riga_obbl").hidden=fisse;
+  $("p_aiuto").value=sel.every(x=>(x.suggerimento||"")===(c.suggerimento||""))?c.suggerimento||"":"";
+  $("p_lettura").checked=!!c.soloLettura;
+  $("extra_ripeti").hidden=doc.pagine.length<2||!sel.every(x=>LEGABILI.includes(x.tipo)||firmaMessa(x));
+  const quanti=c.legame?campi.filter(x=>x.legame===c.legame).length:0;
+  $("legato").hidden=!uno||quanti<2;$("scollega").hidden=!uno||quanti<2;
+  $("legato").textContent="🔗 Lo stesso campo compare in "+quanti+" punti: chi compila lo scrive una volta sola.";
+  if(mostraNuovi.uid!==c.uid){mostraNuovi.uid=c.uid;$("ripeti_esito").textContent=""}
+}
 $("modalita").onclick=()=>{
-  if(ordinando)modoOrdine(false);impostaModo(null);
+  if(ordinando)modoOrdine(false);impostaModo(null);modoCalcolo(null);
   provaAttiva=!provaAttiva;risposte.clear();
   document.body.classList.toggle("simula",provaAttiva);
   $("modalita").setAttribute("aria-pressed",String(provaAttiva));
@@ -1175,15 +1507,39 @@ $("modalita").onclick=()=>{
   $("selezionati").textContent="";
   aggiornaScala();aggiorna();
 };
+function ricalcolaProva(){
+  const valore=c=>risposte.get(c.uid)??c.valore??"";
+  for(let giro=0;giro<8;giro++){                   // i calcoli possono dipendere da altri calcoli
+    let mosso=false;
+    for(const c of campi)if(c.calcolo){const v=calcola(c,valore);if(v!==valore(c)){risposte.set(c.uid,v);mosso=true}}
+    if(!mosso)break;
+  }
+  for(const el of areaPDF.querySelectorAll(".simulato[data-calcolo]")){const c=campi.find(x=>x.uid===+el.dataset.calcolo);el.value=mostraValore(c,valore(c))}
+}
+function segnaRisposta(c,v,el){                    // i campi collegati ricevono subito la stessa risposta
+  for(const x of campi)if(x===c||(c.legame&&x.legame===c.legame)){
+    risposte.set(x.uid,v);
+    const altro=areaPDF.querySelector('.simulato[data-uid="'+x.uid+'"]');
+    if(altro&&altro!==el){if(typeof v==="boolean")altro.checked=v;else altro.value=mostraValore(x,v)}
+  }
+  ricalcolaProva();
+}
 function disegnaProva(){
   areaPDF.querySelectorAll(".campo").forEach(e=>e.remove());
   for(const c of campi){
     const p=paginaN(c.pagina);if(!p||c.tipo==="altro")continue;
+    if(c.tipo==="firma"){
+      const el=document.createElement(firmaMessa(c)?"img":"div"),[a,b,d2,f2]=c.rect;
+      el.className="campo simulato";el.title=c.suggerimento||c.nome;
+      el.style.cssText="left:"+a*scala+"px;top:"+b*scala+"px;width:"+(d2-a)*scala+"px;height:"+(f2-b)*scala+"px;font-size:"+9*scala+"px;display:grid;place-items:center;text-align:center";
+      if(firmaMessa(c)){el.src=firme[c.immagine].src;el.alt=c.nome}else el.textContent=c.modo==="digitale"?"Firma digitale":"Clicca per inserire la firma";
+      p.appendChild(el);continue;
+    }
     const multi=["riquadro","paragrafo"].includes(c.tipo),scelta=["menu","lista"].includes(c.tipo);
     const el=document.createElement(scelta?"select":multi?"textarea":"input");
     const [x,y,d,f]=c.rect,h=f-y,w=d-x,dim=(+c.dim||Math.min(12,h*.65))*scala;
     const {passo,top}=geometria(c);
-    el.className="campo simulato";el.setAttribute("aria-label",c.nome);el.title=c.nome;
+    el.className="campo simulato";el.dataset.uid=c.uid;el.setAttribute("aria-label",c.nome);el.title=c.suggerimento||c.nome;
     el.style.cssText="left:"+x*scala+"px;top:"+y*scala+"px;width:"+w*scala+"px;height:"+h*scala+"px;font-size:"+dim+"px";
     el.onmousedown=e=>e.stopPropagation();
     if(c.tipo==="spunta"||c.tipo==="radio"){
@@ -1194,14 +1550,14 @@ function disegnaProva(){
       el.checked=risposte.get(c.uid)??!!c.selezionato;
       el.onchange=()=>{
         if(c.tipo==="radio")for(const a of campi)if(a.tipo==="radio"&&a.gruppo===c.gruppo)risposte.set(a.uid,false);
-        risposte.set(c.uid,el.checked);
+        segnaRisposta(c,el.checked,el);
       };
     }else{
       if(scelta){
         if(c.tipo==="menu")el.add(new Option("",""));else el.size=Math.max(2,c.opzioni.length);
         for(const s of c.opzioni)el.add(new Option(s,s));
       }
-      el.value=risposte.get(c.uid)??c.valore??"";
+      el.value=mostraValore(c,risposte.get(c.uid)??c.valore??"");
       if(c.maxlen)el.maxLength=c.maxlen;
       Object.assign(el.style,{fontFamily:FONT_CSS[c.font]||"Arial",fontWeight:c.grassetto?"700":"400",fontStyle:c.corsivo?"italic":"normal",color:c.colore||"#151525",textAlign:["left","center","right"][c.allinea||0],paddingInline:2*scala+"px"});
       if(multi){
@@ -1214,16 +1570,23 @@ function disegnaProva(){
         el.style.paddingLeft=Math.max(0,(cell-dim*.602)/2)+"px";
         el.style.backgroundImage="repeating-linear-gradient(90deg,#57627b 0 1px,transparent 1px "+cell+"px)";
       }
-      el.oninput=()=>risposte.set(c.uid,el.value);
+      el.oninput=()=>segnaRisposta(c,el.value,el);
+      if(c.tipo==="testo"){
+        el.onfocus=()=>{if(!el.readOnly)el.value=risposte.get(c.uid)??c.valore??""};
+        el.onblur=()=>{el.classList.toggle("errato",!valoreValido(c,el.value));if(valoreValido(c,el.value))el.value=mostraValore(c,el.value)};
+      }
+      if(c.calcolo)el.dataset.calcolo=c.uid;
     }
+    if(c.soloLettura){el.readOnly=true;el.disabled=el.matches("select,[type=checkbox],[type=radio]")}
     p.appendChild(el);
   }
+  ricalcolaProva();
 }
 $("vediPDF").onclick=async()=>{
   const b=$("vediPDF"),dlg=$("pdfProva");b.disabled=true;
   const old=b.textContent;b.textContent="Genero…";
   try{
-    const r=await fetch("/moduli/crea",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:doc.id,nome:doc.nome,campi})});
+    const r=await fetch("/moduli/crea",{method:"POST",headers:{"Content-Type":"application/json"},body:corpoPDF()});
     if((r.headers.get("Content-Type")||"").includes("json"))throw Error((await r.json()).errore);
     if(!r.ok)throw Error("Generazione non riuscita");
     urlProva=URL.createObjectURL(new Blob([await r.arrayBuffer()],{type:"application/pdf"}));
@@ -1285,7 +1648,7 @@ new ResizeObserver(() => {
   if (doc && ["pagina","larghezza"].includes($("zoom").value)) aggiornaScala();
 }).observe($("pagine"));
 document.addEventListener("keydown", e => {
-  if (!doc || provaAttiva || $("pdfProva").open) return;
+  if (!doc || provaAttiva || $("pdfProva").open || $("dlgFirma").open) return;
   const attivo = document.activeElement;
   const inCampo = ["INPUT", "SELECT", "TEXTAREA"].includes(attivo?.tagName) && attivo.type !== "checkbox";
   if ((e.ctrlKey || e.metaKey) && !e.altKey && ["+", "=", "-", "0"].includes(e.key)) {
@@ -1302,6 +1665,7 @@ document.addEventListener("keydown", e => {
     return;
   }
   if (inCampo) return;
+  if (calcolando !== null && ["Escape", "Enter"].includes(e.key)) { e.preventDefault(); modoCalcolo(null); aggiorna(); return; }
   if (e.key === "Escape" && ordinando) { modoOrdine(false); aggiorna(); return; }
   if (e.key === "Escape") { impostaModo(null); scelti.clear(); aggiorna(); return; }
   if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); eliminaScelti(); return; }
@@ -1325,7 +1689,7 @@ $("crea").onclick = async () => {
 
   try {
     const risp = await fetch("/moduli/crea", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: doc.id, nome: doc.nome, campi }) });
+      body: corpoPDF() });
     if ((risp.headers.get("Content-Type") || "").startsWith("application/json")) {
       const e = await risp.json(); $("esito").innerHTML = `<div class="errore">${esc(e.errore)}</div>`; return;
     }

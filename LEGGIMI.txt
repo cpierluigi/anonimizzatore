@@ -64,7 +64,23 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
    - ¶ PARAGRAFO: piu' righe con l'INTERLINEA che vuoi (singola, 1,5, doppia o in punti);
      chi compila scrive e il testo va a capo da solo sulla riga sotto (nei lettori PDF con
      gli script; nel browser le righe si compilano una per una);
+   - FORMATI: numero, euro, percentuale, CAP, telefono, data. CALCOLI: somma, media, prodotto,
+     differenza, minimo e massimo dei campi che scegli; il risultato si aggiorna da solo;
+   - AIUTO (la scritta che compare passando sul campo), SOLA LETTURA, e «Ripeti su altre pagine»:
+     si scrive una volta e il campo si riempie dappertutto;
+   - ✍ FIRMA: carichi una o piu' immagini, lo sfondo della foto si toglie da solo, sposti e
+     ridimensioni. Oppure un campo vuoto: chi compila clicca e mette la sua immagine (serve un
+     lettore PDF completo, nel browser puo' non funzionare) o la firma digitale;
    - «Crea il modulo PDF» scarica nome_compilabile.pdf. L'originale non si tocca.
+
+8) ✏️ MODIFICA (http://127.0.0.1:8771/modifica)
+   - clicca una riga del PDF per riscriverla, trascinala per spostarla; le immagini del PDF si
+     spostano, si ridimensionano e si tolgono. Quello che togli sparisce davvero dal file;
+   - aggiungi testo, LOGO o immagini (sfondo trasparente se vuoi), FILIGRANA (testo o immagine),
+     numeri di pagina, evidenziature, riquadri; anche su tutte le pagine insieme;
+   - LIMITI: il testo si cambia riga per riga, le righe vicine non si spostano da sole. Nelle
+     scansioni il testo e' una foto: usa «Cancella» e poi «Testo».
+   - «Salva PDF» scarica nome_modificato.pdf. L'originale non si tocca.
 
 SPOSTARE IL PROGRAMMA: CREA_ZIP.bat
    Crea sul Desktop uno zip con il minimo indispensabile:
