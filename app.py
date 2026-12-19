@@ -6,6 +6,7 @@ Tutto su questo PC, senza mandare nulla su internet:
   /pagine         -> unire, dividere, riordinare, ruotare, togliere pagine di PDF e foto
   /pulisci        -> togliere i dati nascosti (autore, commenti, revisioni, allegati…) da PDF e Word
   /immagini       -> PDF in immagini e foto (raddrizzate) in PDF
+  /moduli         -> prepara modulo: PDF con campi compilabili (caratteri, dimensioni, interlinea)
   /aggiornamenti  -> controllare se ci sono versioni nuove (internet solo quando premi il pulsante)
 
 Usa OpenAI Privacy Filter (open source, Apache-2.0) + un filtro a regole.
@@ -32,6 +33,7 @@ import aggiornamenti  # noqa: E402
 import unisci  # noqa: E402
 import pulisci  # noqa: E402
 import immagini  # noqa: E402
+import moduli  # noqa: E402
 
 stato = {"pronto": False, "errore": None, "opf": None}
 blocco = threading.Lock()
@@ -88,7 +90,8 @@ class Gestore(BaseHTTPRequestHandler):
     def do_GET(self):
         url = urlparse(self.path)
         pagine = {"/": "anonimizza.html", "/comprimi": "comprimi.html", "/aggiornamenti": "aggiornamenti.html",
-                  "/pagine": "unisci.html", "/unisci": "unisci.html", "/pulisci": "pulisci.html", "/immagini": "immagini.html"}
+                  "/pagine": "unisci.html", "/unisci": "unisci.html", "/pulisci": "pulisci.html", "/immagini": "immagini.html",
+                  "/moduli": "moduli.html"}
         if url.path in pagine:
             self._invia(200, (QUI / pagine[url.path]).read_bytes(), "text/html; charset=utf-8")
         elif url.path == "/aggiornamenti/controlla":
@@ -164,6 +167,15 @@ class Gestore(BaseHTTPRequestHandler):
                 dati, info = immagini.a_pdf(foto, r.get("pagina", "a4"))
                 base = (r.get("nome") or "foto.pdf").strip().rsplit(".", 1)[0] or "foto"
                 return self._file(dati, base + ".pdf", "application/pdf", info)
+            if self.path == "/moduli/carica":
+                return self._json(200, moduli.carica(self._nome(), self._leggi_o_errore()))
+            if self.path == "/moduli/crea":
+                r = self._leggi_json(20 * 1024 * 1024)
+                if r is None:
+                    raise ValueError("Troppi campi in una volta sola.")
+                dati, info = moduli.crea(r.get("id", ""), r.get("campi") or [])
+                base = (r.get("nome") or "modulo.pdf").strip().rsplit(".", 1)[0] or "modulo"
+                return self._file(dati, base + "_compilabile.pdf", "application/pdf", info)
         except ValueError as e:          # errori spiegati in italiano (file sbagliato, pagine non valide…)
             return self._json(200, {"errore": str(e)})
         except Exception as e:

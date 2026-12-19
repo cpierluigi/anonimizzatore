@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prepara modulo</title>
+<style>
+  :root { --navy:#1E1E3F; --viola:#7B5CFA; --teal:#2EC4B6; --giallo:#FFD166; --chiaro:#F2F2FA; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", Calibri, Arial, sans-serif; background: var(--chiaro); color: var(--navy); }
+  header { background: var(--navy); color:#fff; padding: 14px 24px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size: 1.5rem; }
+  nav a { color:#fff; text-decoration:none; font-weight:600; padding: 6px 12px; border-radius: 99px; }
+  nav a.attivo { background: var(--giallo); color: var(--navy); }
+  main { max-width: 1500px; margin: 0 auto; padding: 18px; }
+  .card { background:#fff; border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  #zona { border: 3px dashed #c9c9e0; border-radius: 14px; padding: 26px; text-align: center; cursor: pointer; background: #fafaff; }
+  #zona.sopra { border-color: var(--viola); background: #EDE7FF; }
+  #zona b { font-size: 1.15rem; }
+  button { font: inherit; border: 0; border-radius: 10px; padding: 7px 12px; cursor: pointer; background: var(--chiaro); color: var(--navy); font-weight: 600; }
+  button:disabled { opacity: .35; cursor: default; }
+  button.grande { background: var(--viola); color:#fff; font-size: 1.05rem; padding: 10px 18px; }
+  button.attivo { background: var(--teal); color:#fff; }
+  .piccolo { font-size: .9rem; color: #4A4A68; }
+  .avviso { background: #FFF3C4; border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+  .errore { background: #FFE0E0; border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+  .ok { background: #D9F5E8; border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+  #lavoro { display: none; gap: 16px; align-items: flex-start; }
+  #barra { position: sticky; top: 0; z-index: 20; background: #fff; border-radius: 14px; padding: 10px 14px; margin-bottom: 12px;
+           box-shadow: 0 2px 8px rgba(0,0,0,.08); display:flex; gap:8px; flex-wrap: wrap; align-items:center; }
+  #pagine { flex: 1; min-width: 0; overflow-x: auto; padding: 4px; }
+  .pagina { position: relative; margin: 0 auto 18px; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.15); user-select: none; }
+  .pagina img { display:block; width:100%; height:100%; pointer-events:none; }
+  .pagina.disegna { cursor: crosshair; }
+  .numpag { text-align:center; font-size:.85rem; color:#4A4A68; margin: -12px 0 14px; }
+  .campo { position:absolute; border: 1.5px solid #3D6BFF; background: rgba(61,107,255,.10); cursor: move; overflow: hidden; }
+  .campo.spunta { border-color: #0E9F6E; background: rgba(14,159,110,.15); }
+  .campo.paragrafo { border-color: #C2410C; background: rgba(194,65,12,.06); }
+  .campo.riquadro { border-color: #7B5CFA; background: rgba(123,92,250,.08); }
+  .campo.altro { border-color: #888; background: rgba(0,0,0,.12); }
+  .campo.scelto { outline: 3px solid var(--giallo); z-index: 5; }
+  .campo .etichetta { position:absolute; left:2px; top:0; font: 600 10px "Segoe UI", Arial; color:#1E1E3F; opacity:.75; white-space:nowrap; pointer-events:none; }
+  .campo .prova { position:absolute; left:3px; right:3px; white-space:nowrap; overflow:hidden; pointer-events:none; opacity:.85; }
+  .campo .linea { position:absolute; left:0; right:0; border-bottom: 1px dashed rgba(194,65,12,.7); pointer-events:none; }
+  .campo .maniglia { position:absolute; right:-1px; bottom:-1px; width:10px; height:10px; background:#3D6BFF; cursor: nwse-resize; }
+  .rettangolo { position:absolute; border: 2px dashed var(--viola); background: rgba(123,92,250,.1); pointer-events:none; }
+  #pannello { width: 330px; flex-shrink: 0; position: sticky; top: 70px; max-height: calc(100vh - 90px); overflow:auto; }
+  #pannello label { display:block; font-size:.88rem; font-weight:600; margin: 10px 0 3px; }
+  #pannello input[type=text], #pannello input[type=number], #pannello select { width:100%; font: inherit; padding: 5px 8px; border: 1.5px solid #d6d6e6; border-radius: 8px; }
+  #pannello .riga { display:flex; gap:8px; align-items:center; }
+  #pannello .riga > * { flex:1; }
+  #pannello .scelte button { padding: 4px 8px; font-size:.85rem; }
+  .elenco-campi { font-size:.85rem; max-height: 220px; overflow:auto; margin-top: 6px; }
+  .elenco-campi div { padding: 3px 6px; border-radius: 6px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .elenco-campi div:hover { background: var(--chiaro); }
+  .elenco-campi div.scelto { background: #FFF3C4; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📝 Prepara modulo</h1>
+  <nav><a href="/">🕵️ Anonimizza</a> <a href="/comprimi">🗜️ Comprimi</a> <a href="/pagine">📑 Pagine</a> <a href="/pulisci">🧹 Dati nascosti</a> <a href="/immagini">🖼️ Immagini</a> <a href="/moduli" class="attivo">📝 Moduli</a> <a href="/aggiornamenti">🔄 Aggiornamenti</a></nav>
+  <button id="spegni" title="Spegne il programma su questo PC" style="margin-left:auto;background:#ffffff22;color:#fff">⏻ Chiudi il programma</button>
+<script>
+document.getElementById("spegni").onclick = async () => {
+  if (!confirm("Chiudo il programma? Per riaprirlo: doppio clic su AVVIA.bat.")) return;
+  try { await fetch("/chiudi", { method: "POST" }); } catch (e) {}
+  document.body.innerHTML = '<div style="font-family:Segoe UI,Arial;max-width:560px;margin:80px auto;text-align:center;color:#1E1E3F">' +
+    '<h1>⏻ Programma chiuso</h1><p>Puoi chiudere questa scheda.<br>Per riaprirlo: doppio clic su <b>AVVIA.bat</b>.</p></div>';
+};
+</script>
+</header>
+<main>
+  <div class="card" id="inizio">
+    <p>Trasforma un PDF in un <b>modulo compilabile</b>: il programma trova da solo righe <b>____</b>, puntini, celle vuote delle tabelle
+      e caselline <b>☐</b>. Poi sistemi tu con il mouse e scegli <b>carattere, dimensione, colore</b> e, nei paragrafi, l'<b>interlinea</b>.
+      Il modulo si compila con qualsiasi lettore PDF, il browser o il telefono.</p>
+    <div id="zona"><b>📂 Trascina qui un PDF, oppure clicca</b><br>
+      <span class="piccolo">un modulo fatto con Word va prima salvato come PDF · resta tutto su questo PC</span></div>
+    <input type="file" id="file" accept=".pdf" hidden>
+    <div id="esito"></div>
+  </div>
+
+  <div id="barra" style="display:none">
+    <b id="nomefile"></b>
+    <span class="piccolo">Aggiungi:</span>
+    <button data-nuovo="testo" title="Poi trascina sulla pagina il rettangolo del campo">✏️ Testo</button>
+    <button data-nuovo="paragrafo" title="Più righe con interlinea a scelta">¶ Paragrafo</button>
+    <button data-nuovo="spunta" title="Casella da spuntare">☑ Spunta</button>
+    <button id="trova" title="Aggiunge i campi trovati da soli (non tocca quelli che ci sono già)">🔍 Trova i campi</button>
+    <button id="annulla" title="Annulla l'ultima modifica (Ctrl+Z)" disabled>↶ Annulla</button>
+    <button id="tutti" title="Seleziona tutti i campi: poi cambi il formato a tutti insieme">Seleziona tutti</button>
+    <button id="elimina" title="Toglie i campi selezionati (tasto Canc)" disabled>🗑 Elimina</button>
+    <span class="piccolo">Zoom</span>
+    <select id="zoom"><option value="1">100%</option><option value="1.3" selected>130%</option><option value="1.6">160%</option><option value="2">200%</option></select>
+    <button class="grande" id="crea" style="margin-left:auto">⬇ Crea il modulo PDF</button>
+  </div>
+
+  <div id="lavoro">
+    <div id="pagine"></div>
+    <div id="pannello" class="card">
+      <div id="nessuno"><b>Clicca un campo</b> per sceglierne il formato.<br>
+        <span class="piccolo">Trascina per spostare, angolo blu per allargare. Maiusc+clic per sceglierne più di uno.
+          Frecce = sposta di 1 punto (con Maiusc di 10). Canc = elimina.</span></div>
+      <div id="proprieta" style="display:none">
+        <div id="quanti" class="piccolo"></div>
+        <label>Nome del campo</label><input type="text" id="p_nome">
+        <label>Tipo</label>
+        <select id="p_tipo">
+          <option value="testo">Testo (una riga)</option>
+          <option value="paragrafo">Paragrafo (righe con interlinea a scelta)</option>
+          <option value="riquadro">Riquadro a più righe (interlinea automatica)</option>
+          <option value="spunta">Casella da spuntare</option>
+          <option value="altro" disabled>Altro (già presente)</option>
+        </select>
+        <div id="formato_testo">
+          <label>Carattere</label>
+          <select id="p_font">
+            <option value="helv">Helvetica (come Arial)</option>
+            <option value="times">Times (come Times New Roman)</option>
+            <option value="cour">Courier (macchina da scrivere)</option>
+          </select>
+          <div class="riga" style="margin-top:6px">
+            <label style="margin:0"><input type="checkbox" id="p_grassetto"> <b>Grassetto</b></label>
+            <label style="margin:0"><input type="checkbox" id="p_corsivo"> <i>Corsivo</i></label>
+          </div>
+          <div class="riga">
+            <div><label>Dimensione</label>
+              <select id="p_dim"><option value="0">Auto (si adatta)</option></select></div>
+            <div><label>Colore</label><input type="color" id="p_colore" style="width:100%;height:32px"></div>
+          </div>
+          <label>Allineamento</label>
+          <select id="p_allinea"><option value="0">A sinistra</option><option value="1">Al centro</option><option value="2">A destra</option></select>
+          <div id="formato_paragrafo">
+            <div class="riga">
+              <div><label>Righe</label><input type="number" id="p_righe" min="1" max="60" step="1"></div>
+              <div><label>Interlinea (punti)</label><input type="number" id="p_interlinea" min="6" max="100" step="0.5"></div>
+            </div>
+            <div class="scelte piccolo" style="margin-top:6px">Interlinea rapida:
+              <button data-inter="1.2">singola</button> <button data-inter="1.5">1,5</button> <button data-inter="2">doppia</button></div>
+            <p class="piccolo" style="margin:6px 0 0">Ogni riga del paragrafo è un campo messo esattamente sulla sua riga: nei lettori PDF
+              quando una riga è piena si va a capo da soli. Cambiando l'interlinea il paragrafo si allunga o si accorcia.</p>
+          </div>
+          <label>Contenuto</label>
+          <select id="p_formato"><option value="libero">Libero</option><option value="data">Data (gg/mm/aaaa)</option></select>
+          <label>Numero massimo di caratteri (0 = nessun limite)</label><input type="number" id="p_maxlen" min="0" max="9999">
+        </div>
+        <label style="margin-top:12px"><input type="checkbox" id="p_obbl"> Obbligatorio</label>
+      </div>
+      <hr style="border:0;border-top:1px solid #eee;margin:14px 0 8px">
+      <b>Campi (<span id="conta">0</span>)</b>
+      <div class="elenco-campi" id="elenco"></div>
+    </div>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const FONT_CSS = { helv: "Arial, Helvetica, sans-serif", times: "'Times New Roman', Times, serif", cour: "'Courier New', Courier, monospace" };
+let doc = null, campi = [], scelti = new Set(), scala = 1.3, modoNuovo = null, storia = [], prossimo = 1;
+
+for (const d of [6,7,8,9,10,11,12,13,14,16,18,20,24,28,32]) $("p_dim").insertAdjacentHTML("beforeend", `<option value="${d}">${d}</option>`);
+
+// ------------------------------------------------------------ caricamento
+$("zona").onclick = () => $("file").click();
+$("zona").ondragover = e => { e.preventDefault(); $("zona").classList.add("sopra"); };
+$("zona").ondragleave = () => $("zona").classList.remove("sopra");
+$("zona").ondrop = e => { e.preventDefault(); $("zona").classList.remove("sopra"); if (e.dataTransfer.files[0]) carica(e.dataTransfer.files[0]); };
+$("file").onchange = e => { if (e.target.files[0]) carica(e.target.files[0]); e.target.value = ""; };
+
+async function carica(f) {
+  if (doc && campi.length && !confirm("Apro un altro PDF? Le modifiche al modulo attuale che non hai scaricato andranno perse.")) return;
+  $("esito").innerHTML = '<div class="avviso">⏳ Leggo il PDF e cerco i campi…</div>';
+  try {
+    const r = await (await fetch("/moduli/carica", { method: "POST", headers: { "Content-Type": "application/octet-stream", "X-Nome": encodeURIComponent(f.name) }, body: f })).json();
+    if (r.errore) { $("esito").innerHTML = `<div class="errore">${esc(r.errore)}</div>`; return; }
+    doc = r; storia = []; scelti.clear(); prossimo = 1;
+    campi = r.esistenti.map(c => ({ ...c, uid: prossimo++, tipo_originale: c.tipo }));
+    let msg;
+    if (r.esistenti.length) {
+      msg = `✅ Il PDF ha già <b>${r.esistenti.length}</b> campi: li vedi e li puoi modificare.` +
+        (r.trovati.length ? ` Ho trovato altri <b>${r.trovati.length}</b> spazi da riempire: premi <b>🔍 Trova i campi</b> per aggiungerli.` : "");
+    } else {
+      campi = r.trovati.map(c => ({ ...c, uid: prossimo++ }));
+      r.trovati = [];
+      msg = campi.length ? `✅ Ho trovato <b>${campi.length}</b> campi. Controlla le pagine: sposta, allarga, togli o aggiungi quello che serve.`
+                         : "ℹ️ Non ho trovato spazi da riempire: aggiungi i campi con i pulsanti ✏️ ¶ ☑ e trascinando sulla pagina.";
+    }
+    $("esito").innerHTML = `<div class="ok">${msg}</div>`;
+    $("nomefile").textContent = "📄 " + r.nome;
+    $("barra").style.display = "flex"; $("lavoro").style.display = "flex";
+    $("trova").disabled = !r.trovati.length;
+    disegnaPagine(); aggiorna();
+  } catch (e) { $("esito").innerHTML = `<div class="errore">Errore: il programma è ancora aperto? (${esc(e.message)})</div>`; }
+}
+
+// ------------------------------------------------------------ disegno
+function disegnaPagine() {
+  const box = $("pagine"); box.innerHTML = "";
+  doc.pagine.forEach((p, n) => {
+    const d = document.createElement("div");
+    d.className = "pagina"; d.dataset.n = n;
+    d.style.width = p.w * scala + "px"; d.style.height = p.h * scala + "px";
+    d.innerHTML = `<img src="data:image/jpeg;base64,${p.img}" alt="pagina ${n + 1}">`;
+    d.onmousedown = e => iniziaDisegno(e, n, d);
+    box.appendChild(d);
+    box.insertAdjacentHTML("beforeend", `<div class="numpag">pagina ${n + 1} di ${doc.pagine.length}</div>`);
+  });
+}
+
+function righeParagrafo(c) {
+  const [x0, y0, x1, y1] = c.rect, n = Math.max(1, c.righe | 0), passo = +c.interlinea || (y1 - y0) / n;
+  const alt = Math.min(passo, Math.max(+c.dim || 11, 8) * 1.75);
+  return Array.from({ length: n }, (_, k) => [x0, y0 + passo * (k + 1) - alt, x1, y0 + passo * (k + 1)]);
+}
+
+function aggiorna() {
+  document.querySelectorAll(".campo").forEach(e => e.remove());
+  for (const c of campi) {
+    const pag = document.querySelector(`.pagina[data-n="${c.pagina}"]`); if (!pag) continue;
+    const [x0, y0, x1, y1] = c.rect, e = document.createElement("div");
+    e.className = "campo " + c.tipo + (scelti.has(c.uid) ? " scelto" : "");
+    Object.assign(e.style, { left: x0 * scala + "px", top: y0 * scala + "px", width: (x1 - x0) * scala + "px", height: (y1 - y0) * scala + "px" });
+    e.title = c.nome;
+    let interno = "";
+    if (c.tipo !== "spunta" && c.tipo !== "altro" && (scelti.has(c.uid) || c.tipo === "paragrafo")) {   // anteprima del formato
+      const dim = (+c.dim || Math.min(12, (y1 - y0) * 0.65)) * scala;
+      const stile = `font-family:${FONT_CSS[c.font] || "Arial"};font-size:${dim}px;color:${c.colore || "#000"};` +
+        `font-weight:${c.grassetto ? 700 : 400};font-style:${c.corsivo ? "italic" : "normal"};text-align:${["left","center","right"][c.allinea | 0]}`;
+      if (c.tipo === "paragrafo") {
+        for (const r of righeParagrafo(c)) {
+          interno += `<div class="linea" style="top:0;height:${(r[3] - y0) * scala}px"></div>` +
+            `<div class="prova" style="${stile};top:${(r[3] - y0) * scala - dim * 1.25}px">Testo di prova del paragrafo, riga dopo riga…</div>`;
+        }
+      } else {
+        interno = `<div class="prova" style="${stile};top:${Math.max(0, ((y1 - y0) * scala - dim * 1.2) / 2)}px">${c.tipo === "riquadro" ? "Testo di prova…" : "Mario Rossi 12/03/2026"}</div>`;
+      }
+    }
+    e.innerHTML = interno + `<span class="etichetta">${esc(c.nome)}</span>` + (c.tipo === "spunta" ? "" : '<div class="maniglia"></div>');
+    if (c.tipo === "spunta") e.innerHTML += '<div class="maniglia"></div>';
+    e.onmousedown = ev => iniziaTrascina(ev, c, e);
+    pag.appendChild(e);
+  }
+  $("conta").textContent = campi.length;
+  $("elenco").innerHTML = campi.map(c => `<div data-uid="${c.uid}" class="${scelti.has(c.uid) ? "scelto" : ""}">` +
+    `${{ testo: "✏️", paragrafo: "¶", riquadro: "▭", spunta: "☑", altro: "•" }[c.tipo]} p.${c.pagina + 1} · ${esc(c.nome)}</div>`).join("");
+  $("elimina").disabled = !scelti.size;
+  $("annulla").disabled = !storia.length;
+  mostraProprieta();
+}
+
+$("elenco").onclick = e => {
+  const d = e.target.closest("[data-uid]"); if (!d) return;
+  const uid = +d.dataset.uid;
+  if (e.shiftKey) scelti.has(uid) ? scelti.delete(uid) : scelti.add(uid); else { scelti.clear(); scelti.add(uid); }
+  aggiorna();
+  document.querySelector(".campo.scelto")?.scrollIntoView({ block: "center", behavior: "smooth" });
+};
+
+// ------------------------------------------------------------ storia (annulla)
+function salvaStato() { storia.push(JSON.stringify(campi)); if (storia.length > 80) storia.shift(); $("annulla").disabled = false; }
+function annulla() {
+  if (!storia.length) return;
+  campi = JSON.parse(storia.pop());
+  for (const u of [...scelti]) if (!campi.some(c => c.uid === u)) scelti.delete(u);
+  aggiorna();
+}
+$("annulla").onclick = annulla;
+
+// ------------------------------------------------------------ mouse
+function puntoPagina(ev, pag) {
+  const r = pag.getBoundingClientRect();
+  return [(ev.clientX - r.left) / scala, (ev.clientY - r.top) / scala];
+}
+
+function iniziaTrascina(ev, c, el) {
+  ev.stopPropagation(); ev.preventDefault();
+  if (modoNuovo) { iniziaDisegno(ev, c.pagina, el.parentElement); return; }
+  if (ev.shiftKey) { scelti.has(c.uid) ? scelti.delete(c.uid) : scelti.add(c.uid); aggiorna(); return; }
+  if (!scelti.has(c.uid)) { scelti.clear(); scelti.add(c.uid); }
+  const ridimensiona = ev.target.classList.contains("maniglia");
+  const pag = el.parentElement, p0 = puntoPagina(ev, pag);
+  const gruppo = ridimensiona ? [c] : campi.filter(x => scelti.has(x.uid) && x.pagina === c.pagina);
+  const orig = gruppo.map(x => [...x.rect]);
+  let mosso = false;
+  aggiorna();
+  const muovi = e2 => {
+    const p = puntoPagina(e2, pag), dx = p[0] - p0[0], dy = p[1] - p0[1];
+    if (!mosso && Math.abs(dx) + Math.abs(dy) < 1.5) return;
+    if (!mosso) { salvaStato(); mosso = true; }
+    const W = doc.pagine[c.pagina].w, H = doc.pagine[c.pagina].h;
+    gruppo.forEach((x, k) => {
+      const o = orig[k];
+      if (ridimensiona) {
+        x.rect = [o[0], o[1], Math.min(W, Math.max(o[0] + 6, o[2] + dx)), Math.min(H, Math.max(o[1] + 6, o[3] + dy))];
+        if (x.tipo === "spunta") { const l = Math.max(x.rect[2] - x.rect[0], x.rect[3] - x.rect[1]); x.rect = [o[0], o[1], o[0] + l, o[1] + l]; }
+        if (x.tipo === "paragrafo") x.interlinea = +((x.rect[3] - x.rect[1]) / Math.max(1, x.righe)).toFixed(2);
+      } else {
+        const ddx = Math.min(Math.max(dx, -o[0]), W - o[2]), ddy = Math.min(Math.max(dy, -o[1]), H - o[3]);
+        x.rect = [o[0] + ddx, o[1] + ddy, o[2] + ddx, o[3] + ddy];
+      }
+      x.cambiato = true;
+    });
+    aggiorna();
+  };
+  const fine = () => { document.removeEventListener("mousemove", muovi); document.removeEventListener("mouseup", fine); };
+  document.addEventListener("mousemove", muovi); document.addEventListener("mouseup", fine);
+}
+
+function iniziaDisegno(ev, n, pag) {
+  if (!modoNuovo) { if (!ev.shiftKey) { scelti.clear(); aggiorna(); } return; }
+  ev.preventDefault();
+  const p0 = puntoPagina(ev, pag), r = document.createElement("div");
+  r.className = "rettangolo"; pag.appendChild(r);
+  let p1 = p0;
+  const muovi = e2 => {
+    p1 = puntoPagina(e2, pag);
+    Object.assign(r.style, { left: Math.min(p0[0], p1[0]) * scala + "px", top: Math.min(p0[1], p1[1]) * scala + "px",
+      width: Math.abs(p1[0] - p0[0]) * scala + "px", height: Math.abs(p1[1] - p0[1]) * scala + "px" });
+  };
+  const fine = () => {
+    document.removeEventListener("mousemove", muovi); document.removeEventListener("mouseup", fine); r.remove();
+    let x0 = Math.min(p0[0], p1[0]), y0 = Math.min(p0[1], p1[1]), x1 = Math.max(p0[0], p1[0]), y1 = Math.max(p0[1], p1[1]);
+    const tipo = modoNuovo;
+    if (x1 - x0 < 6 || y1 - y0 < 6) {          // un clic senza trascinare: misura normale
+      const w = tipo === "spunta" ? 11 : 180, h = tipo === "spunta" ? 11 : tipo === "paragrafo" ? 80 : 20;
+      x0 = p0[0]; y0 = p0[1] - (tipo === "spunta" ? 5.5 : h); x1 = x0 + w; y1 = y0 + h;
+    }
+    if (tipo === "spunta") { const l = Math.min(x1 - x0, y1 - y0, 20); x1 = x0 + l; y1 = y0 + l; }
+    salvaStato();
+    const base = { testo: "Testo", paragrafo: "Paragrafo", spunta: "Casella" }[tipo];
+    const nuovo = { xref: null, uid: prossimo++, pagina: n, rect: [x0, y0, x1, y1], tipo, nome: nomeLibero(base),
+      font: "helv", grassetto: false, corsivo: false, dim: 11, colore: "#000000", allinea: 0, formato: "libero", maxlen: 0, obbligatorio: false };
+    if (tipo === "paragrafo") { nuovo.interlinea = 18; nuovo.righe = Math.max(1, Math.round((y1 - y0) / 18)); nuovo.rect[3] = y0 + nuovo.righe * 18; }
+    // copio il formato dell'ultimo campo scelto, cosi' i campi nuovi sono uguali agli altri
+    const modello = campi.find(c => scelti.has(c.uid) && c.tipo !== "spunta" && c.tipo !== "altro");
+    if (modello && tipo !== "spunta") for (const k of ["font", "grassetto", "corsivo", "dim", "colore"]) nuovo[k] = modello[k];
+    campi.push(nuovo); scelti.clear(); scelti.add(nuovo.uid);
+    impostaModo(null); aggiorna();
+    $("p_nome").focus(); $("p_nome").select();
+  };
+  document.addEventListener("mousemove", muovi); document.addEventListener("mouseup", fine);
+}
+
+function nomeLibero(base) {
+  const usati = new Set(campi.map(c => c.nome));
+  let k = 1; while (usati.has(`${base} ${k}`)) k++;
+  return `${base} ${k}`;
+}
+
+function impostaModo(m) {
+  modoNuovo = m;
+  document.querySelectorAll("[data-nuovo]").forEach(b => b.classList.toggle("attivo", b.dataset.nuovo === m));
+  document.querySelectorAll(".pagina").forEach(p => p.classList.toggle("disegna", !!m));
+}
+document.querySelectorAll("[data-nuovo]").forEach(b => b.onclick = () => impostaModo(modoNuovo === b.dataset.nuovo ? null : b.dataset.nuovo));
+
+// ------------------------------------------------------------ pannello proprieta'
+const PROP = ["p_nome", "p_tipo", "p_font", "p_grassetto", "p_corsivo", "p_dim", "p_colore", "p_allinea", "p_righe", "p_interlinea", "p_formato", "p_maxlen", "p_obbl"];
+function mostraProprieta() {
+  const sel = campi.filter(c => scelti.has(c.uid));
+  $("nessuno").style.display = sel.length ? "none" : "block";
+  $("proprieta").style.display = sel.length ? "block" : "none";
+  if (!sel.length) return;
+  const c = sel[0], uno = sel.length === 1;
+  $("quanti").textContent = uno ? `Pagina ${c.pagina + 1}` + (c.xref ? " · campo già presente nel PDF" : "") : `${sel.length} campi scelti: le modifiche valgono per tutti`;
+  $("p_nome").value = uno ? c.nome : ""; $("p_nome").disabled = !uno;
+  $("p_tipo").value = c.tipo; $("p_tipo").disabled = c.tipo === "altro";
+  const fontOrig = String(c.font || "").startsWith("orig:");
+  if (fontOrig && ![...$("p_font").options].some(o => o.value === c.font))
+    $("p_font").insertAdjacentHTML("beforeend", `<option value="${esc(c.font)}">${esc(c.font.slice(5))} (del modulo)</option>`);
+  $("p_font").value = c.font || "helv";
+  $("p_grassetto").checked = !!c.grassetto; $("p_corsivo").checked = !!c.corsivo;
+  $("p_grassetto").disabled = $("p_corsivo").disabled = fontOrig;
+  const dim = String(+c.dim || 0);
+  if (![...$("p_dim").options].some(o => o.value === dim)) $("p_dim").insertAdjacentHTML("beforeend", `<option value="${dim}">${dim}</option>`);
+  $("p_dim").value = dim;
+  $("p_colore").value = /^#[0-9a-f]{6}$/i.test(c.colore || "") ? c.colore : "#000000";
+  $("p_allinea").value = String(c.allinea | 0);
+  $("p_righe").value = c.righe || 1; $("p_interlinea").value = c.interlinea || 18;
+  $("p_formato").value = c.formato || "libero"; $("p_maxlen").value = c.maxlen || 0;
+  $("p_obbl").checked = !!c.obbligatorio;
+  const conTesto = sel.every(x => x.tipo !== "spunta" && x.tipo !== "altro");
+  $("formato_testo").style.display = conTesto ? "block" : "none";
+  $("formato_paragrafo").style.display = sel.every(x => x.tipo === "paragrafo") ? "block" : "none";
+  $("p_dim").options[0].disabled = sel.some(x => x.tipo === "paragrafo");
+}
+
+function cambia(fn) {
+  const sel = campi.filter(c => scelti.has(c.uid));
+  if (!sel.length) return;
+  salvaStato();
+  sel.forEach(c => { fn(c); c.cambiato = true; });
+  aggiorna();
+}
+$("p_nome").onchange = () => cambia(c => { c.nome = $("p_nome").value.replace(/[().\\\[\]{}<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || c.nome; });
+$("p_tipo").onchange = () => cambia(c => {
+  const t = $("p_tipo").value; if (c.tipo === "altro") return;
+  if (t === "paragrafo" && c.tipo !== "paragrafo") {
+    c.dim = +c.dim || 11; c.interlinea = +(c.dim * 1.5).toFixed(1);
+    c.righe = Math.max(2, Math.round((c.rect[3] - c.rect[1]) / c.interlinea));
+    c.rect[3] = c.rect[1] + c.righe * c.interlinea;
+  }
+  if (t === "spunta") { const l = Math.min(14, c.rect[3] - c.rect[1]); c.rect = [c.rect[0], c.rect[3] - l, c.rect[0] + l, c.rect[3]]; }
+  c.tipo = t;
+});
+$("p_font").onchange = () => cambia(c => { if (c.tipo !== "spunta") c.font = $("p_font").value; });
+$("p_grassetto").onchange = () => cambia(c => { c.grassetto = $("p_grassetto").checked; });
+$("p_corsivo").onchange = () => cambia(c => { c.corsivo = $("p_corsivo").checked; });
+$("p_dim").onchange = () => cambia(c => { const d = +$("p_dim").value; c.dim = c.tipo === "paragrafo" && !d ? 11 : d; });
+$("p_colore").onchange = () => cambia(c => { c.colore = $("p_colore").value; });
+$("p_allinea").onchange = () => cambia(c => { c.allinea = +$("p_allinea").value; });
+$("p_formato").onchange = () => cambia(c => { c.formato = $("p_formato").value; });
+$("p_maxlen").onchange = () => cambia(c => { c.maxlen = Math.max(0, Math.round(+$("p_maxlen").value || 0)); });
+$("p_obbl").onchange = () => cambia(c => { c.obbligatorio = $("p_obbl").checked; });
+function rifaiParagrafo(c) {
+  const H = doc.pagine[c.pagina].h;
+  c.righe = Math.min(60, Math.max(1, Math.round(c.righe)));
+  c.interlinea = Math.min(100, Math.max(6, +c.interlinea));
+  c.rect[3] = Math.min(H, c.rect[1] + c.righe * c.interlinea);
+}
+$("p_righe").onchange = () => cambia(c => { if (c.tipo === "paragrafo") { c.righe = +$("p_righe").value || 1; rifaiParagrafo(c); } });
+$("p_interlinea").onchange = () => cambia(c => { if (c.tipo === "paragrafo") { c.interlinea = +$("p_interlinea").value || 18; rifaiParagrafo(c); } });
+document.querySelectorAll("[data-inter]").forEach(b => b.onclick = () => cambia(c => {
+  if (c.tipo === "paragrafo") { c.interlinea = +((+c.dim || 11) * +b.dataset.inter).toFixed(1); rifaiParagrafo(c); }
+}));
+
+// ------------------------------------------------------------ pulsanti e tastiera
+function eliminaScelti() {
+  if (!scelti.size) return;
+  salvaStato();
+  campi = campi.filter(c => !scelti.has(c.uid)); scelti.clear(); aggiorna();
+}
+$("elimina").onclick = eliminaScelti;
+$("tutti").onclick = () => { campi.forEach(c => scelti.add(c.uid)); aggiorna(); };
+$("trova").onclick = () => {
+  if (!doc.trovati.length) return;
+  salvaStato();
+  const nuovi = doc.trovati.map(c => ({ ...c, uid: prossimo++ }));
+  campi.push(...nuovi); doc.trovati = []; $("trova").disabled = true;
+  scelti = new Set(nuovi.map(c => c.uid)); aggiorna();
+  $("esito").innerHTML = `<div class="ok">✅ Aggiunti ${nuovi.length} campi (sono quelli evidenziati in giallo).</div>`;
+};
+$("zoom").onchange = () => { scala = +$("zoom").value; disegnaPagine(); aggiorna(); };
+document.addEventListener("keydown", e => {
+  if (!doc) return;
+  const inCampo = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName);
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !inCampo) { e.preventDefault(); annulla(); return; }
+  if (inCampo) return;
+  if (e.key === "Escape") { impostaModo(null); scelti.clear(); aggiorna(); return; }
+  if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); eliminaScelti(); return; }
+  const passi = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (passi && scelti.size) {
+    e.preventDefault();
+    const k = e.shiftKey ? 10 : 1;
+    cambia(c => {
+      const W = doc.pagine[c.pagina].w, H = doc.pagine[c.pagina].h;
+      const dx = Math.min(Math.max(passi[0] * k, -c.rect[0]), W - c.rect[2]), dy = Math.min(Math.max(passi[1] * k, -c.rect[1]), H - c.rect[3]);
+      c.rect = [c.rect[0] + dx, c.rect[1] + dy, c.rect[2] + dx, c.rect[3] + dy];
+    });
+  }
+});
+window.addEventListener("beforeunload", e => { if (doc && storia.length) { e.preventDefault(); e.returnValue = ""; } });
+
+// ------------------------------------------------------------ crea
+$("crea").onclick = async () => {
+  const b = $("crea"); b.disabled = true;
+  $("esito").innerHTML = '<div class="avviso">⏳ Creo il modulo…</div>';
+  $("inizio").scrollIntoView({ behavior: "smooth" });
+  try {
+    const risp = await fetch("/moduli/crea", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: doc.id, nome: doc.nome, campi }) });
+    if ((risp.headers.get("Content-Type") || "").startsWith("application/json")) {
+      const e = await risp.json(); $("esito").innerHTML = `<div class="errore">${esc(e.errore)}</div>`; return;
+    }
+    const nome = decodeURIComponent(risp.headers.get("X-Nome-File"));
+    const a = document.createElement("a"); a.href = URL.createObjectURL(await risp.blob()); a.download = nome; a.click();
+    storia = []; $("annulla").disabled = true;
+    $("esito").innerHTML = `<div class="ok">✅ <b>${esc(nome)}</b> nella cartella Download, con ${campi.length} campi. ` +
+      `Il PDF originale non è stato toccato. Puoi continuare a modificare e crearlo di nuovo.</div>`;
+  } catch (e) { $("esito").innerHTML = `<div class="errore">Errore: il programma è ancora aperto? (${esc(e.message)})</div>`; }
+  finally { b.disabled = false; }
+};
+</script>
+</body>
+</html>

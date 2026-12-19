@@ -55,6 +55,16 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
      scivolare il testo dopo le cancellazioni: il programma lo corregge da solo (spezza_testo.py).
      Le versioni nuove vanno provate prima di usarle.
 
+7) 📝 MODULI (http://127.0.0.1:8771/moduli)
+   - trascina un PDF: il programma trova da solo righe, puntini, caselle e celle delle tabelle
+     e ci mette i campi da compilare (puoi spostarli, allargarli, toglierli, aggiungerne);
+   - per ogni campo scegli carattere (Helvetica, Times, Courier), grassetto/corsivo, dimensione,
+     colore e allineamento;
+   - ¶ PARAGRAFO: piu' righe con l'INTERLINEA che vuoi (singola, 1,5, doppia o in punti);
+     chi compila scrive e il testo va a capo da solo sulla riga sotto (nei lettori PDF con
+     gli script; nel browser le righe si compilano una per una);
+   - «Crea il modulo PDF» scarica nome_compilabile.pdf. L'originale non si tocca.
+
 SPOSTARE IL PROGRAMMA: CREA_ZIP.bat
    Crea sul Desktop uno zip con il minimo indispensabile:
    1 = senza modello (circa 20 MB, sul nuovo PC il modello si riscarica);
