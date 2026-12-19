@@ -6,6 +6,8 @@
 # '_vecchio_<data>' e poi sostituiti; le liste personali, il modello e le lingue OCR restano.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+# Windows vecchi: GitHub accetta solo TLS 1.2
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $url  = 'https://github.com/cpierluigi/anonimizzatore/archive/refs/heads/main.zip'
 $dest = if ($env:ANONIMIZZATORE_CARTELLA) { $env:ANONIMIZZATORE_CARTELLA } else { Join-Path $env:USERPROFILE 'Anonimizzatore' }
 $tmp  = Join-Path $env:TEMP ('anonimizzatore_' + [guid]::NewGuid().ToString('N'))
@@ -14,8 +16,11 @@ try {
     Write-Host "Scarico l'ultima versione dell'Anonimizzatore..."
     $zip = Join-Path $tmp 'programma.zip'
     Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing
-    Expand-Archive -Path $zip -DestinationPath $tmp -Force
-    $src = Get-ChildItem -Path $tmp -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'app.py') } | Select-Object -First 1
+    # ZipFile invece di Expand-Archive: funziona in tutte le versioni di PowerShell
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, (Join-Path $tmp "estratto"))
+    $tmp2 = Join-Path $tmp "estratto"
+    $src = Get-ChildItem -Path $tmp2 -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'app.py') } | Select-Object -First 1
     if (-not $src) { throw "Lo zip scaricato non contiene il programma." }
     $aggiorna = Test-Path (Join-Path $dest 'app.py')
     if ($aggiorna) {
