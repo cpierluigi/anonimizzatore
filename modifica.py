@@ -511,7 +511,7 @@ def _filigrana(p, caratteri, immagini, f):
     testo = re.sub(r"\s+", " ", str(f.get("testo") or "")).strip()[:120]
     if not testo:
         raise ValueError("Scrivi il testo della filigrana, oppure toglila.")
-    font = caratteri.famiglia("helv", True, False)
+    font = caratteri.famiglia(f.get("font") or "helv", f.get("grassetto", True), f.get("corsivo"))
     dim = min(400, 100 * _in_pagina(W, H, font.text_length(testo, 100), 75, angolo, parte))
     largo = font.text_length(testo, dim)
     for x, y in centri:

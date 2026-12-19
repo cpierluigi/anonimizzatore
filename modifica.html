@@ -324,6 +324,8 @@ document.getElementById("spegni").onclick = async () => {
         <h2>Filigrana</h2>
         <div class="scelte stile"><button data-fil="testo">Scritta</button><button data-fil="immagine">Immagine o logo</button></div>
         <div id="f_g_testo"><label for="f_testo">Testo</label><input type="text" id="f_testo" maxlength="120" list="f_idee"><datalist id="f_idee"><option>BOZZA</option><option>COPIA</option><option>FAC-SIMILE</option><option>RISERVATO</option><option>ANNULLATO</option></datalist>
+          <label for="f_font">Carattere</label><select id="f_font"></select>
+          <div class="scelte stile"><button id="f_grassetto" aria-pressed="true"><b>Grassetto</b></button><button id="f_corsivo" aria-pressed="false"><i>Corsivo</i></button></div>
           <label for="f_colore">Colore</label><input type="color" id="f_colore"></div>
         <div id="f_g_immagine"><div class="scelte" style="margin-top:8px"><button id="f_scegli">Scegli immagine…</button></div></div>
         <label for="f_opacita">Opacità <output id="f_opacita_v"></output></label><input type="range" id="f_opacita" min="5" max="100" step="5">
@@ -461,7 +463,7 @@ function componi(c){                               // righe, passo e altezza: il
 function preparaCaratteri(){
   const nomi={helv:"Helvetica",tiro:"Times",cour:"Courier"};
   const usati=doc.pagine.flatMap(p=>p.righe.map(r=>r.font)).filter(f=>!nomi[f]);
-  $("t_font").replaceChildren(...[...new Set([...doc.famiglie,...usati])].sort().map(f=>new Option(f,f)),...Object.entries(nomi).map(([k,v])=>new Option(v,k)));
+  for(const id of ["t_font","f_font"])$(id).replaceChildren(...[...new Set([...doc.famiglie,...usati])].sort().map(f=>new Option(f,f)),...Object.entries(nomi).map(([k,v])=>new Option(v,k)));
 }
 
 // ------------------------------------------------------------ pagine
@@ -615,18 +617,18 @@ function elementiFiligrana(P){
     W/=col;H/=rig;
   }
   const dentro=(w,h)=>f.grandezza/100*Math.min(W/(w*c+h*s),H/(w*s+h*c));
-  const car={font:"helv",grassetto:true,corsivo:false,dim:100},testo=f.testo.replace(/\s+/g," ").trim();
+  const car={font:f.font,grassetto:f.grassetto,corsivo:f.corsivo,dim:100},testo=f.testo.replace(/\s+/g," ").trim();
   return centri.map(([x,y])=>{
     const e=document.createElement("div");e.className="filigrana"+(f.dietro?" dietro":"");e.style.opacity=f.opacita/100;e.style.left=x*scala+"px";e.style.top=y*scala+"px";
     e.style.transform=`translate(-50%,-50%) rotate(${-f.angolo}deg)`;
     if(f.tipo==="immagine"){const m=immagini[f.immagine],k=dentro(m.w,m.h),i=document.createElement("img");i.src=m.src;i.alt="";i.style.width=m.w*k*scala+"px";e.append(i)}
-    else{const dim=Math.min(400,100*dentro(largo(car,testo),75));e.textContent=testo;e.style.font=`bold ${dim*scala}px/1 ${famiglia("helv")}`;e.style.color=f.colore}
+    else{const dim=Math.min(400,100*dentro(largo(car,testo),75));e.textContent=testo;e.style.font=`${f.corsivo?"italic ":""}${f.grassetto?"bold ":""}${dim*scala}px/1 ${famiglia(f.font)}`;e.style.color=f.colore}
     return e;
   });
 }
 $("btnFiligrana").onclick=()=>{
   finisciScrittura();impostaModo(null);scegli(null);
-  if(!filigrana){filigrana={tipo:"testo",testo:"BOZZA",colore:"#808080",immagine:null,opacita:20,grandezza:75,angolo:45,mosaico:false,dietro:false,pagine:"tutte"};registra()}
+  if(!filigrana){filigrana={tipo:"testo",testo:"BOZZA",font:"helv",grassetto:true,corsivo:false,colore:"#808080",immagine:null,opacita:20,grandezza:75,angolo:45,mosaico:false,dietro:false,pagine:"tutte"};registra()}
   pannelloFiligrana=true;disegna();pannello();
 };
 function cambiaFiligrana(fn,fine=true){if(!filigrana)return;fn(filigrana);disegna();pannello();if(fine)registra()}
@@ -636,6 +638,8 @@ document.querySelectorAll("[data-fil]").forEach(b=>b.onclick=()=>{
 });
 $("f_scegli").onclick=()=>{destinazione="filigrana";$("fileImmagine").click()};
 $("f_testo").oninput=()=>cambiaFiligrana(f=>f.testo=$("f_testo").value,false);$("f_testo").onchange=registra;
+$("f_font").onchange=()=>cambiaFiligrana(f=>f.font=$("f_font").value);
+for(const k of ["grassetto","corsivo"])$("f_"+k).onclick=()=>cambiaFiligrana(f=>f[k]=!f[k]);
 $("f_colore").oninput=()=>cambiaFiligrana(f=>f.colore=$("f_colore").value,false);$("f_colore").onchange=registra;
 for(const k of ["opacita","grandezza","angolo"]){$("f_"+k).oninput=()=>cambiaFiligrana(f=>f[k]=+$("f_"+k).value,false);$("f_"+k).onchange=registra}
 for(const k of ["mosaico","dietro"])$("f_"+k).onchange=()=>cambiaFiligrana(f=>f[k]=$("f_"+k).checked);
@@ -845,7 +849,8 @@ function pannello(){
     const f=filigrana;document.querySelectorAll("[data-fil]").forEach(b=>b.classList.toggle("attivo",b.dataset.fil===f.tipo));
     $("f_g_testo").hidden=f.tipo!=="testo";$("f_g_immagine").hidden=f.tipo==="testo";
     if(document.activeElement!==$("f_testo"))$("f_testo").value=f.testo;
-    $("f_colore").value=f.colore;
+    $("f_font").value=f.font;$("f_colore").value=f.colore;
+    for(const k of ["grassetto","corsivo"]){$("f_"+k).classList.toggle("attivo",f[k]);$("f_"+k).setAttribute("aria-pressed",String(f[k]))}
     for(const [k,u] of [["opacita","%"],["grandezza","%"],["angolo","°"]]){$("f_"+k).value=f[k];$("f_"+k+"_v").textContent=f[k]+u}
     $("f_mosaico").checked=f.mosaico;$("f_dietro").checked=f.dietro;$("f_nota").hidden=!f.dietro||!doc.pagine.some(p=>p.scansione);
     const tutte=f.pagine==="tutte"&&$("f_dove")!==document.activeElement;if(tutte)$("f_dove").value="tutte";else if(f.pagine!=="tutte")$("f_dove").value="scelte";

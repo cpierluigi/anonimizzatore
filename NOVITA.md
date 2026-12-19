@@ -17,6 +17,6 @@
 - Puoi togliere il bordo alle checkbox. Quelle trovate sul foglio non lo raddoppiano più.
 - Nel riquadro libero le righe restano alla distanza scelta anche quando si compila il PDF: il testo combacia con la tabella e con Invio si passa alla riga dopo.
 - Le checkbox si possono segnare con la spunta o con la X, e larghezza e altezza dei campi si scrivono a mano in millimetri, anche per più campi insieme.
-- Nuova pagina «Modifica»: riscrivi o sposti le righe di un PDF, sposti o togli le immagini, aggiungi testo, logo, filigrana, numeri di pagina, evidenziature e riquadri.
+- Nuova pagina «Modifica»: riscrivi o sposti le righe di un PDF, sposti o togli le immagini, aggiungi testo, logo, filigrana, numeri di pagina, evidenziature e riquadri. Anche per la filigrana scegli carattere, grassetto, corsivo e colore.
 - In Moduli puoi mettere una o più firme da immagine: lo sfondo si toglie da solo e la firma si ridimensiona. C’è anche il campo vuoto per la firma di chi compila.
 - In Moduli i campi possono avere un formato (numero, euro, percentuale, CAP, telefono), calcolare somme e medie, mostrare un aiuto, essere in sola lettura e ripetersi su più pagine.
