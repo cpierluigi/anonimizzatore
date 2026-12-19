@@ -68,8 +68,12 @@ class Gestore(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         for k, v in (extra or {}).items():
             self.send_header(k, v)
-        self.end_headers()
-        self.wfile.write(dati)
+        try:
+            self.end_headers()
+            self.wfile.write(dati)
+        except ConnectionError:
+            # La scheda è stata chiusa o ha annullato una richiesta in corso.
+            self.close_connection = True
 
     def _json(self, codice, oggetto):
         self._invia(codice, json.dumps(oggetto, ensure_ascii=False))
@@ -101,6 +105,16 @@ class Gestore(BaseHTTPRequestHandler):
         pagine = {"/": "anonimizza.html", "/comprimi": "comprimi.html", "/aggiornamenti": "aggiornamenti.html",
                   "/pagine": "unisci.html", "/unisci": "unisci.html", "/pulisci": "pulisci.html", "/immagini": "immagini.html",
                   "/modifica": "modifica.html", "/moduli": "moduli.html"}
+        if url.path == "/favicon.ico":
+            return self._invia(200, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+                               '<rect width="32" height="32" rx="7" fill="#202040"/>'
+                               '<path d="M6 26L14 6H18L26 26H21L19 21H13L11 26Z M15 17H17L16 13Z" '
+                               'fill="#ffd460" fill-rule="evenodd"/></svg>', "image/svg+xml")
+        if url.path == "/passaggio.js":
+            try:
+                return self._invia(200, (QUI / "passaggio.js").read_bytes(), "text/javascript; charset=utf-8")
+            except FileNotFoundError:
+                return self._invia(404, "{}")
         if url.path in pagine:
             try:
                 self._invia(200, (QUI / pagine[url.path]).read_bytes(), "text/html; charset=utf-8")
@@ -220,7 +234,8 @@ class Gestore(BaseHTTPRequestHandler):
                 r = self._leggi_json(20 * 1024 * 1024)
                 if r is None:
                     raise ValueError("Troppi campi in una volta sola.")
-                dati, info = moduli.crea(r.get("id", ""), r.get("campi") or [], r.get("firme") or {})
+                dati, info = moduli.crea(r.get("id", ""), r.get("campi") or [], r.get("firme") or {},
+                                         blocca_calcoli=r.get("bloccaCalcoli") is True)
                 base = (r.get("nome") or "modulo.pdf").strip().rsplit(".", 1)[0] or "modulo"
                 return self._file(dati, base + "_compilabile.pdf", "application/pdf", info)
         except ValueError as e:          # errori spiegati in italiano (file sbagliato, pagine non valide…)
@@ -302,6 +317,7 @@ class Gestore(BaseHTTPRequestHandler):
 class Server(ThreadingHTTPServer):
     """Su Windows il server standard puo' aprire DUE volte la stessa porta (SO_REUSEADDR):
     cosi' un secondo avvio partirebbe in doppio. Qui la porta e' esclusiva."""
+    request_queue_size = 64  # raffiche di connessioni dalle miniature e dalle schede aperte
     allow_reuse_address = False
     daemon_threads = True
 

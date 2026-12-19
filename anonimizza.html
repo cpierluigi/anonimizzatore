@@ -363,6 +363,7 @@ function aB64(file) {
 }
 
 async function carica(file) {
+  window.passaggioPDF?.reset();
   ["card-controllo", "card-crea", "box-anteprima"].forEach(id => $(id).classList.add("nascosto"));
   $("card-analisi").classList.remove("nascosto"); $("msg-analisi").innerHTML = ""; $("msg-crea").innerHTML = "";
   $("nome-file").textContent = file.name; $("barra").style.width = "0"; $("barra").textContent = "0%";
@@ -618,17 +619,20 @@ $("anteprima").onclick = async () => {
 $("crea").onclick = async () => {
   $("crea").disabled = true; $("msg-crea").innerHTML = '<div class="avviso">Creo il file e poi lo ricontrollo tutto (con le pagine scansionate ci vuole qualche secondo in più)…</div>';
   try {
-    const risp = await fetch("/documenti/crea", { method: "POST", headers: { "Content-Type": "application/json" }, body: richiesta() });
+    const selezione = richiesta();
+    const risp = await fetch("/documenti/crea", { method: "POST", headers: { "Content-Type": "application/json" }, body: selezione });
     if ((risp.headers.get("Content-Type") || "").startsWith("application/json")) {
       const r = await risp.json(); $("msg-crea").innerHTML = `<div class="errore">${esc(r.errore)}</div>`;
     } else {
       const nome = decodeURIComponent(risp.headers.get("X-Nome-File") || "documento_anonimo");
       const nonTrovati = JSON.parse(decodeURIComponent(risp.headers.get("X-Non-Trovati") || "%5B%5D"));
-      const a = document.createElement("a"); a.href = URL.createObjectURL(await risp.blob()); a.download = nome; a.click();
+      const a = document.createElement("a"); const risultatoPDF = await risp.blob();
+        a.href = URL.createObjectURL(risultatoPDF); a.download = nome; a.click();
       let c = null;
       try { c = await (await fetch("/documenti/controllo?id=" + lavoro)).json(); } catch {}
       ultimoRapportoFinale = c && !c.errore ? rapportoControllo(c, true) : avvisoNonTrovati(nonTrovati);
       $("msg-crea").innerHTML = `<div class="ok">✅ Creato <b>${esc(nome)}</b>: lo trovi nella cartella Download.</div>` + ultimoRapportoFinale;
+      if (selezione === richiesta()) window.passaggioPDF?.risultato(risultatoPDF, nome, "ultimo", selezione);
       attivaVai();
     }
   } catch (e) { $("msg-crea").innerHTML = `<div class="errore">Errore: ${esc(e.message)}</div>`; }
@@ -671,5 +675,6 @@ $("crea").onclick = async () => {
   }, true);
 })();
 </script>
+<script src="/passaggio.js"></script>
 </body>
 </html>

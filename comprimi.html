@@ -153,6 +153,7 @@ $("zona").ondrop = e => { e.preventDefault(); $("zona").classList.remove("sopra"
 $("file").onchange = e => { if (e.target.files[0]) comprimi(e.target.files[0]); e.target.value = ""; };
 
 async function comprimi(file) {
+  window.passaggioPDF?.reset();
   if (!file.name.toLowerCase().endsWith(".pdf")) { $("msg").innerHTML = '<div class="errore">Serve un file .pdf</div>'; return; }
   if (file.size > 300 * 1048576) { $("msg").innerHTML = '<div class="errore">File troppo grande (massimo 300 MB).</div>'; return; }
   const livello = document.querySelector("input[name=liv]:checked").value;
@@ -164,7 +165,9 @@ async function comprimi(file) {
     }
     const info = JSON.parse(decodeURIComponent(risp.headers.get("X-Info")));
     const nome = decodeURIComponent(risp.headers.get("X-Nome-File"));
-    const a = document.createElement("a"); a.href = URL.createObjectURL(await risp.blob()); a.download = nome; a.click();
+    const a = document.createElement("a"); const risultatoPDF = await risp.blob();
+        a.href = URL.createObjectURL(risultatoPDF); a.download = nome; a.click();
+        window.passaggioPDF?.risultato(risultatoPDF, nome);
     const risparmio = Math.round((1 - info.dopo / info.prima) * 100);
     $("msg").innerHTML = info.originale
       ? `<div class="avviso">Questo PDF è già compresso al massimo per il livello scelto: ti ho restituito l'originale (<b>${esc(nome)}</b>). Prova un livello più forte, se ti serve più piccolo.</div>`
@@ -212,5 +215,6 @@ async function comprimi(file) {
   }, true);
 })();
 </script>
+<script src="/passaggio.js"></script>
 </body>
 </html>

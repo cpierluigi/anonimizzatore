@@ -180,7 +180,71 @@ def _ocr_immagini(pagina, riquadri):
     return "".join(righe), parole
 
 
+def _senza_griglia(pagina):
+    """Copia temporanea per Tesseract. Non ritocca i pixel da anonimizzare."""
+    if pagina.rotation or pagina.rect.get_area() > 900000:
+        return None
+    try:
+        import numpy as np
+    except ImportError:
+        return None
+    import pymupdf
+    pix = pagina.get_pixmap(dpi=300, colorspace=pymupdf.csGRAY)
+    a = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width).copy()
+    scuro = a < 150
+
+    def righe(m):
+        # Segmenti lunghi, continui e sottili. Ignora lettere, fotografie e fasce piene.
+        candidati = np.flatnonzero(m.sum(axis=1) >= 300)
+        segmenti = []
+        for gruppo in np.split(candidati, np.flatnonzero(np.diff(candidati) > 1) + 1):
+            if not 1 <= len(gruppo) <= 10:
+                continue
+            for i in gruppo:
+                bordi = np.flatnonzero(np.diff(m[i], prepend=False, append=False))
+                for x, y in bordi.reshape(-1, 2):
+                    if y-x >= 300:
+                        segmenti.append((i, x, y))
+        return segmenti
+
+    orizz, vert = righe(scuro), righe(scuro.T)
+    if not orizz or not vert or len(orizz)*len(vert) > 500000:
+        return None
+    # Servono due incroci distinti su ciascun lato.
+    def pulisci(img, linee, altre):
+        conta = 0
+        for i, x, y in linee:
+            incroci = [j for j, u, v in altre if x-2 <= j <= y+2 and u-2 <= i <= v+2]
+            if incroci and max(incroci)-min(incroci) >= 75:
+                img[max(i-1,0):i+2, x:y] = 255
+                conta += 1
+        return conta
+    if not pulisci(a, orizz, vert) or not pulisci(a.T, vert, orizz):
+        return None
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.fromarray(a).save(buf, format="PNG")
+    return buf.getvalue()
+
+
 def _ocr(pagina):
+    try:
+        copia = _senza_griglia(pagina)
+        if copia:
+            import pymupdf
+            with pymupdf.open() as tmp:
+                p = tmp.new_page(width=pagina.rect.width, height=pagina.rect.height)
+                p.insert_image(p.rect, stream=copia, keep_proportion=False)
+                testo, parole = _leggi_ocr(p)
+                if parole:
+                    return testo, parole
+    except Exception:
+        # L'ottimizzazione è opzionale. Eventuali errori dell'OCR originale restano visibili.
+        pass
+    return _leggi_ocr(pagina)
+
+
+def _leggi_ocr(pagina):
     """Legge una pagina fotografata. Restituisce (testo, parole con posizione)."""
     tp = pagina.get_textpage_ocr(language=_lingue(), dpi=300, full=True, tessdata=str(TESSDATA))
     testo = pagina.get_text("text", textpage=tp)
@@ -533,6 +597,10 @@ def _lavora(lavoro, modello, blocco_modello):
                 for s in r["detected_spans"]:
                     valore = r["text"][s["start"]:s["end"]]
                     tipo = ETICHETTE.get(s["label"], s["label"].upper())
+                    if (tipo == "CONTO" and re.fullmatch(r"[a-zA-Z0-9]{14,18}", valore.strip())
+                            and re.search(r"\b(?:codice\s+fiscale|c\.?f\.?)\s*[:=-]?\s*$",
+                                          r["text"][:s["start"]], re.I)):
+                        tipo = "CODICE_FISCALE"  # conserva esattamente il testo OCR per la copertura
                     # Correggi la categoria senza togliere la spunta di protezione.
                     if (tipo == "INDIRIZZO" and re.fullmatch(r"[^\W\d_]+", valore.strip(" ."))
                             and re.search(r"\baula[ \t]+$", r["text"][:s["start"]], re.I)):

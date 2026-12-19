@@ -1598,7 +1598,7 @@ def _riquadro_in_righe(c):
             "rect": [x0, y0 + alto, x1, y0 + alto + n * passo], "_blocco": blocco}
 
 
-def crea(id_, campi, firme=None):
+def crea(id_, campi, firme=None, *, blocca_calcoli=False):
     import pymupdf
     import salva_pdf
     if id_ not in file_caricati:
@@ -1609,7 +1609,15 @@ def crea(id_, campi, firme=None):
     for p in doc:
         p.set_rotation(0)
     calcolati, per_uid = _ordine_calcoli(campi)
-    _calcola_iniziali(calcolati, per_uid)
+    if blocca_calcoli:
+        _calcola_iniziali(calcolati, per_uid)
+        for c in calcolati:
+            c["soloLettura"] = True
+            for uid in c["calcolo"]["fonti"]:
+                per_uid[uid]["soloLettura"] = True
+    else:
+        for c in calcolati:
+            c.update(valore="", cambiato=True, soloLettura=True)
     for c in campi:
         _controlla_iniziale(c)
     campi = [_riquadro_in_righe(c) for c in campi]
@@ -1645,13 +1653,16 @@ def crea(id_, campi, firme=None):
             elif _campo_pdf(doc, w.xref) not in rinomina:
                 nomi_usati.add(w.field_name)
             if not c.get("cambiato"):
+                if c["tipo"] == "spunta" and c.get("segno") == "x":
+                    # Alcuni editor rigenerano la spunta pur conservando MK/CA.
+                    _bordo_spunta(doc, w, c.get("bordo") is not False, "x")
                 continue
             if c["tipo"] not in ("testo", "riquadro", "caselle"):
                 mossa = max(abs(a - b) for a, b in zip(w.rect, c["rect"])) > 0.01
                 if mossa:
                     w.rect = pymupdf.Rect(c["rect"])
                     w.update()
-                if c["tipo"]=="spunta" and (c.get("bordoModificato") or (mossa and (c.get("bordo") is False or c.get("segno")=="x"))):
+                if c["tipo"]=="spunta" and (c.get("bordoModificato") or c.get("segno")=="x" or (mossa and c.get("bordo") is False)):
                     _bordo_spunta(doc,w,c.get("bordo") is not False,c.get("segno"))
                 if bool(w.field_flags & FF_REQUIRED) != bool(c.get("obbligatorio")):
                     _imposta_obbligatorio(doc, w.xref, c.get("obbligatorio"))
@@ -1747,10 +1758,29 @@ def crea(id_, campi, firme=None):
         if len(lista) > 1:
             _unisci_ripetuti(doc, [c["_riquadri"][0] for c in lista])
     _scrivi_calcoli(doc, calcolati, per_uid)
+    if blocca_calcoli:
+        # Anche i widget importati e rimasti invariati saltano _rifinisci.
+        for c in calcolati:
+            for uid in [c["uid"], *c["calcolo"]["fonti"]]:
+                fonte = per_uid[uid]
+                for x in fonte.get("_riquadri") or fonte.get("membri") or [fonte.get("xref")]:
+                    if x:
+                        campo = _campo_pdf(doc, x)
+                        tipo, valore = doc.xref_get_key(campo, "Ff")
+                        flags = int(valore) if tipo == "int" else 0
+                        doc.xref_set_key(campo, "Ff", str(flags | FF_SOLO_LETTURA))
+    if calcolati and not blocca_calcoli:
+        for c in calcolati:
+            x = _campo_pdf(doc, (c.get("_riquadri") or [c["xref"]])[0])
+            doc.xref_set_key(x, "DV", "null")
+            doc.xref_set_key(x, "V", "()")
+        # Conserva eventuali destinazioni e azioni di apertura già presenti.
+        if doc.xref_get_key(doc.pdf_catalog(), "OpenAction")[0] == "null":
+            doc.xref_set_key(doc.pdf_catalog(), "OpenAction", _azione(doc, "this.calculateNow();"))
     _ordine_tab(doc, campi)
     for p, rot in zip(doc, rotazioni):
         p.set_rotation(rot)
-    if any(c["tipo"] == "caselle" or (c["tipo"]=="riquadro" and c.get("interlinea") and not c.get("fisso")) for c in campi):
+    if any(c["tipo"] in ("caselle", "spunta") or (c["tipo"]=="riquadro" and c.get("interlinea") and not c.get("fisso")) for c in campi):
         obj = doc.pdf_catalog()
         tipo, v = doc.xref_get_key(obj,"AcroForm")
         if tipo=="xref":

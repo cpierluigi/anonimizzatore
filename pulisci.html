@@ -168,6 +168,7 @@ async function analizza(f) {
          ${extra}${r.trovati.some(t => t.cosa.startsWith("Campi del modulo")) ? `<p><label><input type="checkbox" data-svuota checked> Svuota anche i <b>campi del modulo</b> già compilati (consigliato se condividi il file)</label></p>` : ""}<button class="grande" data-pulisci>🧹 Togli tutto e scarica la copia pulita</button><div class="esito"></div>`
       : `<div class="ok">✅ Nessun dato nascosto: il file è già pulito.</div>${extra}`);
     const b = box.querySelector("[data-pulisci]");
+    if (!b) window.passaggioPDF?.risultato(f, f.name, box);
     if (b) b.onclick = async () => {
       b.disabled = true; box.querySelector(".esito").innerHTML = '<div class="avviso">⏳ Pulisco…</div>';
       try {
@@ -178,7 +179,9 @@ async function analizza(f) {
         }
         const nome = decodeURIComponent(risp.headers.get("X-Nome-File"));
         const rimasti = JSON.parse(decodeURIComponent(risp.headers.get("X-Info")));
-        const a = document.createElement("a"); a.href = URL.createObjectURL(await risp.blob()); a.download = nome; a.click();
+        const a = document.createElement("a"); const risultatoPDF = await risp.blob();
+        a.href = URL.createObjectURL(risultatoPDF); a.download = nome; a.click();
+        window.passaggioPDF?.risultato(risultatoPDF, nome, box);
         box.querySelector(".esito").innerHTML = rimasti.length
           ? `<div class="avviso">⚠️ Scaricato <b>${esc(nome)}</b>, ma è rimasto: ${rimasti.map(t => esc(t.cosa)).join(", ")}.</div>`
           : `<div class="ok">✅ <b>${esc(nome)}</b> nella cartella Download. Ricontrollato: non è rimasto niente. Il file originale non è stato toccato.</div>`;
@@ -223,5 +226,6 @@ async function analizza(f) {
   }, true);
 })();
 </script>
+<script src="/passaggio.js"></script>
 </body>
 </html>

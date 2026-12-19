@@ -221,6 +221,15 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
      scansioni il testo e' una foto: usa «Cancella» e poi «Testo».
    - «Salva PDF» scarica nome_modificato.pdf. L'originale non si tocca.
 
+CONTINUARE CON LO STESSO PDF IN UN ALTRO STRUMENTO
+   Con un PDF aperto clicca un'altra voce del menu (per esempio da Modifica a Moduli) e scegli
+   «Continua con il PDF»: si apre una nuova scheda con una copia gia' aggiornata. Le due schede
+   sono indipendenti: scarica la versione definitiva prima di chiudere il programma.
+
+CALCOLI NEI MODULI
+   I totali partono vuoti e li calcola il lettore PDF, se ha JavaScript attivo. Per un documento
+   definitivo spunta «Fissa importi e risultati nel PDF»: i valori restano scritti e bloccati.
+
 SPOSTARE IL PROGRAMMA: CREA_ZIP.bat
    Crea sul Desktop uno zip con il minimo indispensabile:
    1 = senza modello (circa 20 MB, sul nuovo PC il modello si riscarica);

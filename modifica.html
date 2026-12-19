@@ -481,7 +481,7 @@ const miniScelte=new Set(), sfondiMini=new Map();  // miniature: pagine scelte e
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 const MM=72/25.4, area=$("pagine");
 let doc=null, oggetti=[], filigrana=null, scelto=null, prossimo=1, scala=1, modo=null, pannelloFiligrana=false, scrivendo=null;
-let storia=[], futuro=[], ultimo="", salvato="";
+let storia=[], futuro=[], ultimo="", salvato="", statoIniziale="", pdfDiPartenza=null;
 let ordine=[], ritagli={};                         // le pagine rimaste, nell'ordine scelto (numeri del file di partenza), e il rettangolo da tenere
 let taglio=null;                                   // ritaglio che si sta preparando: {n,r}
 const posto=n=>ordine.indexOf(n), intera=n=>[0,0,doc.pagine[n].w,doc.pagine[n].h], cassa=n=>ritagli[n]||intera(n);
@@ -492,8 +492,33 @@ const GUIDA="Clicca una scritta per cambiarla · Tasto destro per altri comandi"
 const trova=uid=>oggetti.find(c=>c.uid===uid);
 
 // ------------------------------------------------------------ apertura
-async function posta(dove,corpo){
-  const r=await (await fetch(dove,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(corpo)})).json();
+const irraggiungibile="Il programma è chiuso o non raggiungibile. Lascia aperta la scheda e controlla che Anonimizzatore sia in esecuzione. Se lo hai chiuso, riavvialo con AVVIA.bat e ricarica il PDF originale. Le modifiche non salvate andranno rifatte.";
+// Solo richieste senza effetti permanenti. Il download avviene una sola volta, dopo la risposta.
+async function richiedi(url,opzioni){
+  for(const attesa of [0,300,900]){
+    if(attesa)await new Promise(r=>setTimeout(r,attesa));
+    try{return await fetch(url,opzioni)}
+    catch(e){if(!(e instanceof TypeError))throw e}
+  }
+  throw new Error(irraggiungibile);
+}
+const richieste=new Map();
+let coda=Promise.resolve(),salvataggio=null;
+function posta(dove,corpo){
+  const k=dove+JSON.stringify(corpo);
+  if(!richieste.has(k)){
+    const lavoro=coda.then(async()=>{
+      while(salvataggio)await salvataggio;
+      if(doc?.id!==corpo.id)throw new Error("Documento cambiato.");
+      return inviaAnteprima(dove,corpo);
+    }).finally(()=>richieste.delete(k));
+    richieste.set(k,lavoro);
+    coda=lavoro.catch(()=>{});
+  }
+  return richieste.get(k);
+}
+async function inviaAnteprima(dove,corpo){
+  const r=await (await richiedi(dove,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(corpo)})).json();
   if(r.errore)throw new Error(r.errore);
   return r;
 }
@@ -521,7 +546,8 @@ async function carica(f){
     const r=await (await fetch("/modifica/carica",{method:"POST",headers:{"Content-Type":"application/octet-stream","X-Nome":encodeURIComponent(f.name)},body:f})).json();
     if(r.errore){avviso("errore",esc(r.errore));return}
     impostaModo(null);doc=r;ordine=r.pagine.map((_,i)=>i);ritagli={};miniScelte.clear();oggetti=[];filigrana=null;scelto=null;pannelloFiligrana=false;scrivendo=null;storia=[];futuro=[];
-    ultimo=salvato=fotografa();
+    pdfDiPartenza=f;
+    ultimo=salvato=statoIniziale=fotografa();
     if(!document.body.classList.contains("editor")){
       const n=document.createElement("b");n.id="nomefile";
       $("info-pdf").prepend(n);$("info-pdf").insertBefore($("esito"),$("altro-pdf"));$("info-pdf").hidden=false;document.body.classList.add("editor");
@@ -676,9 +702,11 @@ async function metti_sfondo(n){
   const t=tolti(n),chiave=n+":"+t.righe+"|"+t.figure,id=doc.id,el=elPagina(n);
   chiesti.set(n,chiave);
   if(!sfondi.has(chiave))try{
-    sfondi.set(chiave,"data:image/jpeg;base64,"+(await posta("/modifica/sfondo",{id,pagina:n,...t})).img);
+    const risposta=await posta("/modifica/sfondo",{id,pagina:n,...t});
+    if(doc?.id!==id||chiesti.get(n)!==chiave)return;
+    sfondi.set(chiave,"data:image/jpeg;base64,"+risposta.img);
     if(sfondi.size>400)sfondi.delete(sfondi.keys().next().value);
-  }catch(e){if(doc.id===id)avviso("errore",esc(e.message));return}
+  }catch(e){if(doc?.id===id&&!salvataggio)avviso("errore",esc(e.message));return}
   if(doc.id!==id||chiesti.get(n)!==chiave)return;
   const img=el.querySelector("img.foglio");
   if(img&&img.dataset.chiave!==chiave){img.src=sfondi.get(chiave);img.dataset.chiave=chiave}
@@ -753,8 +781,12 @@ function elemento(c,n,fantasma=false){
 const figure=new Map();
 async function prendiFigura(c){
   const k=doc.id+":"+c.pagina+":"+c.indice;if(figure.has(k)||!originale(c).sposta)return;
-  try{figure.set(k,"data:image/png;base64,"+(await posta("/modifica/figura",{id:doc.id,pagina:c.pagina,indice:c.indice})).img);riempi(c.pagina)}
-  catch(e){avviso("errore",esc(e.message))}
+  const id=doc.id;
+  try{
+    const r=await posta("/modifica/figura",{id,pagina:c.pagina,indice:c.indice});
+    if(doc?.id!==id||figure.has(k))return;
+    figure.set(k,"data:image/png;base64,"+r.img);riempi(c.pagina);
+  }catch(e){if(doc?.id===id&&!salvataggio)avviso("errore",esc(e.message))}
 }
 
 // ------------------------------------------------------------ filigrana
@@ -1225,17 +1257,25 @@ addEventListener("keydown",e=>{
 // ------------------------------------------------------------ salvataggio
 async function creaPDF(formato,estrai){
   finisciScrittura();
+  const foto=fotografa();
+  if(!formato&&!estrai&&pdfDiPartenza&&foto===statoIniziale){
+    return {blob:pdfDiPartenza,nome:doc.nome.replace(/\.pdf$/i,"")+"_copia.pdf",foto,info:{}};
+  }
   const m=modifiche(),usate=new Set(m.map(c=>c.immagine).filter(Boolean)),f=filigrana&&(filigrana.tipo==="testo"||filigrana.immagine)?filigrana:null;
   if(f?.tipo==="immagine")usate.add(f.immagine);
-  const r=await fetch(formato?"/modifica/esporta":estrai?"/modifica/estrai":"/modifica/crea",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:doc.id,nome:doc.nome,oggetti:m,filigrana:f,formato,ordine,ritagli,estrai,
+  const r=await richiedi(formato?"/modifica/esporta":estrai?"/modifica/estrai":"/modifica/crea",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:doc.id,nome:doc.nome,oggetti:m,filigrana:f,formato,ordine,ritagli,estrai,
     immagini:Object.fromEntries([...usate].map(i=>[i,immagini[i].src]))})});
   if((r.headers.get("Content-Type")||"").startsWith("application/json"))throw new Error((await r.json()).errore||"Operazione non riuscita.");
-  return {blob:await r.blob(),nome:decodeURIComponent(r.headers.get("X-Nome-File")),foto:fotografa(),info:JSON.parse(decodeURIComponent(r.headers.get("X-Info")||"%7B%7D"))};
+  if(!r.ok||!r.headers.has("X-Nome-File"))throw new Error("Salvataggio non riuscito. Riprova.");
+  return {blob:await r.blob(),nome:decodeURIComponent(r.headers.get("X-Nome-File")),foto,info:JSON.parse(decodeURIComponent(r.headers.get("X-Info")||"%7B%7D"))};
 }
 async function lavora(bottone,fn,formato,estrai){
+  if(salvataggio)return;
+  let libera;
+  salvataggio=new Promise(r=>{libera=r});
   bottone.disabled=true;avviso("avviso",formato?`⏳ Preparo il file ${formato==="docx"?"Word":"Excel"}…${ordine.some(n=>doc.pagine[n].scansione)?" Ci sono pagine scansionate: per leggerle servono circa 10 secondi l'una.":""}`:"⏳ Preparo il PDF…");
-  try{await fn(await creaPDF(formato,estrai))}catch(e){avviso("errore",esc(/fetch/i.test(e.message)?"Il programma non risponde: è ancora aperto?":e.message))}
-  finally{bottone.disabled=false}
+  try{await fn(await creaPDF(formato,estrai))}catch(e){avviso("errore",esc(e.message))}
+  finally{bottone.disabled=false;salvataggio=null;libera()}
 }
 // ------------------------------------------------------------ ritaglio
 function cambiaTaglio(n){                          // la pagina torna intera mentre si ritaglia
@@ -1504,5 +1544,6 @@ $("pdfProva").onclose=()=>{const u=$("scaricaProva").href;$("pdfProva").querySel
   }, true);
 })();
 </script>
+<script src="/passaggio.js"></script>
 </body>
 </html>

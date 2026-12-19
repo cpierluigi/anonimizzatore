@@ -259,6 +259,7 @@
   #menuDestro kbd { font:.76rem "Segoe UI",sans-serif; color:#6a7390; }
   #menuDestro hr { border:0; border-top:1px solid #e3e6f0; margin:4px 6px; }
 </style>
+<style>#opzioni-calcolo:not([hidden]){display:flex;flex-wrap:wrap;gap:2px 18px;align-items:center;padding:7px 18px;border-bottom:1px solid #dfe3ef}#opzioni-calcolo label{white-space:nowrap;cursor:pointer}</style>
 </head>
 <body>
 <header>
@@ -320,6 +321,10 @@ document.getElementById("spegni").onclick = async () => {
     <div id="esito"></div>
   </div>
 
+  <div id="opzioni-calcolo" hidden class="piccolo">
+    <label><input id="blocca-calcoli" type="checkbox"> <b>Fissa importi e risultati nel PDF</b></label>
+    <span id="nota-calcolo" role="status"></span>
+  </div>
   <div id="info-pdf" hidden><button id="sovrapposti" hidden title="Li seleziona, così puoi spostarli"></button><button id="altro-pdf">Apri altro PDF</button></div>
   <div id="barra" style="display:none">
     <b id="nomefile"></b>
@@ -528,6 +533,7 @@ async function carica(f) {
   try {
     const r = await (await fetch("/moduli/carica", { method: "POST", headers: { "Content-Type": "application/octet-stream", "X-Nome": encodeURIComponent(f.name) }, body: f })).json();
     if (r.errore) { $("esito").innerHTML = `<div class="errore">${esc(r.errore)}</div>`; return; }
+    $("blocca-calcoli").checked=false;
     doc = r; inizializzaVista(); storia = []; scelti.clear(); prossimo = 1;
     campi = r.esistenti.map(c => ({ ...c, uid: prossimo++, tipo_originale: c.tipo }));
     const uidDi = new Map(campi.map(c => [c.xref, c.uid]));
@@ -572,7 +578,15 @@ function righeParagrafo(c) {
   return Array.from({ length: n }, (_, k) => [x0, y0 + passo * (k + 1) - alt, x1, y0 + passo * (k + 1)]);
 }
 
+function notaCalcoli(){
+  $("opzioni-calcolo").hidden=!campi.some(c=>c.calcolo);
+  $("nota-calcolo").textContent=$("blocca-calcoli").checked
+    ?"I campi usati nei calcoli e i risultati saranno di sola lettura. Controlla prima i valori iniziali."
+    :"Per il ricalcolo serve un lettore con JavaScript PDF attivo. I risultati partono vuoti. Verifica i totali dopo ogni modifica.";
+}
+$("blocca-calcoli").onchange=notaCalcoli;
 function aggiorna() {
+  notaCalcoli();
   if (provaAttiva) { disegnaProva(); return; }
   const attivo = document.activeElement;
   const ripristina = attivo?.classList.contains("diretto") ? [attivo.dataset.uid,attivo.selectionStart,attivo.selectionEnd,attivo.scrollTop] : null;
@@ -1471,7 +1485,7 @@ let firmaScelta=null, numeroFirma=1, firmaDaCambiare=null;
 const LARGA=45*MM;
 function corpoPDF(){
   const usate=Object.fromEntries(campi.filter(firmaMessa).map(c=>[c.immagine,firme[c.immagine]?.src]));
-  return JSON.stringify({id:doc.id,nome:doc.nome,campi,firme:usate});
+  return JSON.stringify({id:doc.id,nome:doc.nome,campi,firme:usate,bloccaCalcoli:$("blocca-calcoli").checked});
 }
 function coloreCarta(luce,w,h){                    // la carta cambia da punto a punto (ombre nelle foto): la stimo a quadri e sfumo
   const q=Math.max(8,Math.ceil(Math.max(w,h)/14)),C=Math.ceil(w/q),R=Math.ceil(h/q),g=new Float32Array(C*R);
@@ -1826,5 +1840,6 @@ $("crea").onclick = async () => {
   }, true);
 })();
 </script>
+<script src="/passaggio.js"></script>
 </body>
 </html>

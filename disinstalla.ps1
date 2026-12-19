@@ -8,7 +8,11 @@
 $ErrorActionPreference = 'Stop'
 $dest = if ($env:ANONIMIZZATORE_CARTELLA) { $env:ANONIMIZZATORE_CARTELLA } else { Join-Path $env:USERPROFILE 'Anonimizzatore' }
 $dati = Join-Path $env:LOCALAPPDATA 'Anonimizzatore_personale'
-$lnk  = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Anonimizzatore.lnk'
+$desktop = [Environment]::GetFolderPath('Desktop')
+$lnk = $null
+if (-not [string]::IsNullOrWhiteSpace($desktop)) {
+    $lnk = Join-Path $desktop 'Anonimizzatore.lnk'
+}
 
 # la cartella si cancella solo se e' davvero un'installazione: c'e' il segno lasciato da installa.ps1,
 # oppure (installazioni piu' vecchie) ci sono i file principali del programma
@@ -23,7 +27,7 @@ if ($dest -and (Test-Path (Join-Path $dest '.git'))) {
 $cosa = @()
 if ($dest -and $programma) { $cosa += "  - il programma: $dest (comprese le tue liste 'copri sempre / non coprire mai')" }
 if (Test-Path $dati)       { $cosa += "  - ambiente Python, modello e registro: $dati" }
-if (Test-Path $lnk)        { $cosa += "  - l'icona sul Desktop" }
+if ($lnk -and (Test-Path -LiteralPath $lnk))        { $cosa += "  - l'icona sul Desktop" }
 if (-not $cosa) { Write-Host "L'Anonimizzatore non risulta installato su questo PC: niente da togliere."; return }
 
 Write-Host "`nVerranno CANCELLATI per sempre:"; $cosa | ForEach-Object { Write-Host $_ }
@@ -51,9 +55,9 @@ function Remove-Cartella($p) {
 }
 if ($dest -and $programma) { Set-Location $env:USERPROFILE; Remove-Cartella $dest }
 Remove-Cartella $dati
-if (Test-Path $lnk) {
+if ($lnk -and (Test-Path -LiteralPath $lnk)) {
     Remove-Item -LiteralPath $lnk -Force -ErrorAction SilentlyContinue
-    if (Test-Path $lnk) { $rimasto = $true; Write-Host "Non sono riuscito a cancellare l'icona sul Desktop." }
+    if ($lnk -and (Test-Path -LiteralPath $lnk)) { $rimasto = $true; Write-Host "Non sono riuscito a cancellare l'icona sul Desktop." }
     else { Write-Host "Cancellata l'icona sul Desktop." }
 }
 if ($rimasto) { Write-Host "`nATTENZIONE: e' rimasto qualcosa (vedi sopra). Riavvia il PC e lancia di nuovo la disinstallazione." }

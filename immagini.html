@@ -186,7 +186,9 @@ async function scarica(risp, box) {
   }
   const nome = decodeURIComponent(risp.headers.get("X-Nome-File"));
   const info = JSON.parse(decodeURIComponent(risp.headers.get("X-Info")));
-  const a = document.createElement("a"); a.href = URL.createObjectURL(await risp.blob()); a.download = nome; a.click();
+  const a = document.createElement("a"); const risultatoPDF = await risp.blob();
+        a.href = URL.createObjectURL(risultatoPDF); a.download = nome; a.click();
+        window.passaggioPDF?.risultato(risultatoPDF, nome);
   return { nome, info };
 }
 
@@ -443,7 +445,8 @@ $("crea-pdf").onclick = async () => {
 };
 
 // ======================= PDF -> IMMAGINI =======================
-zona("zona-pdf", "file-pdf", async lista => {
+zona("zona-pdf", "file-pdf", convertiElencoPDF);
+async function convertiElencoPDF(lista) {
   for (const f of lista) {
     $("esito-pdf").innerHTML = `<div class="avviso">⏳ Trasformo <b>${esc(f.name)}</b>…</div>`;
     try {
@@ -453,7 +456,7 @@ zona("zona-pdf", "file-pdf", async lista => {
       if (r) $("esito-pdf").innerHTML = `<div class="ok">✅ <b>${esc(r.nome)}</b> nella cartella Download: ${r.info.pagine} immagin${r.info.pagine === 1 ? "e" : "i"} (${r.info.dpi} dpi), ${mb(r.info.dimensione)}.</div>`;
     } catch (e) { $("esito-pdf").innerHTML = `<div class="errore">Errore: il programma è ancora aperto? (${esc(e.message)})</div>`; }
   }
-});
+}
 </script>
 <script>
 (() => {
@@ -491,5 +494,6 @@ zona("zona-pdf", "file-pdf", async lista => {
   }, true);
 })();
 </script>
+<script src="/passaggio.js"></script>
 </body>
 </html>

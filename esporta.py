@@ -1496,6 +1496,12 @@ def _xml_foglio(f, primo):
 def da_modifica(id_, r):
     """Esporta il PDF caricato in «Modifica», con le modifiche fatte fin li'."""
     import modifica
+    with modifica._blocco_pdf:                       # il motore PDF non sopporta anteprime nello stesso momento
+        return _da_modifica(id_, r)
+
+
+def _da_modifica(id_, r):
+    import modifica
     import salva_pdf
     fai = {"docx": word, "xlsx": excel}.get(r.get("formato"))
     if not fai:

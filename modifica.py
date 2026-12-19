@@ -20,6 +20,20 @@ import re
 import time
 import uuid
 import zipfile
+from functools import wraps
+from threading import RLock
+
+
+_blocco_pdf = RLock()
+
+
+def _serializza_pdf(funzione):
+    """Evita accessi simultanei di anteprime e salvataggi al motore PDF di Modifica."""
+    @wraps(funzione)
+    def esegui(*args, **kwargs):
+        with _blocco_pdf:
+            return funzione(*args, **kwargs)
+    return esegui
 
 MAX_PAGINE = 300
 DURATA = 3600
@@ -229,6 +243,7 @@ def _pagina(doc, n):
     return p
 
 
+@_serializza_pdf
 def carica(nome, dati):
     import salva_pdf
     _pulisci_vecchi()
@@ -305,6 +320,7 @@ def _togli(p, righe, figure):
         p.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_REMOVE, graphics=0, text=pymupdf.PDF_REDACT_TEXT_NONE)
 
 
+@_serializza_pdf
 def sfondo(id_, pagina, righe=(), figure=(), zoom=1.8):
     """La pagina come immagine, senza le righe e le immagini che l'utente sta cambiando."""
     import pymupdf
@@ -316,6 +332,7 @@ def sfondo(id_, pagina, righe=(), figure=(), zoom=1.8):
     return {"img": base64.b64encode(pix.tobytes("jpg", jpg_quality=86)).decode()}
 
 
+@_serializza_pdf
 def figura(id_, pagina, n):
     """Un'immagine del PDF da sola, per mostrarla mentre la si sposta."""
     import pymupdf
@@ -600,12 +617,14 @@ def ha_cambi(r, doc):
                 or (r.get("ordine") is not None and list(r["ordine"]) != list(range(len(doc)))))
 
 
+@_serializza_pdf
 def crea(id_, r):
     import salva_pdf
     doc, info = _costruisci(id_, r)
     return salva_pdf.salva(doc), info
 
 
+@_serializza_pdf
 def estrai(id_, r):
     """Solo alcune pagine, con le modifiche fatte: un PDF, oppure uno zip con un PDF per pagina."""
     import pymupdf

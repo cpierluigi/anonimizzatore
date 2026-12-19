@@ -26,3 +26,8 @@
 - In «Modifica» puoi ritagliare una o più pagine: la parte esclusa viene tolta davvero dal file.
 - Il tasto destro apre i comandi adatti in «Modifica», «Moduli» e «Pagine».
 - Menu e barre hanno icone nuove, tutte uguali nello stile. Se lo spazio è poco restano solo le icone, con il nome al passaggio del mouse.
+- Puoi continuare con lo stesso PDF in un altro strumento: clicca la voce nel menu e scegli «Continua con il PDF», senza scaricarlo e riaprirlo.
+- In Moduli l’opzione «Fissa importi e risultati nel PDF» scrive i totali e li blocca. Senza questa opzione i totali partono vuoti e li calcola il lettore PDF.
+- Le tabelle scansionate si leggono meglio: date e codici vicino alle linee vengono riconosciuti e coperti.
+- «Modifica» salva in modo più affidabile anche con molte pagine e, se il programma è chiuso, lo spiega.
+- La disinstallazione funziona anche quando Windows non trova la cartella Desktop.
