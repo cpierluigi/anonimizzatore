@@ -3,7 +3,7 @@
 #   irm https://raw.githubusercontent.com/cpierluigi/anonimizzatore/main/installa.ps1 | iex
 # Cartella: %USERPROFILE%\Anonimizzatore (oppure quella in $env:ANONIMIZZATORE_CARTELLA).
 # Se il programma c'e' gia', i file vecchi del programma vengono copiati in una cartella
-# «_vecchio_<data>» e poi sostituiti; le liste personali, il modello e le lingue OCR restano.
+# '_vecchio_<data>' e poi sostituiti; le liste personali, il modello e le lingue OCR restano.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $url  = 'https://github.com/cpierluigi/anonimizzatore/archive/refs/heads/main.zip'
@@ -41,5 +41,5 @@ $lnk = $ws.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) '
 $lnk.TargetPath = Join-Path $dest 'AVVIA.bat'
 $lnk.WorkingDirectory = $dest
 $lnk.Save()
-Write-Host "Avvio il programma (icona «Anonimizzatore» sul Desktop)..."
+Write-Host "Avvio il programma (icona 'Anonimizzatore' sul Desktop)..."
 Start-Process -FilePath (Join-Path $dest 'AVVIA.bat') -WorkingDirectory $dest

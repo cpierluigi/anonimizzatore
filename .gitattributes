@@ -1,0 +1,4 @@
+# I file .bat e .ps1 di Windows devono avere gli a capo di Windows (CRLF), anche nello zip di GitHub
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.cmd text eol=crlf

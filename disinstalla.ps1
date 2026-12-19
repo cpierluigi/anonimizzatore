@@ -18,7 +18,7 @@ if ($dest -and (Test-Path (Join-Path $dest '.git'))) {
     Write-Host "La cartella $dest e' una copia di sviluppo (git): non la tocco. Cancellala a mano se vuoi."; $dest = $null
 }
 $cosa = @()
-if ($dest -and $programma) { $cosa += "  - il programma: $dest (comprese le tue liste «copri sempre / non coprire mai»)" }
+if ($dest -and $programma) { $cosa += "  - il programma: $dest (comprese le tue liste 'copri sempre / non coprire mai')" }
 if (Test-Path $dati)       { $cosa += "  - ambiente Python, modello e registro: $dati" }
 if (Test-Path $lnk)        { $cosa += "  - l'icona sul Desktop" }
 if (-not $cosa) { Write-Host "L'Anonimizzatore non risulta installato su questo PC: niente da togliere."; return }

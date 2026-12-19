@@ -14,7 +14,10 @@ Programma per Windows, in italiano, che lavora **tutto sul tuo computer** (nessu
 
 ## Installazione veloce (consigliata)
 
-Apri **PowerShell** (tasto Start, scrivi «PowerShell», Invio), incolla questo comando e premi Invio:
+**Con un doppio clic:** scarica [`SCARICA_E_INSTALLA.bat`](https://raw.githubusercontent.com/cpierluigi/anonimizzatore/main/SCARICA_E_INSTALLA.bat)
+(tasto destro → «Salva link con nome») e aprilo. Per toglierlo, nella cartella del programma c'è **`DISINSTALLA.bat`**.
+
+**Oppure con un comando:** apri **PowerShell** (tasto Start, scrivi «PowerShell», Invio), incolla questo comando e premi Invio:
 
 ```powershell
 irm https://raw.githubusercontent.com/cpierluigi/anonimizzatore/main/installa.ps1 | iex
