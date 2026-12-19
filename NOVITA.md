@@ -1,5 +1,7 @@
 # Novità dell’Anonimizzatore
 
+- **Versione 1.1**: in Moduli c’è «Da elenco». Carichi un Excel o un CSV e ottieni un PDF già compilato per ogni riga, per esempio un attestato per ogni alunno.
+- «Da elenco» abbina da solo le colonne ai campi, rimpicciolisce i nomi lunghi, scrive anche lettere come ș e ł, e può fare un unico PDF da stampare.
 - **Versione 1.0**: da ora il programma ha un numero di versione, accanto al titolo di ogni pagina e in Aggiornamenti.
 - Modifica e Moduli salvano da soli il lavoro: se si chiude la scheda, il programma o il PC, riapri lo strumento e premi «Riprendi». La copia resta su questo PC, cifrata, e sparisce quando salvi il PDF o dopo 7 giorni. Si può spegnere.
 - In Modifica e Moduli il file aperto non scade più dopo un’ora, e la scheda continua a funzionare anche se il programma viene riavviato.

@@ -39,6 +39,7 @@ import modifica  # noqa: E402
 import esporta  # noqa: E402
 import moduli  # noqa: E402
 import bozze  # noqa: E402
+import elenco  # noqa: E402
 from versione import VERSIONE  # noqa: E402
 import salva_pdf  # noqa: E402
 
@@ -116,7 +117,7 @@ class Gestore(BaseHTTPRequestHandler):
                                '<rect width="32" height="32" rx="7" fill="#202040"/>'
                                '<path d="M6 26L14 6H18L26 26H21L19 21H13L11 26Z M15 17H17L16 13Z" '
                                'fill="#ffd460" fill-rule="evenodd"/></svg>', "image/svg+xml")
-        if url.path in ("/passaggio.js", "/bozze.js"):
+        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js"):
             try:
                 return self._invia(200, (QUI / url.path[1:]).read_bytes(), "text/javascript; charset=utf-8")
             except FileNotFoundError:
@@ -241,6 +242,17 @@ class Gestore(BaseHTTPRequestHandler):
                 return self._file(dati, base + est, mime, info)
             if self.path == "/moduli/carica":
                 return self._json(200, moduli.carica(self._nome(), self._leggi_o_errore(), self._id_richiesto()))
+            if self.path == "/moduli/elenco/leggi":
+                dati = self._leggi(30 * 1024 * 1024)
+                if dati is None:
+                    raise ValueError("L'elenco è troppo grande (massimo 30 MB).")
+                return self._json(200, {**elenco.leggi(self._nome(), dati), "caratteri": modifica.famiglie()})
+            if self.path == "/moduli/elenco/crea":
+                r = self._leggi_json(60 * 1024 * 1024)
+                if r is None:
+                    raise ValueError("Troppi dati in una volta sola: dividi l'elenco.")
+                dati, info, nome, mime = elenco.crea(r.get("id", ""), r)
+                return self._file(dati, nome, mime, info)
             if self.path == "/moduli/crea":
                 r = self._leggi_json(20 * 1024 * 1024)
                 if r is None:

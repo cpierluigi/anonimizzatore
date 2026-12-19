@@ -11,6 +11,7 @@ Programma per Windows, in italiano, che lavora **tutto sul tuo computer** (nessu
 - 🖼️ **Immagini**: foto raddrizzate in PDF, PDF in immagini.
 - ✏️ **Modifica**: cambia le righe di un PDF, sposta o togli le immagini, aggiungi testo, logo, firma, filigrana e numeri di pagina; riordina, estrai e ritaglia le pagine; esporta in Word ed Excel.
 - 📝 **Moduli**: trasforma un PDF in un modulo compilabile, con formati, calcoli automatici e firme.
+- 🎓 **Da elenco**: un Excel o un CSV e un PDF, e ottieni un documento compilato per ogni riga (attestati, autorizzazioni).
 - 💾 **Salvataggio automatico** in Modifica e Moduli: il lavoro non salvato si riprende, da una copia cifrata che resta sul PC.
 - 🔄 **Aggiornamenti** del programma, delle librerie e del modello, con un pulsante.
 

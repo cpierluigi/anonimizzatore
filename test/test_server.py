@@ -16,7 +16,7 @@ class Server(unittest.TestCase):
         cls.addClassCleanup(cls.p.spegni)
 
     def test_pagine(self):
-        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/immagini", "/moduli", "/modifica", "/aggiornamenti", "/passaggio.js", "/bozze.js"):
+        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/immagini", "/moduli", "/modifica", "/aggiornamenti", "/passaggio.js", "/bozze.js", "/elenco.js"):
             codice, _, corpo = self.p.chiedi(x)
             self.assertEqual(codice, 200, x)
             self.assertGreater(len(corpo), 1000, x)

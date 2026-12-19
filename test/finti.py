@@ -1,5 +1,6 @@
 """Documenti inventati per i test: nessun dato vero."""
 import io
+import zipfile
 
 CF = "RSSMRA85T10A562S"                  # codice fiscale di esempio, valido nella forma
 IBAN = "IT60X0542811101000000123456"     # IBAN di esempio delle guide bancarie
@@ -74,3 +75,48 @@ def testo(dati):
     import pymupdf
     with pymupdf.open(stream=dati, filetype="pdf") as d:
         return "\n".join(p.get_text() for p in d)
+
+
+def attestato():
+    import pymupdf
+    doc = pymupdf.open()
+    p = doc.new_page(width=842, height=595)
+    p.insert_text((250, 120), "ATTESTATO DI PARTECIPAZIONE", fontsize=22)
+    return doc.tobytes()
+
+
+def excel(righe, nascoste=()):
+    """Un .xlsx come quelli di Excel: stringhe condivise, date e zeri davanti sono numeri con un formato.
+    Le celle sono testi oppure (numero, stile): 1 = data, 2 = 00000, 3 = euro, 4 = percentuale."""
+    condivise, corpo = [], ""
+    for r, riga in enumerate(righe, 1):
+        corpo += f'<row r="{r}"' + (' hidden="1"' if r - 1 in nascoste else "") + ">"
+        for c, v in enumerate(riga):
+            if v in ("", None):
+                continue
+            dove = f'r="{chr(65 + c)}{r}"'
+            if isinstance(v, tuple):
+                corpo += f'<c {dove} s="{v[1]}"><v>{v[0]}</v></c>'
+            else:
+                condivise.append(v)
+                corpo += f'<c {dove} t="s"><v>{len(condivise) - 1}</v></c>'
+        corpo += "</row>"
+    M = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+    R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    parti = {
+        "xl/workbook.xml": f'<workbook {M} xmlns:r="{R}"><sheets><sheet name="Alunni" sheetId="1" r:id="rId1"/></sheets></workbook>',
+        "xl/_rels/workbook.xml.rels": f'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="{R}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+        "xl/worksheets/sheet1.xml": f"<worksheet {M}><sheetData>{corpo}</sheetData></worksheet>",
+        "xl/sharedStrings.xml": f"<sst {M}>" + "".join(f"<si><r><t>{v[:2]}</t></r><r><t>{v[2:]}</t></r></si>" for v in condivise) + "</sst>",
+        "xl/styles.xml": f'<styleSheet {M}><numFmts><numFmt numFmtId="164" formatCode="00000"/><numFmt numFmtId="165" formatCode="#,##0.00\\ &quot;€&quot;"/></numFmts>'
+                         '<cellXfs><xf numFmtId="0"/><xf numFmtId="14"/><xf numFmtId="164"/><xf numFmtId="165"/><xf numFmtId="9"/></cellXfs></styleSheet>'}
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w") as z:
+        for nome, testo in parti.items():
+            z.writestr(nome, testo)
+    return b.getvalue()
+
+
+def alunni():
+    return excel([("Classe inventata",), ("Cognome", "Nome", "Nato il", "CAP"), ("Rossi", "Maria", (39000, 1), (184, 2)),
+                  ("Șerban", "Łukasz", (39001.5, 1), (20100, 2)), ("Nascosto", "Aldo", (39002, 1), (100, 2)), ("D’Amico", "Zoë", (39003, 1), (90100, 2))], nascoste=[4])

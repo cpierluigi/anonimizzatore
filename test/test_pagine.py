@@ -1,8 +1,10 @@
 """Le pagine nel browser vero: modifiche, salvataggio automatico, programma riavviato, scheda chiusa."""
+import io
 import json
 import tempfile
 import time
 import unittest
+import zipfile
 from pathlib import Path
 
 import browser
@@ -21,7 +23,7 @@ class Pagine(unittest.TestCase):
         t = tempfile.TemporaryDirectory(prefix="anonimizzatore_test_")
         cls.addClassCleanup(t.cleanup)
         cls.dir = Path(t.name)
-        for nome, dati in (("lettera.pdf", finti.lettera()), ("modulo.pdf", finti.modulo()), ("firma.png", finti.firma())):
+        for nome, dati in (("lettera.pdf", finti.lettera()), ("modulo.pdf", finti.modulo()), ("firma.png", finti.firma()), ("attestato.pdf", finti.attestato()), ("alunni.xlsx", finti.alunni())):
             (cls.dir / nome).write_bytes(dati)
 
     def setUp(self):
@@ -180,6 +182,27 @@ class Pagine(unittest.TestCase):
         self.assertIn("cognome_prova", nomi)
         s.js("bozzeProva.giro()")
         self.assertEqual(self.bozze(), [])
+
+    def test_attestati_da_excel(self):
+        s = self.apri("/moduli")
+        s.file("#file", self.dir / "attestato.pdf")
+        s.aspetta("doc")
+        s.clic("#btnElenco")
+        s.file("#e_file", self.dir / "alunni.xlsx")
+        s.aspetta("document.querySelectorAll('#dlgElenco tbody tr').length===4")          # titolo della classe saltato
+        s.clic("#e_mancano button")                        # + Cognome e Nome: mette il campo sul foglio
+        s.aspetta("campi.length===1&&!$('dlgElenco').open")
+        s.js("salvaStato();Object.assign(campi[0],{font:'times',dim:28,colore:'#1a3a8a'});aggiorna()")
+        s.clic("#btnElenco")
+        self.assertEqual(s.js("$('e_crea').textContent"), "Crea 3 PDF")                     # la riga filtrata in Excel resta fuori
+        self.assertIn("es. Maria Rossi", s.js("$('e_campi').innerText"))
+        s.clic("#e_prova")
+        s.aspetta("$('pdfProva').open")
+        s.js("$('pdfProva').close()")
+        s.clic("#e_crea")
+        with zipfile.ZipFile(io.BytesIO(s.scaricato("attestato_compilati.zip"))) as z:
+            self.assertEqual(z.namelist(), ["attestato Rossi Maria.pdf", "attestato Șerban Łukasz.pdf", "attestato D’Amico Zoë.pdf"])
+            self.assertIn("Łukasz Șerban", finti.testo(z.read(z.namelist()[1])))
 
 
 if __name__ == "__main__":

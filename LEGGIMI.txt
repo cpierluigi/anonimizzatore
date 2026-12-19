@@ -73,6 +73,15 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
      lettore PDF completo, nel browser puo' non funzionare) o la firma digitale;
    - «Crea il modulo PDF» scarica nome_compilabile.pdf. L'originale non si tocca.
 
+   UN PDF PER OGNI ALUNNO (attestati, autorizzazioni...)
+   1. apri l'attestato in Moduli e premi «Da elenco»;
+   2. scegli l'Excel (.xlsx) o il CSV con i nomi;
+   3. con «Metti sul foglio» aggiungi i campi che mancano: si chiude la finestra, trascini il campo
+      al suo posto e scegli carattere, dimensione e colore a destra;
+   4. riapri «Da elenco», controlla con «Anteprima» o «Vedi», togli la spunta a chi non serve;
+   5. «Crea»: uno ZIP con un PDF per ciascuno, oppure un solo PDF con tutti, da stampare.
+   Meglio l'Excel del CSV: il CSV di Excel perde le lettere straniere (come s, l, d con i segni).
+
 8) ✏️ MODIFICA (http://127.0.0.1:8771/modifica)
    - clicca una riga del PDF per riscriverla, trascinala per spostarla; le immagini del PDF si
      spostano, si ridimensionano e si tolgono. Quello che togli sparisce davvero dal file;

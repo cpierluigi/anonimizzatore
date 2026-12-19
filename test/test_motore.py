@@ -200,6 +200,89 @@ class Moduli(unittest.TestCase):
             self.crea()
 
 
+class Elenco(unittest.TestCase):
+    def setUp(self):
+        import elenco
+        import moduli
+        self.e, self.m = elenco, moduli
+        self.id = moduli.carica("attestato.pdf", finti.attestato())["id"]
+        self.campi = [{**moduli._nuovo(0, [171, 220, 671, 270], "testo", "Nome e cognome", 30), "allinea": 1, "uid": 1},
+                      {**moduli._nuovo(0, [500, 440, 700, 460], "testo", "Data", 12), "uid": 2, "valore": "19/12/2026"}]
+        self.r = {"nome": "attestato.pdf", "campi": self.campi, "colonne": ["Cognome", "Nome"], "abbina": {"1": "«Nome» «Cognome»"},
+                  "righe": [["Rossi", "Maria"], ["Șerban", "Łukasz"], ["Rossi", "Maria"]], "nomi": "Attestato «Cognome» «Nome»"}
+
+    def crea(self, **k):
+        return self.e.crea(self.id, {**self.r, **k})
+
+    def test_excel_come_si_vede(self):
+        f = self.e.leggi("alunni.xlsx", finti.alunni())["fogli"][0]
+        self.assertEqual(f["righe"][1], ["Cognome", "Nome", "Nato il", "CAP"])
+        self.assertEqual(f["righe"][2], ["Rossi", "Maria", "10/10/2006", "00184"])
+        self.assertEqual(f["nascoste"], [4])
+        f = self.e.leggi("n.xlsx", finti.excel([("a", (7, 0), (0.1 + 0.2, 0), (1250.5, 3), (0.5, 4), (-3, 0))]))["fogli"][0]
+        self.assertEqual(f["righe"], [["a", "7", "0,3", "1.250,50 €", "50%", "-3"]])
+
+    def test_csv(self):
+        for testo, codifica in (("Cognome;Nome\nD'Amico;Zoë\n", "cp1252"), ("Cognome,Nome\nD'Amico,Zoë\n", "utf-8-sig"), ("Cognome\tNome\nD'Amico\tZoë\n", "utf-16")):
+            self.assertEqual(self.e.leggi("a.csv", testo.encode(codifica))["fogli"][0]["righe"], [["Cognome", "Nome"], ["D'Amico", "Zoë"]])
+
+    def test_elenchi_sbagliati(self):
+        for nome, dati in (("a.xlsx", b"PK rotto"), ("a.xls", b"\xd0\xcf\x11\xe0" + b"0" * 99), ("a.pdf", b"%PDF"), ("a.csv", b""), ("a.xlsx", finti.word())):
+            with self.assertRaises(ValueError):
+                self.e.leggi(nome, dati)
+
+    def test_un_pdf_per_ciascuno(self):
+        dati, info, nome, _ = self.crea()
+        with zipfile.ZipFile(io.BytesIO(dati)) as z:
+            self.assertEqual(z.namelist(), ["Attestato Rossi Maria.pdf", "Attestato Șerban Łukasz.pdf", "Attestato Rossi Maria (2).pdf"])
+            for n, atteso in zip(z.namelist(), ("Maria Rossi", "Łukasz Șerban", "Maria Rossi")):
+                t = finti.testo(z.read(n))
+                for x in (atteso, "ATTESTATO DI PARTECIPAZIONE", "19/12/2026"):
+                    self.assertIn(x, t)
+        self.assertEqual((info["quanti"], info["n_vuoti"], info["n_ridotti"]), (3, 0, 0))
+
+    def test_un_pdf_solo(self):
+        import pymupdf
+        with pymupdf.open(stream=self.crea(uscita="unico")[0], filetype="pdf") as d:
+            self.assertEqual(len(d), 3)
+            self.assertIn("Łukasz Șerban", d[1].get_text())
+            self.assertFalse(list(d[0].widgets()))
+
+    def test_testo_lungo(self):
+        import pymupdf
+        dati, info, *_ = self.crea(righe=[["Esposito De Santis di Villafranca", "Maria Concetta"]], uscita="prova")
+        self.assertTrue(info["ridotti"])
+        with pymupdf.open(stream=dati, filetype="pdf") as d:
+            for x0, _, x1, *_ in (w for w in d[0].get_text("words") if "Concetta" in w[4] or "Villafranca" in w[4]):
+                self.assertTrue(171 <= x0 and x1 <= 671)
+        with self.assertRaisesRegex(ValueError, "Riga 1.*troppo lungo"):
+            self.crea(righe=[["x" * 300, "y"]])
+
+    def test_altri_campi_compilabili(self):
+        import pymupdf
+        with pymupdf.open(stream=self.crea(uscita="prova", compilabile=True)[0], filetype="pdf") as d:
+            self.assertEqual([w.field_name for w in d[0].widgets()], ["Data"])
+            self.assertIn("Maria Rossi", d[0].get_text())
+
+    def test_calcoli_e_caselle(self):
+        n = self.m._nuovo
+        self.campi += [{**n(0, [80, 300, 180, 320], "testo", "a"), "uid": 3, "formato": "numero"}, {**n(0, [80, 330, 180, 350], "testo", "b"), "uid": 4, "formato": "numero", "valore": "10"},
+                       {**n(0, [80, 360, 180, 380], "testo", "t"), "uid": 5, "formato": "euro", "calcolo": {"op": "somma", "fonti": [3, 4]}},
+                       {**n(0, [300, 300, 400, 320], "caselle", "cod"), "uid": 6, "maxlen": 5}, {**n(0, [300, 330, 312, 342], "spunta", "s"), "uid": 7}]
+        r = {"colonne": ["v", "c", "s"], "righe": [["1.250,50", "00184", "Sì"]], "abbina": {"3": "«v»", "6": "«c»", "7": "«s»"}, "nomi": "«c»"}
+        t = finti.testo(self.crea(uscita="prova", **r)[0])
+        self.assertIn("1.260,50 €", t)
+        self.assertIn("0\n0\n1\n8\n4", t)
+        with self.assertRaisesRegex(ValueError, "caselle"):
+            self.crea(**{**r, "righe": [["1", "1234567", ""]]})
+        with self.assertRaisesRegex(ValueError, "calcoli"):
+            self.crea(compilabile=True, **r)
+
+    def test_nomi_di_file(self):
+        usati = set()
+        self.assertEqual([self.e._nome_file(x, usati) for x in ("a/b: c?", "con", "..", "A b c")], ["a b c.pdf", "_con.pdf", "documento.pdf", "A b c (2).pdf"])
+
+
 @unittest.skipUnless(os.name == "nt", "solo Windows")
 class Bozze(unittest.TestCase):
     def setUp(self):
