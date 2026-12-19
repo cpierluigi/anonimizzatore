@@ -128,6 +128,18 @@ def _da_del_campo(doc, xref):
     return v if t == "string" else ""
 
 
+def _script(doc, xref, evento):
+    """Lo script di un evento (F = formato, K = tasti): sta sul riquadro o sul campo che lo contiene."""
+    for x in {xref, _campo_pdf(doc, xref)}:
+        t, v = doc.xref_get_key(x, f"AA/{evento}/JS")
+        if t == "xref":
+            n = int(v.split()[0])
+            v = doc.xref_stream(n).decode("latin1") if doc.xref_is_stream(n) else doc.xref_object(n)
+        if t in ("xref", "string"):
+            return v.replace("\0", "")
+    return ""
+
+
 def _campi_esistenti(doc):
     import pymupdf
     campi = []
@@ -140,12 +152,11 @@ def _campi_esistenti(doc):
                 risorsa, dim, colore = _leggi_da(_da_del_campo(doc, w.xref))
                 fam, stile = DA_A_FONT.get(risorsa, (None, 0))
                 t, q = doc.xref_get_key(w.xref, "Q")
-                fmt = doc.xref_get_key(w.xref, "AA/F")[1]
                 base.update({
                     "tipo": "riquadro" if w.field_flags & FF_MULTILINE else "caselle" if w.field_flags & FF_CASELLE else "testo",
                     "font": fam or "orig:" + risorsa, "grassetto": stile in (1, 3), "corsivo": stile in (2, 3),
                     "dim": dim, "colore": colore, "allinea": int(q) if t == "int" else 0,
-                    "formato": "data" if "AFDate" in (doc.xref_object(int(fmt.split()[0])) if fmt.endswith("R") else fmt) else "libero",
+                    "formato": "data" if "AFDate" in _script(doc, w.xref, "F") else "libero",
                     "maxlen": w.text_maxlen or 0, "valore": w.field_value or ""})
                 if base["tipo"] == "riquadro":
                     tipo, passo = doc.xref_get_key(_campo_pdf(doc,w.xref),"AnonPasso")
@@ -699,6 +710,114 @@ def _imposta_testo(doc, xref, c, multilinea=False, nonscorre=False):
 FF_CASELLE = 1 << 24
 
 
+def _imposta_obbligatorio(doc, xref, si):
+    campo = _campo_pdf(doc, xref)
+    t, ff = doc.xref_get_key(campo, "Ff")
+    ff = int(ff) if t == "int" else 0
+    doc.xref_set_key(campo, "Ff", str((ff | FF_REQUIRED) if si else (ff & ~FF_REQUIRED)))
+
+
+def _azione(doc, js):
+    import pymupdf
+    return f"<</S/JavaScript/JS {pymupdf.get_pdf_str(js)}>>"
+
+
+def _imposta_formato(doc, xref, formato):
+    """Mette o toglie il formato data; gli altri script del campo restano."""
+    if ("data" if "AFDate" in _script(doc, xref, "F") else "libero") == formato:
+        return                                  # gia' cosi' (anche una data con un altro ordine non si tocca)
+    campo = _campo_pdf(doc, xref)
+    for x in {xref, campo}:
+        voci = {}
+        for k in ("E", "X", "D", "U", "Fo", "Bl", "PO", "PC", "PV", "PI", "V", "C"):
+            t, v = doc.xref_get_key(x, "AA/" + k)
+            if t in ("xref", "dict"):
+                voci[k] = v
+        if formato == "data" and x == campo:
+            voci["F"] = _azione(doc, 'AFDate_FormatEx("dd/mm/yyyy");')
+            voci["K"] = _azione(doc, 'AFDate_KeystrokeEx("dd/mm/yyyy");')
+        doc.xref_set_key(x, "AA", "<<" + "".join(f"/{k} {v}" for k, v in voci.items()) + ">>" if voci else "null")
+
+
+def _rinomina(doc, richieste, nomi_usati):
+    """richieste: {campo: (nome attuale, nome nuovo)}. Tutte insieme, cosi' due campi possono scambiarsi il nome."""
+    import pymupdf
+    for campo, (vecchio, nuovo) in richieste.items():
+        prefisso = vecchio.rpartition(".")[0]   # campo dentro un gruppo: cambia solo l'ultima parte del nome
+        prefisso += "." if prefisso else ""
+        nome, k = nuovo, 2
+        while prefisso + nome in nomi_usati:
+            nome = f"{nuovo} {k}"
+            k += 1
+        doc.xref_set_key(campo, "T", pymupdf.get_pdf_str(nome))
+        nomi_usati.add(prefisso + nome)
+
+
+def _rinomina_paragrafi(doc, richieste, nomi_usati):
+    """Le righe di un paragrafo si cercano per nome («Note riga 2»): se ne cambia una, rinomino tutto il paragrafo
+    e aggiorno gli script, altrimenti il testo non andrebbe piu' a capo da una riga all'altra."""
+    nuovi = {}                                  # prefisso vecchio -> prefisso nuovo
+    for campo, (vecchio, nuovo) in list(richieste.items()):
+        m = re.fullmatch(r"(.* riga )\d+", vecchio)
+        if m and ("var P=" + json.dumps(m[1]) + ",") in _script(doc, campo, "K"):
+            del richieste[campo]
+            nomi_usati.add(vecchio)
+            base = re.sub(r" riga \d+$", "", nuovo)
+            if m[1] != base + " riga ":
+                nuovi.setdefault(m[1], base)
+    for prefisso, base in nuovi.items():
+        righe = {}
+        for p in doc:
+            for w in p.widgets():
+                if re.fullmatch(re.escape(prefisso) + r"\d+", w.field_name or ""):
+                    righe[_campo_pdf(doc, w.xref)] = w.field_name[len(prefisso):]
+        nome, k = base, 2
+        while nome in nomi_usati or any(u.startswith(nome + " riga ") for u in nomi_usati):
+            nome = f"{base} {k}"
+            k += 1
+        for campo, numero in righe.items():
+            js = {e: _script(doc, campo, e).replace("var P=" + json.dumps(prefisso) + ",", "var P=" + json.dumps(nome + " riga ") + ",")
+                  for e in ("K", "V")}
+            altre = {e: doc.xref_get_key(campo, "AA/" + e) for e in ("F", "C")}
+            doc.xref_set_key(campo, "AA", "<<" + "".join(f"/{e} {_azione(doc, s)}" for e, s in js.items() if s)
+                             + "".join(f"/{e} {v}" for e, (t, v) in altre.items() if t in ("xref", "dict")) + ">>")
+            nomi_usati.discard(prefisso + numero)
+            richieste[campo] = (prefisso + numero, f"{nome} riga {numero}")
+
+
+def _testo_in_righe(c, n, larghezza, famiglia, stile):
+    """Divide il testo iniziale fra le n righe di un paragrafo, con le stesse misure dello script del PDF."""
+    import pymupdf
+    f = pymupdf.Font(FAMIGLIE[famiglia][stile][2])
+    valore = str(c.get("valore") or "").replace("\r\n", "\n").replace("\r", "\n").strip("\n")
+    if not valore.strip():
+        return [""] * n
+
+    def dividi(testo):
+        righe = []
+        for par in testo.split("\n"):
+            r = None
+            for p in par.split(" "):
+                prova = p if r is None else r + " " + p
+                if f.text_length(prova, float(c["dim"])) <= larghezza:
+                    r = prova
+                elif f.text_length(p, float(c["dim"])) > larghezza:
+                    raise ValueError(f"Nel paragrafo «{c['nome']}» c'è una parola più lunga della riga: "
+                                     "allarga il paragrafo o riduci il carattere.")
+                else:
+                    righe.append(r)
+                    r = p
+            righe.append(r or "")
+        return righe
+    righe = dividi(valore)
+    if len(righe) > n:                          # tolgo gli a capo prima di arrendermi
+        righe = dividi(re.sub(r"\s*\n\s*", " ", valore))
+    if len(righe) > n:
+        raise ValueError(f"Il testo del paragrafo «{c['nome']}» ha bisogno di {len(righe)} righe, ma ce ne sono {n}: "
+                         "aumenta le righe o accorcia il testo.")
+    return righe + [""] * (n - len(righe))
+
+
 def _prepara(w, c):
     valore = str(c.get("valore", "")).replace("\r\n", "\n").replace("\r", "\n")
     n = int(c.get("maxlen") or 0)
@@ -711,7 +830,7 @@ def _prepara(w, c):
     if c["tipo"] == "riquadro":
         w.field_flags |= FF_MULTILINE
     if "valore" in c:
-        w.field_value = valore.replace("\n", "\r")
+        w.field_value = valore.replace("\n", "\r" if c["tipo"] == "riquadro" else " ")
 
 
 def _aspetto(doc, pagina, w, c):
@@ -719,6 +838,9 @@ def _aspetto(doc, pagina, w, c):
     import pymupdf
     import math
     comb = c["tipo"] == "caselle"
+    if c["tipo"] in ("testo", "paragrafo"):
+        _aspetto_riga(doc, pagina, w, c)
+        return
     passo = float(c.get("interlinea") or 0)
     if not comb and (c["tipo"] != "riquadro" or not passo):
         return
@@ -739,8 +861,9 @@ def _aspetto(doc, pagina, w, c):
     if not math.isfinite(dim) or dim <= 0 or L <= 4 or H <= 0:
         raise ValueError("Verifica le dimensioni del campo.")
     colore = _da(c).split(" rg")[0]
+    metrica = pymupdf.Font(font)                # get_text_length sbaglia la larghezza di €, – e virgolette curve
     def misura(s):
-        return pymupdf.get_text_length(s, fontname=font, fontsize=dim)
+        return metrica.text_length(s, dim)
     try:
         testo.encode("cp1252")
     except UnicodeEncodeError:
@@ -780,7 +903,9 @@ def _aspetto(doc, pagina, w, c):
     if fisso:
         for x,y,r in posizioni:
             if r:
-                pagina.insert_text((x0+x,y0+y),r,fontname=font,fontsize=dim,color=tuple(map(float,colore.split())))
+                # insert_text accetta solo codici fino a 255: passo quelli di Windows (€, –, virgolette curve...)
+                # (in una lista, altrimenti «…» verrebbe preso per un a capo)
+                pagina.insert_text((x0+x,y0+y),[r.encode("cp1252").decode("latin1")],fontname=font,fontsize=dim,color=tuple(map(float,colore.split())))
         return
     campo = _campo_pdf(doc,w.xref)
     if comb:
@@ -799,6 +924,30 @@ def _aspetto(doc, pagina, w, c):
     doc.update_stream(ref, "\n".join(ops).encode("ascii"))
     doc.xref_set_key(w.xref, "AP", f"<</N {ref} 0 R>>")
 
+
+
+def _aspetto_riga(doc, pagina, w, c):
+    """Il testo iniziale di un campo a una riga, disegnato col carattere scelto (MuPDF sa usare solo quelli normali)."""
+    import pymupdf
+    testo = str(c.get("valore") or "").replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
+    if not testo or str(c.get("font", "")).startswith("orig:") or pagina.rotation:
+        return
+    try:
+        codici = testo.encode("cp1252")
+    except UnicodeEncodeError:
+        return                                  # alfabeti non occidentali: lascio l'aspetto fatto da MuPDF
+    stile = int(bool(c.get("grassetto"))) + 2 * int(bool(c.get("corsivo")))
+    font = FAMIGLIE.get(c.get("font"), FAMIGLIE["helv"])[stile][2]
+    L, H = w.rect.width, w.rect.height
+    metrica = pymupdf.Font(font)
+    dim = float(c.get("dim") or 0) or max(4, min(12, H * .7, (L - 4) / max(metrica.text_length(testo, 1), .01)))
+    x = max(2, 2 + (L - 4 - metrica.text_length(testo, dim)) * int(c.get("allinea") or 0) / 2)
+    risorsa = pagina.insert_font(fontname=font)
+    ref = doc.get_new_xref()
+    doc.update_object(ref, f"<</Type/XObject/Subtype/Form/BBox[0 0 {L} {H}]/Resources<</Font<</F0 {risorsa} 0 R>>>>>>")
+    doc.update_stream(ref, (f"/Tx BMC q 1 1 {L-2} {H-2} re W n BT /F0 {dim} Tf {_da(c).split(' rg')[0]} rg "
+                            f"{x:.3f} {H/2-.34*dim:.3f} Td <{codici.hex()}> Tj ET Q EMC").encode("ascii"))
+    doc.xref_set_key(w.xref, "AP", f"<</N {ref} 0 R>>")
 
 
 def _scelta(page, c, nome):
@@ -910,9 +1059,7 @@ def _aggiungi(doc, page, c, rect, nome, script=None):
         _imposta_testo(doc, w.xref, c, multilinea=c["tipo"] == "riquadro")
         _aspetto(doc,page,w,c)
     elif c.get("obbligatorio"):
-        campo = _campo_pdf(doc, w.xref)
-        t, ff = doc.xref_get_key(campo, "Ff")
-        doc.xref_set_key(campo, "Ff", str((int(ff) if t == "int" else 0) | FF_REQUIRED))
+        _imposta_obbligatorio(doc, w.xref, True)
     return w
 
 
@@ -940,7 +1087,7 @@ def crea(id_, campi):
                       and doc.xref_get_key(_campo_pdf(doc,w.xref),"AnonGruppo")[1]=="true"}
     ricrea_radio = radio_presenti != {c.get("xref") for c in campi if c["tipo"]=="radio"} or any(
         c.get("cambiato") and c.get("xref") in radio_presenti for c in campi)
-    nomi_usati = set()
+    nomi_usati, rinomina = set(), {}
     con_valore = False
     # 1) campi gia' presenti: tolgo quelli cancellati o da rifare, aggiorno quelli cambiati
     for p in doc:
@@ -955,23 +1102,32 @@ def crea(id_, campi):
                 p.delete_widget(w)
                 c["xref"] = None
                 continue
-            nomi_usati.add(w.field_name)
+            nuovo_nome = nome_valido(c.get("nome"))
+            if c.get("cambiato") and nuovo_nome and c["tipo"] != "radio" and c["nome"] != w.field_name:
+                rinomina[_campo_pdf(doc, w.xref)] = (w.field_name or "", nuovo_nome)
+            elif _campo_pdf(doc, w.xref) not in rinomina:
+                nomi_usati.add(w.field_name)
             if not c.get("cambiato"):
+                continue
+            if c["tipo"] not in ("testo", "riquadro", "caselle"):
+                if max(abs(a - b) for a, b in zip(w.rect, c["rect"])) > 0.01:
+                    w.rect = pymupdf.Rect(c["rect"])
+                    w.update()
+                if bool(w.field_flags & FF_REQUIRED) != bool(c.get("obbligatorio")):
+                    _imposta_obbligatorio(doc, w.xref, c.get("obbligatorio"))
                 continue
             w.rect = pymupdf.Rect(c["rect"])
             if c["tipo"] in ("testo", "riquadro", "caselle"):
                 w.text_fontsize = float(c.get("dim") or 0)
                 w.text_maxlen = int(c.get("maxlen") or 0)
                 _prepara(w,c)
-            nuovo_nome = nome_valido(c.get("nome"))
-            if nuovo_nome and nuovo_nome != w.field_name and nuovo_nome not in nomi_usati:
-                w.field_name = nuovo_nome
-                nomi_usati.add(nuovo_nome)
             w.update()
-            if c["tipo"] in ("testo", "riquadro", "caselle"):
-                _imposta_testo(doc, w.xref, c, multilinea=c["tipo"] == "riquadro")
-                _aspetto(doc,p,w,c)
-                con_valore = con_valore or bool(w.field_value)
+            _imposta_testo(doc, w.xref, c, multilinea=c["tipo"] == "riquadro")
+            _imposta_formato(doc, w.xref, "data" if c["tipo"] == "testo" and c.get("formato") == "data" else "libero")
+            _aspetto(doc,p,w,c)
+            con_valore = con_valore or bool(w.field_value)
+    _rinomina_paragrafi(doc, rinomina, nomi_usati)
+    _rinomina(doc, rinomina, nomi_usati)
     _risorse_font(doc)
     # 2) campi nuovi
     gruppi = {}
@@ -1004,9 +1160,10 @@ def crea(id_, campi):
                 c["dim"] = 11
             stile = (1 if c.get("grassetto") else 0) + (2 if c.get("corsivo") else 0)
             fam = c.get("font") if c.get("font") in FAMIGLIE else "helv"
+            testi = _testo_in_righe(c, len(r_righe), r_righe[0][2] - r_righe[0][0] - 6, fam, stile)
             for k, rr in enumerate(r_righe, 1):
                 js = _js_paragrafo(nome + " riga ", k, len(r_righe), float(c["dim"]), (rr[2] - rr[0]) - 6, fam, stile)
-                _aggiungi(doc, page, c, rr, f"{nome} riga {k}", js)
+                _aggiungi(doc, page, {**c, "valore": testi[k - 1]}, rr, f"{nome} riga {k}", js)
                 nomi_usati.add(f"{nome} riga {k}")
             creati += 1
         else:

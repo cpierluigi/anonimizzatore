@@ -385,7 +385,7 @@ function aggiorna() {
     Object.assign(e.style, { left: x0 * scala + "px", top: y0 * scala + "px", width: (x1 - x0) * scala + "px", height: (y1 - y0) * scala + "px" });
     e.title = c.nome;
     let interno = "";
-    if (["caselle","riquadro","menu","lista","paragrafo"].includes(c.tipo) || (c.tipo==="testo" && scelti.has(c.uid))) {   // anteprima del formato
+    if (["caselle","riquadro","menu","lista","paragrafo"].includes(c.tipo) || (c.tipo==="testo" && (c.valore || scelti.has(c.uid)))) {   // anteprima del formato
       const dim = (+c.dim || Math.min(12, (y1 - y0) * 0.65)) * scala;
       const stile = `font-family:${FONT_CSS[c.font] || "Arial"};font-size:${dim}px;color:${c.colore || "#000"};` +
         `font-weight:${c.grassetto ? 700 : 400};font-style:${c.corsivo ? "italic" : "normal"};text-align:${["left","center","right"][c.allinea | 0]}`;
@@ -399,12 +399,14 @@ function aggiorna() {
       } else if (["menu","lista"].includes(c.tipo)) {
         interno = '<div class="prova" style="font-size:'+11*scala+'px">'+esc(c.tipo==="lista" ? c.opzioni.join("\n") : "▾ "+(c.valore||""))+'</div>';
       } else if (c.tipo === "paragrafo") {
+        const scritte = c.valore ? divideRighe(c, dim, (x1 - x0 - 6) * scala) : null;
+        let nr = 0;
         for (const r of righeParagrafo(c)) {
           interno += `<div class="linea" style="top:0;height:${(r[3] - y0) * scala}px"></div>` +
-            `<div class="prova" style="${stile};top:${(r[3] - y0) * scala - dim * 1.25}px">Testo di prova del paragrafo, riga dopo riga…</div>`;
+            `<div class="prova" style="${stile};top:${(r[3] - y0) * scala - dim * 1.25}px">${scritte ? esc(scritte[nr++] || "") : "Testo di prova del paragrafo, riga dopo riga…"}</div>`;
         }
       } else {
-        interno = `<div class="prova" style="${stile};top:${Math.max(0, ((y1 - y0) * scala - dim * 1.2) / 2)}px">${c.tipo === "riquadro" ? "Testo di prova…" : "Mario Rossi 12/03/2026"}</div>`;
+        interno = `<div class="prova" style="${stile};top:${Math.max(0, ((y1 - y0) * scala - dim * 1.2) / 2)}px">${c.valore ? esc(c.valore) : "Mario Rossi 12/03/2026"}</div>`;
       }
     }
     e.innerHTML = interno + `<span class="etichetta">${esc(c.nome)}</span>` + (c.tipo === "spunta" ? "" : '<div class="maniglia"></div>');
@@ -529,14 +531,35 @@ document.querySelectorAll("[data-nuovo]").forEach(b => b.onclick = () => imposta
 
 // ------------------------------------------------------------ pannello proprieta'
 const PROP = ["p_nome", "p_tipo", "p_font", "p_grassetto", "p_corsivo", "p_dim", "p_colore", "p_allinea", "p_righe", "p_interlinea", "p_formato", "p_maxlen", "p_obbl"];
+const metro = document.createElement("canvas").getContext("2d");
+function divideRighe(c, dim, larghezza) {          // il testo iniziale diviso fra le righe, come nel PDF
+  metro.font = `${c.corsivo ? "italic " : ""}${c.grassetto ? "700 " : ""}${dim}px ${FONT_CSS[c.font] || "Arial"}`;
+  const dividi = testo => testo.split("\n").flatMap(par => {
+    const righe = []; let r = null;
+    for (const p of par.split(" ")) {
+      const prova = r === null ? p : r + " " + p;
+      if (r === null || metro.measureText(prova).width <= larghezza) r = prova; else { righe.push(r); r = p; }
+    }
+    righe.push(r || ""); return righe;
+  });
+  const testo = String(c.valore).replace(/\r\n?/g, "\n").replace(/^\n+|\n+$/g, ""), righe = dividi(testo);
+  return righe.length > c.righe ? dividi(testo.replace(/\s*\n\s*/g, " ")) : righe;
+}
 function preparaTipo(c,t,modello) {
   c.fisso=false;
   if (t!=="testo") c.formato="libero";
+  if (c.valore) {                                  // il testo gia' scritto segue il campo quando cambia tipo
+    c.valore=String(c.valore).replace(/\r\n?/g,"\n");
+    if (["testo","caselle"].includes(t)) c.valore=c.valore.replace(/\s*\n\s*/g," ");
+  }
   if (c.tipo==="caselle" && t!=="caselle") c.maxlen=0;
-  if (t==="caselle") { c.maxlen=c.maxlen||modello?.maxlen||8; c.dim=0; }
+  if (t==="caselle") { c.maxlen=Math.max(c.maxlen||modello?.maxlen||8,Array.from(c.valore||"").length); c.dim=0; }
   if (t==="riquadro") { c.dim=+c.dim||11; c.interlinea=c.interlinea||c.dim*1.5; }
   if (t==="radio") c.gruppo=modello?.gruppo||"Gruppo 1";
-  if (["lista","menu"].includes(t)) c.opzioni=c.opzioni||["Prima scelta","Seconda scelta"];
+  if (["lista","menu"].includes(t)) {
+    c.opzioni=c.opzioni||["Prima scelta","Seconda scelta"];
+    if (!c.opzioni.includes(c.valore)) c.valore="";
+  }
 }
 function mostraExtra(c,uno) {
   const libero=c.tipo==="riquadro", codice=c.tipo==="caselle", scelta=["menu","lista"].includes(c.tipo);
@@ -544,7 +567,8 @@ function mostraExtra(c,uno) {
   $("extra_scelta").hidden=!uno||!scelta;
   $("extra_caselle").hidden=!uno||!codice;
   $("extra_libero").hidden=!uno||!libero;
-  $("extra_valore").hidden=!uno||!(libero||codice);
+  const righe=c.tipo==="paragrafo";
+  $("extra_valore").hidden=!uno||!(libero||codice||righe||c.tipo==="testo");
   $("limiti").hidden=codice||libero;
   if(!uno)return;
   $("gruppo").value=c.gruppo||"";
@@ -555,7 +579,7 @@ function mostraExtra(c,uno) {
   $("fisso").checked=!!c.fisso;
   const v=String(c.valore||"").replace(/\r\n?/g,"\n");
   if ($("valore").value!==v) $("valore").value=v;
-  $("valore").rows=codice?1:4;
+  $("valore").rows=libero||righe?4:1;
   $("opzioni").value=(c.opzioni||[]).join("\n");
   $("iniziale").replaceChildren(new Option("Nessuna",""),...(c.opzioni||[]).map(s=>new Option(s,s)));
   $("iniziale").value=c.valore||"";
@@ -620,7 +644,9 @@ $("p_nome").onchange = () => cambia(c => { c.nome = $("p_nome").value.replace(/[
 $("p_tipo").onchange = () => cambia(c => {
   const t = $("p_tipo").value; if (c.tipo === "altro") return;
   if (t === "paragrafo" && c.tipo !== "paragrafo") {
-    c.dim = +c.dim || 11; c.interlinea = +(c.dim * 1.5).toFixed(1);
+    c.dim = +c.dim || 11;
+    const passo = c.tipo === "riquadro" && c.interlinea ? c.interlinea : c.dim * 1.5;
+    c.interlinea = +Math.min(100, Math.max(6, passo)).toFixed(1);
     c.righe = Math.max(2, Math.round((c.rect[3] - c.rect[1]) / c.interlinea));
     c.rect[3] = c.rect[1] + c.righe * c.interlinea;
   }
