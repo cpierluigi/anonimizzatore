@@ -7,7 +7,7 @@ Tutto su questo PC, senza mandare nulla su internet:
   /pulisci        -> togliere i dati nascosti (autore, commenti, revisioni, allegati…) da PDF e Word
   /immagini       -> PDF in immagini e foto (raddrizzate) in PDF
   /moduli         -> prepara modulo: PDF con campi compilabili (caratteri, dimensioni, interlinea)
-  /aggiornamenti  -> controllare se ci sono versioni nuove (internet solo quando premi il pulsante)
+  /aggiornamenti  -> cercare versioni nuove e installarle (internet solo quando premi il pulsante)
 
 Usa OpenAI Privacy Filter (open source, Apache-2.0) + un filtro a regole.
 Si avvia con AVVIA.bat. Indirizzo: http://127.0.0.1:8771
@@ -30,12 +30,13 @@ import documenti  # noqa: E402
 import lingue_ocr  # noqa: E402
 import comprimi  # noqa: E402
 import aggiornamenti  # noqa: E402
+import aggiorna  # noqa: E402
 import unisci  # noqa: E402
 import pulisci  # noqa: E402
 import immagini  # noqa: E402
 import moduli  # noqa: E402
 
-stato = {"pronto": False, "errore": None, "opf": None}
+stato = {"pronto": False, "errore": None, "opf": None, "versioni": []}
 blocco = threading.Lock()
 
 
@@ -102,14 +103,17 @@ class Gestore(BaseHTTPRequestHandler):
                 self._invia(200, (QUI / pagine[url.path]).read_bytes(), "text/html; charset=utf-8")
             except OSError:
                 self._invia(500, f"<meta charset='utf-8'><p>Manca il file {pagine[url.path]}: il programma è incompleto. "
-                                 "Rifai l'aggiornamento (AGGIORNA.bat) o reinstallalo.</p>", "text/html; charset=utf-8")
+                                 "Rilancia SCARICA_E_INSTALLA.bat: liste e modello restano.</p>", "text/html; charset=utf-8")
         elif url.path == "/aggiornamenti/controlla":
             try:
-                self._json(200, aggiornamenti.controlla())
+                stato["versioni"] = aggiornamenti.controlla()
+                self._json(200, stato["versioni"])
             except Exception as e:
                 self._json(200, {"errore": f"{type(e).__name__}: {e}"})
+        elif url.path == "/aggiornamenti/stato":
+            self._json(200, aggiorna.leggi_stato())
         elif url.path == "/stato":
-            self._json(200, {"pronto": stato["pronto"], "errore": stato["errore"]})
+            self._json(200, {"pronto": stato["pronto"], "errore": stato["errore"], "pid": os.getpid()})
         elif url.path == "/documenti/stato":
             self._json(200, documenti.stato(parse_qs(url.query).get("id", [""])[0]))
         elif url.path == "/documenti/controllo":
@@ -141,6 +145,8 @@ class Gestore(BaseHTTPRequestHandler):
                 return self._json(200, lingue_ocr.scarica((self._leggi_json(64 * 1024) or {}).get("codice", "")))
             if self.path == "/comprimi/pdf":
                 return self._comprimi()
+            if self.path == "/aggiornamenti/avvia":
+                return self._aggiorna()
             if self.path == "/chiudi":
                 self._json(200, {"ok": True})
                 # spengo dopo aver risposto (shutdown aspetta la fine di serve_forever: va in un altro thread)
@@ -194,6 +200,22 @@ class Gestore(BaseHTTPRequestHandler):
             return self._json(200, {"errore": "Non sono riuscito a completare l'operazione: il file potrebbe essere "
                                                f"rovinato o di un tipo non previsto. (Dettaglio tecnico: {type(e).__name__})"})
         self._invia(404, "{}")
+
+    def _aggiorna(self):
+        richiesta = self._leggi_json(64 * 1024) or {}
+        # solo dalla nostra pagina: un altro sito aperto nel browser non puo' mandare questa intestazione
+        if self.headers.get("X-Anonimizzatore") != "1" or self.headers.get("Host") not in (f"127.0.0.1:{PORTA}", f"localhost:{PORTA}"):
+            return self._json(403, {"errore": "Richiesta non valida."})
+        scelti = richiesta.get("cosa") or []
+        # la versione da installare e' quella trovata dal controllo, non un dato che arriva da fuori
+        buoni = [r for r in stato["versioni"] if r.get("possibile") and ("programma" if r.get("programma") else r["id"]) in scelti]
+        if not buoni:
+            raise ValueError("Niente da aggiornare: premi di nuovo «Controlla adesso».")
+        if aggiorna.in_corso():
+            raise ValueError("C'è già un aggiornamento in corso.")
+        aggiorna.avvia_in_sottofondo(next((r["sha"] for r in buoni if r.get("programma")), None),
+                                     [r["id"] for r in buoni if not r.get("programma")])
+        self._json(200, {"ok": True})
 
     def _analizza_documento(self):
         if int(self.headers.get("Content-Length", 0)) > 60 * 1024 * 1024:

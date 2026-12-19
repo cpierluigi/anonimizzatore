@@ -31,6 +31,5 @@ if "%CARTELLA:~0,2%"=="\\" if exist "modello\config.json" (
   if exist "%LOCALAPPDATA%\Anonimizzatore_personale\modello\config.json" set "ANONIMIZZATORE_MODELLO=%LOCALAPPDATA%\Anonimizzatore_personale\modello"
 )
 echo  Versione con finestra (per vedere gli errori). Per chiudere: chiudi questa finestra.
-"%PY%" "%CARTELLA%app.py"
-pause
-popd
+rem una riga sola: cosi' questo file si puo' sostituire durante un aggiornamento
+"%PY%" "%CARTELLA%app.py" & pause & popd & exit /b

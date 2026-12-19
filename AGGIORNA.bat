@@ -8,10 +8,6 @@ rem L'ambiente Python sta su QUESTO PC (piu' veloce, anche se il programma e' su
 if not defined ANON_VENV set "ANON_VENV=%LOCALAPPDATA%\Anonimizzatore_personale\venv"
 set "PY=%ANON_VENV%\Scripts\python.exe"
 title Aggiornamenti Anonimizzatore personale
-echo.
-echo  Chiudi prima il programma (pulsante "Chiudi il programma" nella pagina), se e' aperto.
-echo.
 if not exist "%PY%" (echo  Su questo PC manca l'installazione: lancia prima AVVIA.bat. & pause & popd & exit /b 1)
-"%PY%" aggiorna.py
-pause
-popd
+rem una riga sola: cosi' questo file si puo' sostituire mentre lavora
+"%PY%" -B aggiorna.py & pause & popd & exit /b

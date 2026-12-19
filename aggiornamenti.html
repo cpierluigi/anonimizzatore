@@ -73,7 +73,14 @@
   .versione h3 { font-size:1rem; margin-bottom:6px; }
   .versione li { margin-bottom:6px; }
   .versione summary { cursor:pointer; }
-  .versione a { color:#453297; }
+  main label.scelta { display:inline-flex; gap:8px; align-items:center; cursor:pointer; font-weight:600; }
+  main label.scelta input { width:18px; height:18px; accent-color:#5543c8; flex:none; }
+  #barra-aggiorna { display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin-top:18px; }
+  #avanzamento { display:flex; gap:14px; align-items:flex-start; }
+  #avanzamento p { margin:4px 0; }
+  .gira { flex:none; width:26px; height:26px; border:4px solid #dcd8ff; border-top-color:#5543c8; border-radius:50%; animation:gira 1s linear infinite; }
+  @keyframes gira { to { transform:rotate(1turn); } }
+  @media(prefers-reduced-motion:reduce) { .gira { animation-duration:4s; } }
 </style>
 </head>
 <body>
@@ -125,61 +132,96 @@ document.getElementById("spegni").onclick = async () => {
 </script>
 <main>
   <div class="card">
-    <p>Confronta l’Anonimizzatore con GitHub e controlla i componenti installati. Serve internet <b>solo per questo controllo</b>: vengono chiesti le versioni e le note pubbliche a PyPI, GitHub e Hugging Face, e <b>nessun tuo documento</b> lascia il PC.</p>
+    <p>Cerca versioni nuove del programma e dei suoi componenti, e le installa. Internet serve <b>solo quando premi i pulsanti</b>, e <b>nessun tuo documento</b> lascia il PC.</p>
     <button id="controlla">🔍 Controlla adesso</button>
+    <div id="lavoro" aria-live="polite"></div>
     <div id="esito"></div>
   </div>
   <div class="card piccolo">
-    <p><b>Per aggiornare il programma</b> chiudilo e rilancia <code>SCARICA_E_INSTALLA.bat</code> per la normale installazione locale. Per una copia sul NAS o modificata, prima confronta i file con chi gestisce il progetto. Questa pagina non sostituisce file.</p>
-    <b>Per aggiornare i componenti</b> chiudi il programma (la finestra nera) e fai doppio clic su <code>AGGIORNA.bat</code>: ti chiede conferma componente per componente.
-    Il codice e il modello vecchi non vengono cancellati ma rinominati con la data, così puoi tornare indietro.
-    Dopo un aggiornamento, prova con un documento inventato prima di usarlo sul serio.
+    <b>Che cosa succede quando aggiorni.</b> Il programma scarica e controlla i file, si chiude, salva una copia di quelli che cambiano e si riapre da solo.
+    Se qualcosa va storto, rimette la versione di prima. Le tue liste personali, le lingue e il modello restano.
+    In caso di problemi con questa pagina, <code>AGGIORNA.bat</code> fa la stessa cosa.
   </div>
 </main>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "—").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const NOMI = { ok: "✅ aggiornato", aggiornabile: "⬆️ aggiornabile", bloccata: "🔒 tenuto fermo", manca: "❌ manca", errore: "⚠️ non controllato" };
+const giorno = d => String(d ?? "").split("-").reverse().join("/");
+const casella = (id, x, testo) => x.possibile ? `<label class="scelta"><input type="checkbox" data-cosa="${esc(id)}"${x.proposto ? " checked" : ""}>${testo}</label>` : testo;
 function mostraProgramma(p) {
-  const repo = "https://github.com/cpierluigi/anonimizzatore";
-  const voci = (p.modifiche || []).map(x =>
-    '<li><a target="_blank" rel="noopener noreferrer" href="' + repo + '/commit/' + encodeURIComponent(x.sha) + '">' +
-    esc(x.data) + ' · ' + esc(x.titolo) + '</a></li>').join("");
+  const stato = { ok: "✅ Programma aggiornato", coincide: "✅ Programma aggiornato", aggiornabile: "⬆️ C’è una versione nuova", diversa: "⬆️ C’è un’altra versione", errore: "⚠️ Controllo non riuscito", origine: "📁 Copia di sviluppo" };
   const nuove = (p.novita || []).map(t => "<li>" + esc(t) + "</li>").join("");
-  const stato = {ok:"Programma aggiornato", aggiornabile:"Aggiornamento disponibile", diversa:"Versioni da confrontare",
-    coincide:"Sorgenti principali allineati", errore:"Controllo non riuscito"};
-  const link = p.confronto ? "/compare/" + p.confronto + "..." + p.sha : "/commits/main/";
-  return '<section class="versione"><h2>Anonimizzatore</h2><strong>' + esc(stato[p.stato]) + '</strong>' +
-    '<p>' + esc(p.nota) + '</p><p class="piccolo">Versione installata <b>' + esc(p.installata || "non registrata") +
-    '</b> · GitHub <b>' + esc(p.ultima) + '</b> · ' + esc(p.data) + '</p>' +
-    (p.precedente ? '<p class="piccolo">Controllo precedente · ' + esc(p.precedente.data) + ' · ' +
-      esc(p.precedente.sha.slice(0,8)) + (p.precedente.sha !== p.sha ? ' · La versione pubblicata è cambiata.' : '') + '</p>' : '') +
-    (nuove ? '<h3>Funzioni e novità assenti nelle note locali</h3><ul>' + nuove + '</ul>' : '') +
-    (p.diversi.length ? '<details><summary>File diversi o mancanti (' + p.diversi.length + ')</summary><p>' +
-      p.diversi.map(esc).join(' · ') + '</p></details>' : '') +
-    (voci ? '<h3>' + (p.confronto ? 'Ultime modifiche successive alla tua versione' : 'Attività recente su GitHub') +
-      '</h3><ul>' + voci + '</ul>' : '') +
-    '<a href="' + repo + link + '" target="_blank" rel="noopener noreferrer">Apri il confronto o la cronologia su GitHub ↗</a></section>';
+  return '<section class="versione"><h2>Programma</h2><p>' + casella("programma", p, "<b>" + esc(stato[p.stato]) + "</b>") + '</p><p>' + esc(p.nota) + '</p>' +
+    (p.ultima ? '<p class="piccolo">Ultima versione: <b>' + esc(giorno(p.data)) + '</b> (' + esc(p.ultima) + ')' +
+      (p.installata && p.installata !== p.ultima ? ' · installata: ' + esc(p.installata) : '') + '</p>' : '') +
+    (nuove ? '<h3>Novità</h3><ul>' + nuove + '</ul>' : '') + '</section>';
+}
+const scelte = () => [...document.querySelectorAll("[data-cosa]")];
+function aggiornaPulsante() {
+  const tutte = scelte(), si = tutte.filter(c => c.checked);
+  $("aggiorna").disabled = !si.length;
+  $("aggiorna").textContent = si.length && si.length < tutte.length ? "⬆️ Aggiorna i selezionati" : "⬆️ Aggiorna tutto";
 }
 $("controlla").onclick = async () => {
-  $("controlla").disabled = true; $("esito").innerHTML = '<p class="piccolo">Controllo… (qualche secondo)</p>';
+  $("controlla").disabled = true; $("lavoro").innerHTML = ""; $("esito").innerHTML = '<p class="piccolo">Controllo… (qualche secondo)</p>';
   try {
     const r = await (await fetch("/aggiornamenti/controlla")).json();
-    if (r.errore) { $("esito").innerHTML = `<p>❌ ${esc(r.errore)}</p>`; }
+    if (r.errore) $("esito").innerHTML = `<p>❌ ${esc(r.errore)}</p>`;
     else {
-      const p = r.find(x => x.programma);
-      const componenti = r.filter(x => !x.programma);
-      const da = componenti.filter(x => x.stato === "aggiornabile").length;
-      const incompleti = componenti.some(x => ["errore","manca","bloccata"].includes(x.stato));
-      $("esito").innerHTML = (p ? mostraProgramma(p) : "<p>Versione del programma non verificata.</p>") +
-        "<h2>Componenti</h2><p>" + (da ? "Componenti aggiornabili con AGGIORNA.bat: " + da : "Nessun aggiornamento automatico indicato.") +
-        (incompleti ? " Alcuni componenti richiedono attenzione." : "") + "</p>" +
-`        <table><tr><th>Componente</th><th>Installato</th><th>Ultimo</th><th>Stato</th></tr>` +
-        componenti.map(x => `<tr><td><b>${esc(x.nome)}</b><br><span class="piccolo">${esc(x.nota)}</span></td><td>${esc(x.installata)}</td><td>${esc(x.ultima)}</td><td><span class="s ${x.stato}">${NOMI[x.stato] || x.stato}</span></td></tr>`).join("") + "</table>";
+      const p = r.find(x => x.programma), componenti = r.filter(x => !x.programma);
+      $("esito").innerHTML = (r.some(x => x.possibile) ? '<div id="barra-aggiorna"><button id="aggiorna"></button><span class="piccolo">Il programma si chiude e si riapre da solo: prima finisci i documenti aperti.</span></div>'
+          : r.some(x => ["errore", "manca", "origine"].includes(x.stato)) ? "" : "<p><b>✅ È tutto aggiornato.</b></p>") + mostraProgramma(p) +
+        "<h2>Componenti</h2><table><tr><th>Componente</th><th>Installato</th><th>Ultimo</th><th>Stato</th></tr>" +
+        componenti.map(x => `<tr><td>${casella(x.id, x, `<b>${esc(x.nome)}</b>`)}<br><span class="piccolo">${esc(x.nota)}</span></td><td>${esc(x.installata)}</td><td>${esc(x.ultima)}</td><td><span class="s ${x.stato}">${NOMI[x.stato] || x.stato}</span></td></tr>`).join("") + "</table>";
+      if ($("aggiorna")) { $("aggiorna").onclick = avvia; scelte().forEach(c => c.onchange = aggiornaPulsante); aggiornaPulsante(); }
     }
   } catch (e) { $("esito").innerHTML = `<p>❌ Errore: il programma è ancora aperto? (${esc(e.message)})</p>`; }
   $("controlla").disabled = false;
 };
+async function avvia() {
+  const cosa = scelte().filter(c => c.checked).map(c => c.dataset.cosa);
+  if (!confirm("Aggiorno adesso?\n\nIl programma si chiude e si riapre da solo. I documenti aperti nelle altre schede e non ancora scaricati vanno rifatti.")) return;
+  $("aggiorna").disabled = true;
+  try {
+    const r = await (await fetch("/aggiornamenti/avvia", { method: "POST", headers: { "X-Anonimizzatore": "1" }, body: JSON.stringify({ cosa }) })).json();
+    if (r.errore) throw new Error(r.errore);
+    segui();
+  } catch (e) { $("lavoro").innerHTML = `<p>❌ ${esc(e.message)}</p>`; $("aggiorna").disabled = false; }
+}
+async function segui() {                           // chiede a che punto siamo finche' non ha finito, anche mentre il programma e' chiuso
+  $("esito").innerHTML = ""; $("controlla").hidden = true; $("spegni").disabled = true;
+  let scritto = "";
+  const mostra = passo => {
+    if (passo === scritto) return;
+    scritto = passo;
+    $("lavoro").innerHTML = `<div id="avanzamento"><div class="gira"></div><div><p><b>${esc(passo)}</b></p><p class="piccolo">Non spegnere il PC. Questa pagina si aggiorna da sola.</p></div></div>`;
+  };
+  mostra("Preparo l’aggiornamento…");
+  let muto = 0;
+  for (;;) {
+    await new Promise(r => setTimeout(r, 1000));
+    let s = null;
+    try {
+      const r = await fetch("/aggiornamenti/stato", { cache: "no-store", signal: AbortSignal.timeout(5000) });
+      if (r.ok) s = await r.json();
+    } catch {}
+    if (!s || !s.stato) {                          // si sta riavviando (dal NAS puo' volerci qualche minuto)
+      if (++muto > 600) { fine("❌ Il programma non risponde. Riaprilo con AVVIA.bat.", []); return; }
+      continue;
+    }
+    muto = 0;
+    if (s.stato === "lavoro") mostra(s.passo);
+    else { fine((s.stato === "fatto" ? "✅ " : "❌ ") + s.messaggio, s.fatti || []); return; }
+  }
+}
+function fine(testo, fatti) {
+  $("spegni").disabled = false;
+  $("lavoro").innerHTML = `<p><b>${esc(testo)}</b></p>` + (fatti.length ? "<ul>" + fatti.map(f => `<li>${esc(f)}</li>`).join("") + "</ul>" : "") +
+    '<p><button id="ricarica">Ricarica la pagina</button></p>';
+  $("ricarica").onclick = () => location.reload();
+}
+fetch("/aggiornamenti/stato").then(r => r.json()).then(s => { if (s.stato === "lavoro") segui(); }).catch(() => {});
 </script>
 <script>
 (() => {

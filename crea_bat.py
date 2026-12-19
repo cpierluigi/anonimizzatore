@@ -97,20 +97,15 @@ exit /b 0
 
 # Per i problemi: stessa cosa ma con la finestra nera, che mostra i messaggi e gli errori
 AVVIA_CON_FINESTRA = AVVIA + r'''echo  Versione con finestra (per vedere gli errori). Per chiudere: chiudi questa finestra.
-"%PY%" "%CARTELLA%app.py"
-pause
-popd
+rem una riga sola: cosi' questo file si puo' sostituire durante un aggiornamento
+"%PY%" "%CARTELLA%app.py" & pause & popd & exit /b
 '''
 AVVIA = AVVIA_SENZA
 
 AGGIORNA = COMUNE + r'''title Aggiornamenti Anonimizzatore personale
-echo.
-echo  Chiudi prima il programma (pulsante "Chiudi il programma" nella pagina), se e' aperto.
-echo.
 if not exist "%PY%" (echo  Su questo PC manca l'installazione: lancia prima AVVIA.bat. & pause & popd & exit /b 1)
-"%PY%" aggiorna.py
-pause
-popd
+rem una riga sola: cosi' questo file si puo' sostituire mentre lavora
+"%PY%" -B aggiorna.py & pause & popd & exit /b
 '''
 
 CREA_ZIP = r'''@echo off
@@ -178,11 +173,12 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
    Le foto .HEIC dell'iPhone vanno prima salvate come JPG.
 
 6) 🔄 AGGIORNAMENTI (http://127.0.0.1:8771/aggiornamenti)
-   - «Controlla adesso» confronta le versioni installate con le ultime pubblicate
+   - «Controlla adesso» cerca versioni nuove del programma e dei componenti
      (internet solo in quel momento, nessun documento esce dal PC);
-   - per aggiornare: chiudi il programma e lancia AGGIORNA.bat, che chiede conferma
-     componente per componente. Codice e modello vecchi vengono rinominati con la data,
-     non cancellati;
+   - «Aggiorna tutto» le installa: il programma si chiude, salva una copia dei file che
+     cambiano (_vecchio_<data>), si riapre e controlla di funzionare. Se qualcosa va storto
+     rimette la versione di prima. Liste, lingue e modello restano;
+   - AGGIORNA.bat fa la stessa cosa dalla finestra nera;
    - PyMuPDF e' tenuta alla 2.3, l'ultima provata a fondo. Le 2.x hanno un difetto che fa
      scivolare il testo dopo le cancellazioni: il programma lo corregge da solo (spezza_testo.py).
      Le versioni nuove vanno provate prima di usarle.

@@ -46,11 +46,12 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
    Le foto .HEIC dell'iPhone vanno prima salvate come JPG.
 
 6) 🔄 AGGIORNAMENTI (http://127.0.0.1:8771/aggiornamenti)
-   - «Controlla adesso» confronta le versioni installate con le ultime pubblicate
+   - «Controlla adesso» cerca versioni nuove del programma e dei componenti
      (internet solo in quel momento, nessun documento esce dal PC);
-   - per aggiornare: chiudi il programma e lancia AGGIORNA.bat, che chiede conferma
-     componente per componente. Codice e modello vecchi vengono rinominati con la data,
-     non cancellati;
+   - «Aggiorna tutto» le installa: il programma si chiude, salva una copia dei file che
+     cambiano (_vecchio_<data>), si riapre e controlla di funzionare. Se qualcosa va storto
+     rimette la versione di prima. Liste, lingue e modello restano;
+   - AGGIORNA.bat fa la stessa cosa dalla finestra nera;
    - PyMuPDF e' tenuta alla 2.3, l'ultima provata a fondo. Le 2.x hanno un difetto che fa
      scivolare il testo dopo le cancellazioni: il programma lo corregge da solo (spezza_testo.py).
      Le versioni nuove vanno provate prima di usarle.

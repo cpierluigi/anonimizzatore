@@ -1,6 +1,6 @@
 """Controllo degli aggiornamenti: confronta cio' che e' installato con le ultime versioni pubblicate.
 
-Usa internet SOLO quando lo chiedi tu (pulsante nella pagina o AGGIORNA.bat).
+Usa internet SOLO quando lo chiedi tu (pulsante nella pagina o AGGIORNA.bat). A installare ci pensa aggiorna.py.
 Non manda nulla dei tuoi documenti: chiede le versioni e le note pubbliche a
 PyPI (librerie Python), GitHub (programma e Privacy Filter) e Hugging Face (modello).
 """
@@ -53,7 +53,7 @@ def _pymupdf():
     if r["stato"] == "aggiornabile":
         r["stato"] = "bloccata"
         r["nota"] = (f"tenuta apposta alla {PYMUPDF_SICURA}, l'ultima provata a fondo sulle cancellazioni. "
-                     "Le versioni nuove vanno provate prima (AGGIORNA.bat lo chiede a parte).")
+                     "Quando una versione nuova sarà provata, arriverà con l'aggiornamento del programma.")
     return r
 
 
@@ -89,40 +89,12 @@ def _modello():
                 "nota": f"Hugging Face non raggiungibile ({type(e).__name__})"}
     gb = lambda n: f"{n / 1e9:.2f} GB" if n else "—"
     if inst is None:
-        stato, nota = "manca", "modello assente: lancia INSTALLA.bat"
+        stato, nota = "manca", "il modello non c'è ancora: si scarica con l'aggiornamento (2,8 GB)"
     elif remoto is None or inst == remoto:
         stato, nota = "ok", f"uguale a quello pubblicato (aggiornato su Hugging Face il {data})"
     else:
         stato, nota = "aggiornabile", f"il modello pubblicato è diverso da quello che hai (pubblicato il {data})"
     return {"nome": "Modello openai/privacy-filter", "installata": gb(inst), "ultima": gb(remoto), "stato": stato, "nota": nota}
-
-
-def _precedente(sha):
-    """Registra solo l'ultimo controllo riuscito su questo PC, distinto per copia."""
-    import datetime
-    import hashlib
-    import os
-    import tempfile
-    if not os.getenv("LOCALAPPDATA"):
-        return None
-    folder = Path(os.environ["LOCALAPPDATA"]) / "Anonimizzatore_personale"
-    key = hashlib.sha256(str(QUI).casefold().encode()).hexdigest()[:16]
-    path = folder / ("controllo-" + key + ".json")
-    try:
-        prev = json.loads(path.read_text(encoding="utf-8"))
-        if not (isinstance(prev, dict) and re.fullmatch("[a-f0-9]{40}", str(prev.get("sha")))
-                and isinstance(prev.get("data"), str)):
-            prev = None
-    except (OSError, ValueError):
-        prev = None
-    try:
-        folder.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(dir=folder, mode="w", encoding="utf-8", delete=False) as t:
-            json.dump(dict(sha=sha, data=datetime.datetime.now().strftime("%d/%m/%Y %H:%M")), t)
-        Path(t.name).replace(path)
-    except OSError:
-        pass
-    return prev
 
 
 # Controllo manuale. Nessuna lettura dei documenti o delle liste personali.
@@ -169,7 +141,7 @@ def programma():
     locale = versione_locale()
     r = dict(programma=True, nome="Anonimizzatore", installata=locale and locale[:8],
              ultima=None, stato="errore", nota="GitHub non raggiungibile. Riprova più tardi.",
-             modifiche=[], novita=[], diversi=[], sha=None)
+             novita=[], diversi=[], sha=None, proposto=False, possibile=False)
     try:
         elenco = json.loads(_get(API + "/commits?sha=main&per_page=30"))
         sha = elenco[0]["sha"]
@@ -177,23 +149,18 @@ def programma():
             raise ValueError("Versione non valida")
         r.update(sha=sha, ultima=sha[:8], data=elenco[0]["commit"]["committer"]["date"][:10])
         recenti = [x["sha"] for x in elenco]
-        note = elenco[:recenti.index(locale)] if locale in recenti else elenco
-        for item in note[:8]:
-            if re.fullmatch("[0-9a-f]{40}",item["sha"]):
-                c = item["commit"]
-                r["modifiche"].append(dict(sha=item["sha"], data=c["committer"]["date"][:10],
-                                           titolo=c["message"].strip()[:450]))
         tree = json.loads(_get(API + "/git/trees/" + sha))
         diversi = _file_programma(tree)
         r["diversi"] = diversi
         if locale == sha and not diversi:
-            r.update(stato="ok", nota="La versione installata coincide con GitHub.")
+            r.update(stato="ok", nota="Hai l'ultima versione.")
         elif locale == sha:
-            r.update(stato="diversa", nota="La versione di partenza è la stessa, ma alcuni file locali sono diversi. Verifica prima di sostituirli.")
+            r.update(stato="diversa", nota="Hai l'ultima versione, ma alcuni file sono stati modificati su questo PC. "
+                                           "Se aggiorni tornano quelli originali (dei tuoi resta una copia).")
         elif not locale:
             r.update(stato="diversa" if diversi else "coincide",
-                     nota="Versione non registrata. " + ("Alcuni sorgenti differiscono da GitHub. Potrebbero essere modifiche locali."
-                           if diversi else "I sorgenti principali confrontati coincidono con GitHub."))
+                     proposto=bool(diversi),
+                     nota="È diversa da quella installata. Dei file di prima resta una copia." if diversi else "Hai l'ultima versione.")
         else:
             if locale in recenti:
                 stato = "ahead"
@@ -203,11 +170,15 @@ def programma():
                 except Exception:
                     stato = "unknown"
             if stato == "ahead":
-                r.update(stato="aggiornabile", nota="GitHub ha pubblicato modifiche successive alla versione installata.",
-                         confronto=locale)
+                r.update(stato="aggiornabile", nota="Dei file di prima resta una copia.", proposto=True)
             else:
-                r.update(stato="diversa", nota="Le revisioni non sono in sequenza o il confronto non è disponibile. Verifica la cronologia.")
-        r["precedente"] = _precedente(sha)
+                r.update(stato="diversa", nota="È diversa da quella installata. Dei file di prima resta una copia.", proposto=True)
+        r["possibile"] = r["stato"] in ("aggiornabile", "diversa")
+        if (QUI / ".git").exists():              # cartella di lavoro di chi sviluppa il programma: i file nuovi nascono qui
+            if r["possibile"]:
+                r["stato"] = "origine"
+                r["nota"] = "Questa è la cartella da cui si pubblica il programma: i suoi file non si sostituiscono da qui."
+            r.update(possibile=False, proposto=False)
         if any(x["path"] == "NOVITA.md" for x in tree["tree"]):
             try:
                 testo = _get(f"https://raw.githubusercontent.com/{REPO}/{sha}/NOVITA.md").decode("utf-8-sig")
@@ -222,14 +193,18 @@ def programma():
 
 
 def controlla():
-    return [
+    """Elenco delle versioni. «possibile» = si puo' aggiornare dalla pagina; «proposto» = gia' selezionato."""
+    elenco = [
         programma(),
-        _modello(),
-        _privacy_filter(),
-        _pypi("torch", "PyTorch (motore dell'IA)", "nuova versione: di solito sicura da aggiornare"),
-        _pymupdf(),
-        _pypi("python-docx", "python-docx (file Word)"),
+        {"id": "modello", **_modello()},
+        {"id": "privacy-filter", **_privacy_filter()},
+        {"id": "torch", **_pypi("torch", "PyTorch (motore dell'IA)", "c'è una versione nuova (scarica circa 200 MB)")},
+        {"id": "pymupdf", **_pymupdf()},
+        {"id": "python-docx", **_pypi("python-docx", "python-docx (file Word)")},
     ]
+    for r in elenco[1:]:
+        r["possibile"] = r["proposto"] = r["stato"] == "aggiornabile" or (r["id"] == "modello" and r["stato"] == "manca")
+    return elenco
 
 
 if __name__ == "__main__":

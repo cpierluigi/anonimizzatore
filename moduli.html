@@ -161,6 +161,60 @@
   .campo .posto.fatto { background:#0B7A55; }
   .ordina .campo { cursor:pointer; overflow:visible; }
   .ordina .campo :is(.maniglia,.etichetta,.prova,.linea) { display:none !important; }
+  #strumenti {display:none}
+  .editor #strumenti {display:flex;align-items:center;gap:14px;flex:none;padding:6px 14px;background:#f8f9fd;border-bottom:1px solid #cdd5e3;overflow:auto;white-space:nowrap;color:#40506a;font-size:.81rem}
+  #strumenti div,#pdfProva>div {display:flex;align-items:center;gap:5px}
+  #strumenti :is(button,select),#scrivi,#in_righe,#centra,#pdfProva button {background:white;color:#243452;border:1px solid #cbd4e4;border-radius:6px;padding:5px 9px;font:600 .85rem "Segoe UI",sans-serif;min-height:32px}
+  #strumenti #modalita,#scrivi,#pdfProva button {background:#4941bd;color:white;border:1px solid #443eac}
+  #strumenti #modalita[aria-pressed=true] {background:#166250;border-color:#166250}
+  #scrivi,#in_righe {display:block;margin-top:6px}
+  #percento {text-align:center;min-width:45px;font-variant-numeric:tabular-nums}
+  #guida {white-space:normal;margin-left:auto}
+  #selezionati {color:#423ca1;font-weight:600}
+  #pdfProva {width:96vw;height:95vh;max-width:96vw;max-height:95vh;padding:0;border:0;border-radius:12px;margin:auto}
+  #pdfProva[open] {display:flex;flex-direction:column}
+  #pdfProva::backdrop {background:#121938aa}
+  #pdfProva>div {padding:10px 15px;gap:15px;flex-wrap:wrap;font-size:.91rem}
+  #pdfProva a {margin-left:auto}
+  #pdfProva iframe {width:100%;flex:1;border:0}
+  .editor #barra {padding-block:6px;gap:10px;justify-content:space-between}
+  #strumenti #crea {background:#4941bd;color:white;border-color:#4941bd}
+  #strumenti [data-schermo] {display:none}
+  .schermo #strumenti [data-schermo] {display:flex;align-items:center;gap:5px}
+  .simula #strumenti :is(#crea,#proprieta-toggle) {display:none}
+  #strumenti #proprieta-toggle {margin-left:auto}
+  #barra button {min-height:31px;padding:5px 8px}
+  @media(max-width:1500px){#barra button {font-size:.82rem;padding-inline:5px}}
+  @media(max-width:1340px){#barra button {font-size:.8rem;padding-inline:4px} #barra .gruppo {gap:3px}}
+  .editor .pagina {cursor:crosshair}
+  .pagina .rettangolo {z-index:18;background:#574ae51e;border:1.5px dashed #5044c7}
+  .campo.spunta.senzaBordo:not(.scelto) {border:1px dashed #0d8064;background:#00a88012}
+  .campo.riquadro {border:0;outline:1.5px solid #6c55ce;overflow:hidden}
+  .campo.riquadro.scelto {outline:2px solid #5241c0}
+  .campo.riquadro .libero,.pagina .simulato {position:absolute;margin:0;padding:0;resize:none;box-sizing:border-box;white-space:pre-wrap;overflow-wrap:anywhere;letter-spacing:normal;border:0;border-radius:0;background:transparent;user-select:text;outline:none}
+  .campo.riquadro .libero {inset:auto;cursor:text;overflow:hidden}
+  .campo.riquadro textarea.libero:focus {outline:0;background:#ffffff24;overflow:auto;scrollbar-width:thin}
+  .campo.riquadro .libero::placeholder {color:#51468f;opacity:.85}
+  .campo.riquadro .maniglia {z-index:3}
+  .campo.riquadro .presa {position:absolute;top:0;right:0;padding:1px 5px;background:#5142be;color:white;border-radius:0 0 0 4px;cursor:move;font-size:12px}
+  .campo.riquadro .guide {position:absolute;pointer-events:none;left:0;right:0;background-image:linear-gradient(to bottom,#5b4ac044 1px,transparent 1px)}
+  .editor.simula :is(#barra,#pannello,#info-pdf) {display:none!important}
+  .simula .pagina {cursor:default}
+  .pagina .simulato {background:#3877cc12;color:#111;outline:1px dotted #668bba66;overflow:auto;min-width:0;min-height:0}
+  .pagina .simulato:focus {outline:2px solid #5841c9;background:#fff9}
+  .pagina .simulato:is([type=checkbox],[type=radio]) {appearance:none;cursor:pointer;outline:0;border:1px solid #252b35;overflow:hidden}
+  .pagina .simulato[type=radio] {border-radius:50%}
+  .pagina .simulato[type=checkbox].nudo {border:none}
+  .pagina .simulato:checked::after {content:"";display:block;width:60%;height:28%;margin:23% auto;transform:rotate(-45deg);border-bottom:2px solid;border-left:2px solid}
+  .pagina .simulato[type=radio]:checked::after {border:0;background:#222;border-radius:50%;height:60%;margin:20% auto}
+  .pagina .simulato:focus-visible {outline:2px solid #5241c0}
+  .azioni {display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+  #avvisoRighe {margin:8px 0;color:#395471}
+  #avvisoRighe.erroreRighe {color:#ad2525;font-weight:600}
+  @media(max-width:1100px){#guida{display:none}.simula #guida{display:block}}
+  @media(max-width:750px){.editor #strumenti{padding:5px;gap:7px}.editor #barra{max-height:22vh}}
+
+
 </style>
 </head>
 <body>
@@ -235,14 +289,25 @@ document.getElementById("spegni").onclick = async () => {
     <button data-nuovo="spunta" title="Casella da spuntare">☑ Checkbox</button>
     </div><div class="gruppo"><button id="trova" title="Aggiunge i campi trovati da soli (non tocca quelli che ci sono già)">Trova campi</button>
     <button id="annulla" title="Annulla l'ultima modifica (Ctrl+Z)" disabled>↶ Annulla</button>
-    <button id="tutti" title="Seleziona tutti i campi: poi cambi il formato a tutti insieme">Seleziona tutti</button>
+    <button id="soloPagina">Pagina</button>
+    <button id="tutti" title="Seleziona tutti i campi: poi cambi il formato a tutti insieme">Tutto il PDF</button>
     <button id="duplica" title="Copia i campi selezionati (Ctrl+D)" disabled>⧉ Duplica</button>
     <button id="ordine" aria-pressed="false" title="Scegli in che ordine si passa da un campo all'altro con il tasto TAB">⇥ Ordine TAB</button>
     <button id="elimina" title="Toglie i campi selezionati (tasto Canc)" disabled>🗑 Elimina</button>
     </div><div class="gruppo">
-    <select id="zoom" aria-label="Zoom"><option value="larghezza">Adatta larghezza</option><option value="0.75">75%</option><option value="1">100%</option><option value="1.3" selected>130%</option><option value="1.6">160%</option><option value="2">200%</option></select>
     <button id="proprieta-toggle" aria-expanded="true" aria-controls="pannello">Proprietà</button></div><button type="button" data-schermo aria-pressed="false" title="Tutto schermo" aria-label="Tutto schermo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg><span>Tutto schermo</span></button><button class="grande" id="crea" style="margin-left:auto">⬇ Crea PDF</button>
   </div>
+
+  <div id="strumenti" aria-label="Vista della pagina">
+    <div><button id="modalita" aria-pressed="false">▷ Anteprima</button><button id="vediPDF">Verifica PDF</button></div>
+    <div><button id="prima" aria-label="Pagina precedente">‹</button><select id="vaiPagina" aria-label="Vai alla pagina"></select><button id="dopo" aria-label="Pagina successiva">›</button></div>
+    <div><button id="meno" aria-label="Riduci">−</button><output id="percento"></output><button id="piu" aria-label="Ingrandisci">+</button>
+      <select id="zoom" aria-label="Zoom"><option value="larghezza">Larghezza</option><option value="pagina">Pagina intera</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option><option value="4">400%</option><option value="6">600%</option></select></div>
+    <span id="selezionati"></span><span id="guida">Trascina sul foglio per selezionare · Ctrl + rotella per lo zoom</span>
+  </div>
+  <dialog id="pdfProva"><div><strong>PDF generato</strong><span>Le prove di compilazione non modificano il progetto.</span>
+  <a id="linkProva" target="_blank" rel="noopener">Apri in una scheda</a><button id="chiudiProva">Torna alle modifiche</button></div>
+  <iframe title="Anteprima del PDF generato"></iframe></dialog>
 
   <div id="lavoro">
     <div id="pagine"></div>
@@ -281,6 +346,8 @@ document.getElementById("spegni").onclick = async () => {
           <option value="spunta">Checkbox (spunta)</option>
           <option value="altro" disabled>Altro (già presente)</option>
         </select>
+        <div id="extra_spunta" hidden><label><input id="bordo" type="checkbox"> Mostra bordo nel PDF</label>
+          <p class="piccolo">Disattivalo se il quadrato è già stampato. La guida tratteggiata serve solo per modificare il campo.</p></div>
         <div id="extra_radio" hidden>
           <label for="gruppo">Gruppo di risposte</label><input id="gruppo" type="text">
           <p class="piccolo">Crea almeno due pulsanti con lo stesso gruppo. Usa il nome del campo per distinguere le risposte, ad esempio Sì e No.</p>
@@ -295,10 +362,16 @@ document.getElementById("spegni").onclick = async () => {
         </div>
         <div id="extra_libero" hidden>
           <div class="riga"><div><label for="passo">Interlinea (pt)</label><input id="passo" type="number" min="1" max="1000" step="0.01" placeholder="Auto"></div>
-          <div><label for="distribuisci">Righe nell’area</label><input type="number" id="distribuisci" min="1" step="1"></div></div>
+          <div><label for="distribuisci">Righe</label><input type="number" id="distribuisci" placeholder="Auto" min="1" max="1000" step="1"></div></div>
           <div class="scelte piccolo"><button data-passo="1.2">Singola</button> <button data-passo="1.5">1,5</button> <button data-passo="2">Doppia</button></div>
+          <div class="riga"><div><label for="scarto">Sposta in basso (pt)</label><input type="number" step="0.1" id="scarto"></div>
+            <button id="centra">Centra</button></div>
+          <div class="scelte azioni"><button id="griglia">Allinea alla tabella</button><button id="uniforma">Dividi l’area</button></div>
+          <p id="avvisoRighe" class="piccolo" aria-live="polite"></p>
+          <button id="scrivi">Scrivi sulla pagina</button>
+          <button id="in_righe" title="Mantiene righe, interlinea e posizione">Fai compilare riga per riga</button>
           <label><input type="checkbox" id="fisso"> Fissa il testo nel PDF</label>
-          <p class="piccolo">Il testo fisso mantiene la spaziatura e non sarà compilabile. Nel campo modificabile il lettore PDF può cambiare l’interlinea quando scrivi.</p>
+          <p class="piccolo"><b>Se il modulo lo compila un’altra persona</b> e le righe devono restare alla tua distanza, usa «Fai compilare riga per riga»: in un riquadro libero il lettore PDF usa la sua interlinea. Il testo fissato resta preciso ma non si può più modificare.</p>
         </div>
         <div id="extra_valore" hidden>
           <label for="valore">Testo iniziale (facoltativo)</label><textarea id="valore" rows="3"></textarea>
@@ -324,10 +397,11 @@ document.getElementById("spegni").onclick = async () => {
           <div id="formato_paragrafo">
             <div class="riga">
               <div><label>Righe</label><input type="number" id="p_righe" min="1" max="60" step="1"></div>
-              <div><label>Interlinea (punti)</label><input type="number" id="p_interlinea" min="6" max="100" step="0.5"></div>
+              <div><label>Interlinea (punti)</label><input type="number" id="p_interlinea" min="6" max="100" step="0.01"></div>
             </div>
             <div class="scelte piccolo" style="margin-top:6px">Interlinea rapida:
               <button data-inter="1.2">singola</button> <button data-inter="1.5">1,5</button> <button data-inter="2">doppia</button></div>
+            <div class="scelte azioni"><button id="griglia2">Allinea alla tabella</button></div><p id="avvisoGriglia" class="piccolo" aria-live="polite"></p>
             <p class="piccolo" style="margin:6px 0 0">Ogni riga del paragrafo è un campo messo esattamente sulla sua riga: nei lettori PDF
               quando una riga è piena si va a capo da soli. Cambiando l'interlinea il paragrafo si allunga o si accorcia.</p>
           </div>
@@ -364,7 +438,7 @@ async function carica(f) {
   try {
     const r = await (await fetch("/moduli/carica", { method: "POST", headers: { "Content-Type": "application/octet-stream", "X-Nome": encodeURIComponent(f.name) }, body: f })).json();
     if (r.errore) { $("esito").innerHTML = `<div class="errore">${esc(r.errore)}</div>`; return; }
-    doc = r; storia = []; scelti.clear(); prossimo = 1;
+    doc = r; inizializzaVista(); storia = []; scelti.clear(); prossimo = 1;
     campi = r.esistenti.map(c => ({ ...c, uid: prossimo++, tipo_originale: c.tipo }));
     let msg;
     if (r.esistenti.length) {
@@ -406,6 +480,9 @@ function righeParagrafo(c) {
 }
 
 function aggiorna() {
+  if (provaAttiva) { disegnaProva(); return; }
+  const attivo = document.activeElement;
+  const ripristina = attivo?.classList.contains("diretto") ? [attivo.dataset.uid,attivo.selectionStart,attivo.selectionEnd,attivo.scrollTop] : null;
   document.querySelectorAll(".campo").forEach(e => e.remove());
   const doppi = sovrapposti(), posti = {};
   $("sovrapposti").hidden = !doppi.size;
@@ -416,7 +493,8 @@ function aggiorna() {
     const [x0, y0, x1, y1] = c.rect, e = document.createElement("div");
     e.className = "campo " + c.tipo + (scelti.has(c.uid) ? " scelto" : "") + (doppi.has(c.uid) ? " sovrapposto" : "");
     Object.assign(e.style, { left: x0 * scala + "px", top: y0 * scala + "px", width: (x1 - x0) * scala + "px", height: (y1 - y0) * scala + "px" });
-    e.title = c.nome;
+    e.title = c.nome; e.dataset.uid=c.uid;
+    if(c.tipo==="spunta" && c.bordo===false)e.classList.add("senzaBordo");
     let interno = "";
     if (["caselle","riquadro","menu","lista","paragrafo"].includes(c.tipo) || (c.tipo==="testo" && (c.valore || scelti.has(c.uid)))) {   // anteprima del formato
       const dim = (+c.dim || Math.min(12, (y1 - y0) * 0.65)) * scala;
@@ -427,8 +505,7 @@ function aggiorna() {
         const offset = Math.floor((n-lettere.length)*(c.allinea||0)/2);
         interno = '<div class="prova" style="'+stile+'">'+Array.from({length:n},(_,i)=>'<span>'+esc(lettere[i-offset]||"")+'</span>').join("")+'</div>';
       } else if (c.tipo==="riquadro") {
-        const prova = c.valore || (scelti.has(c.uid) ? "Prima riga\nSeconda riga\nTerza riga" : "");
-        interno = '<div class="prova" style="'+stile+';line-height:'+((c.interlinea||(+c.dim||11)*1.2)*scala)+'px">'+esc(prova)+'</div>';
+        interno = vistaRiquadro(c,stile);
       } else if (["menu","lista"].includes(c.tipo)) {
         interno = '<div class="prova" style="font-size:'+11*scala+'px">'+esc(c.tipo==="lista" ? c.opzioni.join("\n") : "▾ "+(c.valore||""))+'</div>';
       } else if (c.tipo === "paragrafo") {
@@ -447,12 +524,15 @@ function aggiorna() {
     if (ordinando) e.innerHTML += `<span class="posto${posto <= (contatori[c.pagina] || 0) ? " fatto" : ""}">${posto}</span>`;
     e.onmousedown = ev => iniziaTrascina(ev, c, e);
     pag.appendChild(e);
+    const input=e.querySelector(".diretto");
+    if(input) collegaScrittura(input,c,ripristina);
   }
   $("conta").textContent = campi.length;
   $("elenco").innerHTML = [...campi].sort((a, b) => a.pagina - b.pagina).map(c => `<div data-uid="${c.uid}" class="${scelti.has(c.uid) ? "scelto" : ""}">` +
     `${{ caselle:"▥",radio:"◉",menu:"▾",lista:"☷",testo: "✏️", paragrafo: "¶", riquadro: "▭", spunta: "☑", altro: "•" }[c.tipo]} p.${c.pagina + 1} · ${esc(c.nome)}</div>`).join("");
   $("elimina").disabled = $("duplica").disabled = !scelti.size;
   $("annulla").disabled = !storia.length;
+  $("selezionati").textContent=scelti.size===1 ? "1 campo" : scelti.size ? scelti.size+" campi" : "";
   mostraProprieta();
 }
 
@@ -656,12 +736,14 @@ function iniziaTrascina(ev, c, el) {
     });
     aggiorna();
   };
-  const fine = () => { document.removeEventListener("mousemove", muovi); document.removeEventListener("mouseup", fine); };
+  const fine = () => {
+    if(!mosso && !ridimensiona && c.tipo==="riquadro" && scelti.size===1) scriviQui();
+    document.removeEventListener("mousemove", muovi); document.removeEventListener("mouseup", fine); };
   document.addEventListener("mousemove", muovi); document.addEventListener("mouseup", fine);
 }
 
 function iniziaDisegno(ev, n, pag) {
-  if (!modoNuovo) { if (!ev.shiftKey) { scelti.clear(); aggiorna(); } return; }
+  if (!modoNuovo) { if (!ordinando) selezionaArea(ev,n,pag); return; }
   ev.preventDefault();
   const p0 = puntoPagina(ev, pag), r = document.createElement("div");
   r.className = "rettangolo"; pag.appendChild(r);
@@ -691,7 +773,7 @@ function iniziaDisegno(ev, n, pag) {
     preparaTipo(nuovo,tipo,modello);
     inserisci(nuovo); scelti.clear(); scelti.add(nuovo.uid);
     impostaModo(null); aggiorna();
-    pannelloVisibile(true); const focus=$(tipo==="caselle"?"numero":"p_nome"); focus.focus(); focus.select();
+    pannelloVisibile(true); if(tipo==="riquadro"){scriviQui();return;} const focus=$(tipo==="caselle"?"numero":"p_nome"); focus.focus(); focus.select();
   };
   document.addEventListener("mousemove", muovi); document.addEventListener("mouseup", fine);
 }
@@ -744,6 +826,10 @@ function preparaTipo(c,t,modello) {
 }
 function mostraExtra(c,uno) {
   const libero=c.tipo==="riquadro", codice=c.tipo==="caselle", scelta=["menu","lista"].includes(c.tipo);
+  const spunte=campi.filter(x=>scelti.has(x.uid));
+  $("extra_spunta").hidden=!spunte.every(x=>x.tipo==="spunta");
+  $("bordo").checked=c.bordo!==false;
+  $("bordo").indeterminate=spunte.some(x=>(x.bordo!==false)!==$("bordo").checked);
   $("extra_radio").hidden=!uno||c.tipo!=="radio";
   $("extra_scelta").hidden=!uno||!scelta;
   $("extra_caselle").hidden=!uno||!codice;
@@ -756,7 +842,9 @@ function mostraExtra(c,uno) {
   $("numero").value=c.maxlen||8;
   $("misura").textContent=codice ? "Un carattere per casella · "+((c.rect[2]-c.rect[0])/c.maxlen*25.4/72).toFixed(2)+" mm ciascuna" : "";
   $("passo").value=c.interlinea ? +c.interlinea.toFixed(2):"";
-  $("distribuisci").value=c.interlinea ? Math.floor((c.rect[3]-c.rect[1]+.01)/c.interlinea):"";
+  $("distribuisci").value=c.righeLibere||"";
+  $("scarto").value=c.scarto||0;
+  if(libero) avvisa(c);
   $("fisso").checked=!!c.fisso;
   const v=String(c.valore||"").replace(/\r\n?/g,"\n");
   if ($("valore").value!==v) $("valore").value=v;
@@ -774,7 +862,10 @@ $("numero").onchange=()=>{
 };
 $("valore").oninput=()=>cambia(c=>c.valore=$("valore").value);
 $("passo").onchange=()=>cambia(c=>c.interlinea=Math.min(1000,Math.max(1,+$("passo").value||1)));
-$("distribuisci").onchange=()=>cambia(c=>c.interlinea=(c.rect[3]-c.rect[1])/Math.max(1,Math.round(+$("distribuisci").value)));
+$("distribuisci").onchange=()=>cambia(c=>{
+  c.righeLibere=Math.min(1000,Math.max(0,Math.round(+$("distribuisci").value)));
+  c.interlinea ||= (+c.dim||11)*1.5;
+});
 document.querySelectorAll("[data-passo]").forEach(b=>b.onclick=()=>cambia(c=>c.interlinea=(+c.dim||11)*+b.dataset.passo));
 $("fisso").onchange=()=>cambia(c=>{c.fisso=$("fisso").checked;c.interlinea ||= (+c.dim||11)*1.5;});
 $("gruppo").onchange=()=>cambia(c=>c.gruppo=$("gruppo").value.trim());
@@ -829,11 +920,14 @@ $("p_tipo").onchange = () => cambia(c => {
   const t = $("p_tipo").value; if (c.tipo === "altro") return;
   if (t === "paragrafo" && c.tipo !== "paragrafo") {
     c.dim = +c.dim || 11;
-    const passo = c.tipo === "riquadro" && c.interlinea ? c.interlinea : c.dim * 1.5;
-    c.interlinea = +Math.min(100, Math.max(6, passo)).toFixed(1);
-    c.righe = Math.max(2, Math.round((c.rect[3] - c.rect[1]) / c.interlinea));
+    const libero = c.tipo === "riquadro", g = geometria(c);
+    c.interlinea = +Math.min(100, Math.max(6, libero && c.interlinea || c.dim * 1.5)).toFixed(3);
+    c.righe = Math.min(60, libero && g.n || Math.max(2, Math.floor((g.h + .5) / c.interlinea)));
+    if (libero) c.rect[1] = Math.max(0, c.rect[1] + g.top);
     c.rect[3] = c.rect[1] + c.righe * c.interlinea;
+    c.righeLibere = c.scarto = 0;
   }
+  if (t === "riquadro" && c.tipo === "paragrafo") { c.righeLibere = c.righe; c.scarto = 0; }
   if (t === "spunta") { const l = Math.min(14, c.rect[3] - c.rect[1]); c.rect = [c.rect[0], c.rect[3] - l, c.rect[0] + l, c.rect[3]]; }
   preparaTipo(c,t);
   c.tipo = t;
@@ -875,6 +969,227 @@ $("trova").onclick = () => {
   scelti = new Set(nuovi.map(c => c.uid)); aggiorna();
   $("esito").innerHTML = `<div class="ok">✅ Aggiunti ${nuovi.length} campi (sono quelli evidenziati in giallo).</div>`;
 };
+let provaAttiva=false, paginaAttuale=0, urlProva=null;
+const risposte=new Map(), areaPDF=$("pagine");
+$("strumenti").append($("proprieta-toggle"),$("barra").querySelector("[data-schermo]"),$("crea"));
+$("guida").textContent="Trascina per selezionare · Ctrl + rotella";
+function paginaN(n){return areaPDF.querySelector('.pagina[data-n="'+n+'"]')}
+function inizializzaVista(){
+  risposte.clear(); paginaAttuale=0;
+  $("vaiPagina").replaceChildren(...doc.pagine.map((p,i)=>new Option("Pag. "+(i+1)+" / "+doc.pagine.length,i)));
+  $("prima").disabled=true;$("dopo").disabled=doc.pagine.length===1;
+}
+function posizionePagina(){
+  const centro=areaPDF.getBoundingClientRect().top+areaPDF.clientHeight/2;
+  const pag=[...areaPDF.querySelectorAll(".pagina")].find(p=>p.getBoundingClientRect().bottom>=centro);
+  paginaAttuale=pag ? +pag.dataset.n : doc.pagine.length-1;
+  $("vaiPagina").value=paginaAttuale;
+  $("prima").disabled=!paginaAttuale;$("dopo").disabled=paginaAttuale===doc.pagine.length-1;
+}
+areaPDF.addEventListener("scroll",()=>{if(doc)posizionePagina()},{passive:true});
+function vai(n){
+  const pag=paginaN(n);if(!pag)return;
+  areaPDF.scrollTop+=pag.getBoundingClientRect().top-areaPDF.getBoundingClientRect().top-12;
+  areaPDF.scrollLeft=0;posizionePagina();
+}
+$("vaiPagina").onchange=()=>vai(+$("vaiPagina").value);
+$("prima").onclick=()=>vai(paginaAttuale-1);
+$("dopo").onclick=()=>vai(paginaAttuale+1);
+$("soloPagina").title="Seleziona tutti i campi della pagina visibile";
+$("soloPagina").textContent="Seleziona pagina";
+$("soloPagina").onclick=()=>{
+  impostaModo(null);modoOrdine(false);
+  scelti=new Set(campi.filter(c=>c.pagina===paginaAttuale).map(c=>c.uid));aggiorna();
+};
+function selezionaArea(ev,n,pag){
+  if(provaAttiva||ev.button!==0)return;
+  ev.preventDefault();document.activeElement?.blur();
+  const [x,y]=puntoPagina(ev,pag),r=document.createElement("div");
+  r.className="rettangolo";pag.appendChild(r);
+  const iniziali=ev.shiftKey||ev.ctrlKey||ev.metaKey?[...scelti]:[];
+  function muovi(e){
+    const [a,b]=puntoPagina(e,pag);
+    Object.assign(r.style,{left:Math.min(x,a)*scala+"px",top:Math.min(y,b)*scala+"px",width:Math.abs(a-x)*scala+"px",height:Math.abs(b-y)*scala+"px"});
+  }
+  function fine(e){
+    document.removeEventListener("mousemove",muovi);r.remove();
+    const [a,b]=puntoPagina(e,pag);
+    scelti=new Set(iniziali);
+    if(Math.abs(a-x)>1 && Math.abs(b-y)>1){
+      for(const c of campi){
+        const [l,t,d,f]=c.rect;
+        if(c.pagina===n&&l<Math.max(x,a)&&d>Math.min(x,a)&&t<Math.max(y,b)&&f>Math.min(y,b))scelti.add(c.uid);
+      }
+    }
+    aggiorna();
+  }
+  document.addEventListener("mousemove",muovi);
+  document.addEventListener("mouseup",fine,{once:true});
+}
+function ingrandisci(fattore,ev){
+  const box=areaPDF.getBoundingClientRect(),x=ev?.clientX??box.left+areaPDF.clientWidth/2,y=ev?.clientY??box.top+areaPDF.clientHeight/2;
+  const p=ev?.target.closest(".pagina")||paginaN(paginaAttuale);if(!p)return;
+  const a=p.getBoundingClientRect(),u=(x-a.left)/scala,v=(y-a.top)/scala;
+  const valore=Math.max(.25,Math.min(6,Math.round(scala*fattore*100)/100));
+  $("zoom").querySelector("[data-libero]")?.remove();
+  if(![...$("zoom").options].some(o=>+o.value===valore)){
+    const o=new Option(Math.round(valore*100)+"%",valore);o.dataset.libero="1";$("zoom").add(o);
+  }
+  $("zoom").value=valore;aggiornaScala();
+  const b=p.getBoundingClientRect();
+  areaPDF.scrollLeft+=b.left+u*scala-x;
+  areaPDF.scrollTop+=b.top+v*scala-y;
+}
+$("meno").onclick=()=>ingrandisci(1/1.2);
+$("piu").onclick=()=>ingrandisci(1.2);
+areaPDF.addEventListener("wheel",e=>{
+  if(!(e.ctrlKey||e.metaKey))return;
+  e.preventDefault();ingrandisci(e.deltaY<0?1.12:1/1.12,e);
+},{passive:false});
+function geometria(c){
+  const h=c.rect[3]-c.rect[1],dim=+c.dim||11,passo=c.interlinea||dim*1.2,n=c.righeLibere||0;
+  const top=(n?(h-n*passo)/2:0)+(c.scarto||0);
+  return {h,dim,passo,n,top};
+}
+function righeUsate(c){
+  const dim=+c.dim||11,max=c.rect[2]-c.rect[0]-4;
+  metro.font=(c.corsivo?"italic ":"")+(c.grassetto?"700 ":"")+dim*10+"px "+(FONT_CSS[c.font]||"Arial");
+  const largo=s=>metro.measureText(s).width/10;
+  let n=0;
+  for(const par of String(c.valore||"").split("\n")){
+    let r="";
+    for(const ch of par){
+      if(r&&largo(r+ch)>max){n++;const k=r.lastIndexOf(" ");r=k<0?"":r.slice(k+1)}
+      r+=ch;
+    }
+    n++;
+  }
+  return n;
+}
+function avvisa(c){
+  const {h,dim,passo,n,top}=geometria(c);
+  const fuori=dim>passo||top+passo/2<dim*.56-.05||(n&&top+(n-.5)*passo+.56*dim>h+.05);
+  const usate=c.valore?righeUsate(c):0,troppe=n?usate>n:top+(usate-.5)*passo+.56*dim>h+.05;
+  $("avvisoRighe").classList.toggle("erroreRighe",!!fuori||troppe);
+  $("avvisoRighe").textContent=troppe&&!fuori?"Il testo occupa "+usate+" righe: non ci sta"+(n?" nelle "+n+" che hai scelto.":" nel riquadro."):fuori?"Il testo uscirebbe dall’area. Riduci il passo, il carattere o lo spostamento.":
+    (n?n+" righe centrate":"Righe automatiche")+" · passo "+passo.toLocaleString("it-IT",{maximumFractionDigits:3})+" pt";
+}
+function vistaRiquadro(c,stile){
+  const {h,n,passo,top}=geometria(c);
+  const unico=scelti.size===1&&scelti.has(c.uid)&&!ordinando&&!modoNuovo;
+  const guida=unico?'<div class="guide" style="top:'+top*scala+'px;height:'+(n?n*passo:h)*scala+'px;background-size:100% '+passo*scala+'px"></div>':"";
+  const css=stile+";top:"+top*scala+"px;left:"+2*scala+"px;width:"+((c.rect[2]-c.rect[0]-4)*scala)+"px;height:"+Math.max(1,(h-top)*scala)+"px;line-height:"+passo*scala+"px";
+  if(!unico)return '<div class="prova libero" style="'+css+'">'+esc(c.valore||"")+'</div>';
+  return guida+'<textarea class="libero diretto" aria-label="Scrivi nel riquadro" placeholder="Scrivi qui…" style="'+css+'"></textarea><span class="presa" title="Trascina per spostare">✥</span>';
+}
+let scrittura=null;                                // riquadro in cui sto scrivendo: un solo «annulla» per tutta la frase
+function collegaScrittura(input,c,prima){
+  input.dataset.uid=c.uid;input.value=c.valore||"";
+  input.onmousedown=e=>{if(!modoNuovo&&!ordinando&&!e.shiftKey)e.stopPropagation()};
+  input.oninput=()=>{
+    if(scrittura!==input){salvaStato();scrittura=input}
+    avvisa({...c,valore:input.value});c.valore=input.value;c.cambiato=true;$("valore").value=c.valore;
+  };
+  if(prima&&prima[0]===String(c.uid)){
+    input.focus({preventScroll:true});input.setSelectionRange(prima[1],prima[2]);input.scrollTop=prima[3];
+  }
+}
+function scriviQui(){areaPDF.querySelector(".diretto")?.focus({preventScroll:true})}
+$("scrivi").onclick=scriviQui;
+$("bordo").onchange=()=>cambia(c=>{if(c.tipo==="spunta"){c.bordo=$("bordo").checked;c.bordoModificato=true}});
+$("scarto").onchange=()=>cambia(c=>{c.scarto=+$("scarto").value;c.interlinea ||= (+c.dim||11)*1.2});
+$("centra").onclick=()=>cambia(c=>c.scarto=0);
+$("uniforma").onclick=()=>cambia(c=>{
+  const {h,passo,n}=geometria(c);
+  c.righeLibere=n||Math.max(1,Math.round(h/passo));c.interlinea=h/c.righeLibere;c.scarto=0;
+});
+$("in_righe").onclick=()=>{$("p_tipo").value="paragrafo";$("p_tipo").onchange()};
+$("griglia").onclick=$("griglia2").onclick=()=>{
+  const c=campi.find(c=>scelti.has(c.uid));if(!c)return;
+  const avviso=$(c.tipo==="paragrafo"?"avvisoGriglia":"avvisoRighe");avviso.textContent="";
+  const [x,y,d,f]=c.rect;
+  const righe=(doc.pagine[c.pagina].linee||[]).filter(([a,b,t])=>a<=x+5&&b>=d-5&&t>=y-7&&t<=f+7)
+    .map(r=>r[2]).sort((a,b)=>a-b).filter((t,i,v)=>!i||t-v[i-1]>1);
+  const n=righe.length-1,passo=(righe[n]-righe[0])/n;
+  if(n<2||Math.abs(righe[0]-y)>7||Math.abs(righe[n]-f)>7||righe.some((t,i)=>Math.abs(t-righe[0]-passo*i)>1)){
+    avviso.textContent="Qui non trovo righe stampate regolari. Fai combaciare il bordo alto e basso del campo con la tabella, oppure scegli tu righe e interlinea.";return;
+  }
+  cambia(c=>{c.rect[1]=righe[0];c.rect[3]=righe[n];c[c.tipo==="paragrafo"?"righe":"righeLibere"]=n;c.interlinea=passo;c.scarto=0});
+};
+const guidaIniziale=$("guida").textContent;
+$("modalita").onclick=()=>{
+  if(ordinando)modoOrdine(false);impostaModo(null);
+  provaAttiva=!provaAttiva;risposte.clear();
+  document.body.classList.toggle("simula",provaAttiva);
+  $("modalita").setAttribute("aria-pressed",String(provaAttiva));
+  $("modalita").textContent=provaAttiva?"← Modifica":"▷ Anteprima";
+  $("guida").textContent=provaAttiva?"Prova i campi. Le risposte di prova si cancellano al ritorno in Modifica.":guidaIniziale;
+  $("selezionati").textContent="";
+  aggiornaScala();aggiorna();
+};
+function disegnaProva(){
+  areaPDF.querySelectorAll(".campo").forEach(e=>e.remove());
+  for(const c of campi){
+    const p=paginaN(c.pagina);if(!p||c.tipo==="altro")continue;
+    const multi=["riquadro","paragrafo"].includes(c.tipo),scelta=["menu","lista"].includes(c.tipo);
+    const el=document.createElement(scelta?"select":multi?"textarea":"input");
+    const [x,y,d,f]=c.rect,h=f-y,w=d-x,dim=(+c.dim||Math.min(12,h*.65))*scala;
+    const {passo,top}=geometria(c);
+    el.className="campo simulato";el.setAttribute("aria-label",c.nome);el.title=c.nome;
+    el.style.cssText="left:"+x*scala+"px;top:"+y*scala+"px;width:"+w*scala+"px;height:"+h*scala+"px;font-size:"+dim+"px";
+    el.onmousedown=e=>e.stopPropagation();
+    if(c.tipo==="spunta"||c.tipo==="radio"){
+      el.type=c.tipo==="spunta"?"checkbox":"radio";
+      if(el.type==="radio")el.name="gruppo-"+c.gruppo;
+      if(c.bordo===false)el.classList.add("nudo");
+      el.checked=risposte.get(c.uid)??!!c.selezionato;
+      el.onchange=()=>{
+        if(c.tipo==="radio")for(const a of campi)if(a.tipo==="radio"&&a.gruppo===c.gruppo)risposte.set(a.uid,false);
+        risposte.set(c.uid,el.checked);
+      };
+    }else{
+      if(scelta){
+        if(c.tipo==="menu")el.add(new Option("",""));else el.size=Math.max(2,c.opzioni.length);
+        for(const s of c.opzioni)el.add(new Option(s,s));
+      }
+      el.value=risposte.get(c.uid)??c.valore??"";
+      if(c.maxlen)el.maxLength=c.maxlen;
+      Object.assign(el.style,{fontFamily:FONT_CSS[c.font]||"Arial",fontWeight:c.grassetto?"700":"400",fontStyle:c.corsivo?"italic":"normal",color:c.colore||"#151525",textAlign:["left","center","right"][c.allinea||0],paddingInline:2*scala+"px"});
+      if(multi){
+        el.style.lineHeight=passo*scala+"px";
+        el.style.top=(y+top)*scala+"px";el.style.height=(h-top)*scala+"px";el.readOnly=!!c.fisso;
+      }
+      if(c.tipo==="caselle"){
+        const cell=w*scala/c.maxlen;
+        el.style.fontFamily="monospace";el.style.letterSpacing=Math.max(0,cell-dim*.602)+"px";
+        el.style.paddingLeft=Math.max(0,(cell-dim*.602)/2)+"px";
+        el.style.backgroundImage="repeating-linear-gradient(90deg,#57627b 0 1px,transparent 1px "+cell+"px)";
+      }
+      el.oninput=()=>risposte.set(c.uid,el.value);
+    }
+    p.appendChild(el);
+  }
+}
+$("vediPDF").onclick=async()=>{
+  const b=$("vediPDF"),dlg=$("pdfProva");b.disabled=true;
+  const old=b.textContent;b.textContent="Genero…";
+  try{
+    const r=await fetch("/moduli/crea",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:doc.id,nome:doc.nome,campi})});
+    if((r.headers.get("Content-Type")||"").includes("json"))throw Error((await r.json()).errore);
+    if(!r.ok)throw Error("Generazione non riuscita");
+    urlProva=URL.createObjectURL(new Blob([await r.arrayBuffer()],{type:"application/pdf"}));
+    $("linkProva").href=urlProva;
+    dlg.querySelector("iframe").src=urlProva+"#page="+(paginaAttuale+1);
+    dlg.showModal();
+  }catch(e){alert(e.message)}finally{b.disabled=false;b.textContent=old}
+};
+$("chiudiProva").onclick=()=>$("pdfProva").close();
+$("pdfProva").onclose=()=>{
+  $("pdfProva").querySelector("iframe").src="about:blank";$("linkProva").removeAttribute("href");
+  if(urlProva)URL.revokeObjectURL(urlProva);urlProva=null;
+};
+
+
 function pannelloVisibile(aperto) {
   $("pannello").hidden = !aperto;
   $("proprieta-toggle").setAttribute("aria-expanded", String(aperto));
@@ -898,12 +1213,13 @@ function apriEditor() {
 function aggiornaScala(forza = false) {
   if (!doc || !doc.pagine.length) return;
   const area = $("pagine"), larghezza = Math.max(1, area.clientWidth - 2*parseFloat(getComputedStyle(area).paddingLeft) - 2);
-  const nuova = $("zoom").value === "larghezza" ? larghezza / Math.max(...doc.pagine.map(p=>p.w)) : Number($("zoom").value);
+  const nuova = $("zoom").value==="pagina" ? Math.min(larghezza/Math.max(...doc.pagine.map(p=>p.w)), Math.max(1,area.clientHeight-48)/Math.max(...doc.pagine.map(p=>p.h))) : $("zoom").value === "larghezza" ? larghezza / Math.max(...doc.pagine.map(p=>p.w)) : Number($("zoom").value);
   if (!forza && Math.abs(scala - nuova) < .0001) return;
   const pagina = [...area.querySelectorAll(".pagina")].find(p=>p.getBoundingClientRect().bottom >= area.getBoundingClientRect().top);
   const indice = pagina?.dataset.n;
   const offset = pagina ? (area.getBoundingClientRect().top - pagina.getBoundingClientRect().top)/scala : 0;
   scala = nuova;
+  $("percento").textContent=Math.round(scala*100)+"%";
   if (forza) disegnaPagine();
   else doc.pagine.forEach((p,i)=>{
     const el = area.querySelector('.pagina[data-n="' + i + '"]');
@@ -917,11 +1233,19 @@ function aggiornaScala(forza = false) {
 }
 $("zoom").onchange = () => aggiornaScala();
 new ResizeObserver(() => {
-  if (doc && $("zoom").value === "larghezza") aggiornaScala();
+  if (doc && ["pagina","larghezza"].includes($("zoom").value)) aggiornaScala();
 }).observe($("pagine"));
 document.addEventListener("keydown", e => {
-  if (!doc) return;
-  const inCampo = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName);
+  if (!doc || provaAttiva || $("pdfProva").open) return;
+  const attivo = document.activeElement;
+  const inCampo = ["INPUT", "SELECT", "TEXTAREA"].includes(attivo?.tagName) && attivo.type !== "checkbox";
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && ["+", "=", "-", "0"].includes(e.key)) {
+    e.preventDefault();
+    if (e.key === "0") { $("zoom").value = "larghezza"; aggiornaScala(); } else ingrandisci(e.key === "-" ? 1 / 1.2 : 1.2);
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a" && !inCampo && !ordinando) { e.preventDefault(); $("soloPagina").click(); return; }
+  if (e.key === "Escape" && attivo?.classList.contains("diretto")) { attivo.blur(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !inCampo) { e.preventDefault(); annulla(); return; }
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "d") {
     e.preventDefault();                            // altrimenti il browser apre i preferiti

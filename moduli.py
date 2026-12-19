@@ -80,6 +80,7 @@ def carica(nome, dati):
     for p in doc:
         pix = p.get_pixmap(matrix=pymupdf.Matrix(ZOOM, ZOOM), annots=False)
         pagine.append({"w": p.rect.width, "h": p.rect.height, "rot": rotazioni[p.number],
+                       "linee": [s for s in _segmenti(p)[0] if s[1]-s[0]>35][:2500],
                        "img": base64.b64encode(pix.tobytes("jpg", jpg_quality=85)).decode()})
     esistenti = _campi_esistenti(doc)
     trovati = rileva(doc, esistenti)
@@ -162,6 +163,10 @@ def _campi_esistenti(doc):
                     tipo, passo = doc.xref_get_key(_campo_pdf(doc,w.xref),"AnonPasso")
                     if tipo in ("int","float"):
                         base["interlinea"] = float(passo)
+                    for key, prop in [("AnonRighe","righeLibere"),("AnonOffset","scarto")]:
+                        kind, val = doc.xref_get_key(_campo_pdf(doc,w.xref),key)
+                        if kind in ("int","float"):
+                            base[prop] = float(val)
             elif w.field_type in (pymupdf.PDF_WIDGET_TYPE_COMBOBOX, pymupdf.PDF_WIDGET_TYPE_LISTBOX) and not (w.field_flags & ((1<<21)|(1<<18))) and all(isinstance(s,str) for s in (w.choice_values or [])):
                 base.update(tipo="menu" if w.field_type == pymupdf.PDF_WIDGET_TYPE_COMBOBOX else "lista",
                             opzioni=w.choice_values or [], valore=w.field_value or "")
@@ -169,7 +174,8 @@ def _campi_esistenti(doc):
                 base.update(tipo="radio",gruppo=w.field_name,nome=doc.xref_get_key(w.xref,"Contents")[1],
                             selezionato=doc.xref_get_key(w.xref,"AS")[1] != "/Off")
             elif w.field_type == pymupdf.PDF_WIDGET_TYPE_CHECKBOX:
-                base.update({"tipo": "spunta"})
+                base.update(tipo="spunta", bordo=bool(w.border_color and w.border_width),
+                            selezionato=doc.xref_get_key(w.xref,"AS")[1] not in ("null","/Off"))
             else:
                 base.update({"tipo": "altro", "descrizione": w.field_type_string})
             campi.append(base)
@@ -331,6 +337,9 @@ def rileva(doc, esistenti=()):
         tutti += _rileva_pagina(page)
     occupati = [(e["pagina"], e["rect"]) for e in esistenti]
     out = [c for c in tutti if not any(pg == c["pagina"] and _sovrapposti(r, c["rect"]) for pg, r in occupati)]
+    for c in out:
+        if c["tipo"] == "spunta":
+            c["bordo"] = False                  # il quadratino e' gia' stampato: non ne disegno un altro sopra
     _nomi_unici(out, {e["nome"] for e in esistenti})
     return out
 
@@ -895,11 +904,21 @@ def _aspetto(doc, pagina, w, c):
                 r += ch
                 larg += misura(ch)
             righe.append(r)
-        if testo and (dim > passo or len(righe)*passo > H+.05):
+        quanti = int(c.get("righeLibere") or 0)
+        scarto = float(c.get("scarto") or 0)
+        if not math.isfinite(scarto) or not 0 <= quanti <= 1000:
+            raise ValueError("Verifica righe e posizione verticale.")
+        if quanti and len(righe)>quanti:
+            raise ValueError(f"{c['nome']} richiede {len(righe)} righe. Ne hai impostate {quanti}.")
+        # Centra l'intero blocco, poi applica lo spostamento manuale.
+        inizio = ((H-quanti*passo)/2 if quanti else 0) + scarto
+        alto = inizio + passo/2 - .56*dim
+        basso = inizio + ((quanti or len(righe))-.5)*passo + .56*dim
+        if (testo or quanti) and (dim > passo or alto < -.05 or basso > H+.05):
             raise ValueError("Testo fuori dal riquadro " + c["nome"] + ". Aumenta lo spazio o riduci dimensione e interlinea.")
         for i, r in enumerate(righe):
             x = 2 + (L-4-misura(r))*int(c.get("allinea") or 0)/2
-            posizioni.append((x, (i+.5)*passo+.34*dim, r))
+            posizioni.append((x, inizio+(i+.5)*passo+.34*dim, r))
     if fisso:
         for x,y,r in posizioni:
             if r:
@@ -914,6 +933,8 @@ def _aspetto(doc, pagina, w, c):
         doc.xref_set_key(campo,"V",pymupdf.get_pdf_str(testo.replace("\n","\r")))
     if not comb:
         doc.xref_set_key(campo, "AnonPasso", f"{passo:.8f}")
+        doc.xref_set_key(campo, "AnonRighe", str(quanti))
+        doc.xref_set_key(campo, "AnonOffset", f"{scarto:.6f}")
     risorsa = pagina.insert_font(fontname=font)
     ops.append(f"BT /F0 {dim} Tf {colore} rg")
     for x,y,r in posizioni:
@@ -1032,6 +1053,31 @@ def _gruppi(doc, gruppi, usati):
 
 
 
+def _bordo_spunta(doc, w, visibile):
+    """Mantiene il nome dello stato di esportazione e il valore corrente."""
+    x = w.xref
+    stato = w.on_state() or "Yes"
+    nome = "".join(chr(b) if 33 <= b <= 126 and chr(b) not in "#%()/<>[]{}"
+                   else "#%02X" % b for b in stato.encode("utf8"))
+    lato = max(1., min(w.rect.width, w.rect.height))
+    tratto = min(.8, lato/10)
+    def simbolo(attivo):
+        ref = doc.get_new_xref()
+        doc.update_object(ref, f"<</Type/XObject/Subtype/Form/BBox[0 0 {lato} {lato}]/Resources<<>>>>")
+        ops = ["q 0 G"]
+        if visibile:
+            ops.append(f"{tratto} w {tratto/2} {tratto/2} {lato-tratto} {lato-tratto} re S")
+        if attivo:
+            ops.append(f"1 J 1 j {lato*.12} w {lato*.18} {lato*.51} m {lato*.42} {lato*.25} l {lato*.83} {lato*.78} l S")
+        doc.update_stream(ref, (" ".join(ops)+" Q").encode())
+        return ref
+    doc.xref_set_key(x, "BS", f"<</S/S/W {tratto if visibile else 0}>>")
+    doc.xref_set_key(x, "Border", "[0 0 0]")
+    doc.xref_set_key(x, "MK/BC", "[0 0 0]" if visibile else "null")
+    doc.xref_set_key(x, "AP", f"<</N<</Off {simbolo(False)} 0 R /{nome} {simbolo(True)} 0 R>>>>")
+
+
+
 def _aggiungi(doc, page, c, rect, nome, script=None):
     import pymupdf
     w = pymupdf.Widget()
@@ -1062,6 +1108,8 @@ def _aggiungi(doc, page, c, rect, nome, script=None):
         _aspetto(doc,page,w,c)
     elif c.get("obbligatorio"):
         _imposta_obbligatorio(doc, w.xref, True)
+    if c["tipo"]=="spunta" and c.get("bordo") is False:
+        _bordo_spunta(doc,page.load_widget(w.xref),False)
     return w
 
 
@@ -1135,9 +1183,12 @@ def crea(id_, campi):
             if not c.get("cambiato"):
                 continue
             if c["tipo"] not in ("testo", "riquadro", "caselle"):
-                if max(abs(a - b) for a, b in zip(w.rect, c["rect"])) > 0.01:
+                mossa = max(abs(a - b) for a, b in zip(w.rect, c["rect"])) > 0.01
+                if mossa:
                     w.rect = pymupdf.Rect(c["rect"])
                     w.update()
+                if c["tipo"]=="spunta" and (c.get("bordoModificato") or (mossa and c.get("bordo") is False)):
+                    _bordo_spunta(doc,w,c.get("bordo",True))
                 if bool(w.field_flags & FF_REQUIRED) != bool(c.get("obbligatorio")):
                     _imposta_obbligatorio(doc, w.xref, c.get("obbligatorio"))
                 continue

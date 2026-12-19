@@ -10,7 +10,7 @@ Programma per Windows, in italiano, che lavora **tutto sul tuo computer** (nessu
 - 🧹 **Dati nascosti**: togli autore, commenti, revisioni, allegati e script da PDF e Word.
 - 🖼️ **Immagini**: foto raddrizzate in PDF, PDF in immagini.
 - 📝 **Moduli**: trasforma un PDF in un modulo compilabile, con carattere, dimensione e interlinea a scelta.
-- 🔄 **Aggiornamenti** delle librerie e del modello.
+- 🔄 **Aggiornamenti** del programma, delle librerie e del modello, con un pulsante.
 
 ## Installazione veloce (consigliata)
 
@@ -26,7 +26,7 @@ irm https://raw.githubusercontent.com/cpierluigi/anonimizzatore/main/installa.ps
 Il programma va nella cartella `Anonimizzatore` del tuo utente, compare l'icona **Anonimizzatore** sul Desktop
 e parte da solo. La prima volta installa Python (se manca), le librerie e il modello: serve internet, 5-15 minuti.
 
-**Per aggiornare** rilancia lo stesso comando: i file del programma vengono sostituiti (quelli vecchi restano in
+**Per aggiornare** apri la pagina *Aggiornamenti* e premi «Aggiorna tutto». Se hai una versione vecchia, senza quel pulsante, rilancia lo stesso comando: i file del programma vengono sostituiti (quelli vecchi restano in
 una cartella `_vecchio_<data>`), mentre le tue liste personali, il modello e le lingue OCR restano.
 
 **Per disinstallare** (toglie il programma, le tue liste, l'ambiente Python, il modello e l'icona sul Desktop;
