@@ -60,7 +60,8 @@ SPOSTARE IL PROGRAMMA: CREA_ZIP.bat
    1 = senza modello (circa 20 MB, sul nuovo PC il modello si riscarica);
    2 = con modello (circa 2,7 GB, funziona anche senza internet).
    Sul nuovo PC: estrai lo zip e fai doppio clic su AVVIA.bat.
-   Le tue liste «copri sempre / non coprire mai» viaggiano nello zip.
+   Lo zip e' PULITO (come la copia pubblica, con licenza e note legali): si puo' dare
+   a chiunque. Le tue liste «copri sempre / non coprire mai» NON ci sono: restano qui.
 
 SUL NAS
    Puoi tenere questa cartella sul NAS e avviare AVVIA.bat da qualsiasi PC di casa/scuola:

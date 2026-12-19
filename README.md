@@ -11,9 +11,23 @@ Programma per Windows, in italiano, che lavora **tutto sul tuo computer** (nessu
 - 🖼️ **Immagini**: foto raddrizzate in PDF, PDF in immagini.
 - 🔄 **Aggiornamenti** delle librerie e del modello.
 
-## Installazione
+## Installazione veloce (consigliata)
 
-1. Serve Windows 10/11 e [Python 3.11 o più recente](https://www.python.org/downloads/).
+Apri **PowerShell** (tasto Start, scrivi «PowerShell», Invio), incolla questo comando e premi Invio:
+
+```powershell
+irm https://raw.githubusercontent.com/cpierluigi/anonimizzatore/main/installa.ps1 | iex
+```
+
+Il programma va nella cartella `Anonimizzatore` del tuo utente, compare l'icona **Anonimizzatore** sul Desktop
+e parte da solo. La prima volta installa Python (se manca), le librerie e il modello: serve internet, 5-15 minuti.
+
+**Per aggiornare** rilancia lo stesso comando: i file del programma vengono sostituiti (quelli vecchi restano in
+una cartella `_vecchio_<data>`), mentre le tue liste personali, il modello e le lingue OCR restano.
+
+## Installazione a mano
+
+1. Serve Windows 10/11 (se manca Python, `INSTALLA.bat` prova a installarlo da solo).
 2. Scarica questa repository (pulsante verde **Code → Download ZIP**) ed estraila in una cartella.
 3. Doppio clic su **`AVVIA.bat`**: la prima volta parte da solo `INSTALLA.bat`, che installa le librerie e scarica
    il modello (circa 3 GB, serve internet una volta sola).
