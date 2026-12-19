@@ -31,3 +31,4 @@
 - Le tabelle scansionate si leggono meglio: date e codici vicino alle linee vengono riconosciuti e coperti.
 - «Modifica» salva in modo più affidabile anche con molte pagine e, se il programma è chiuso, lo spiega.
 - La disinstallazione funziona anche quando Windows non trova la cartella Desktop.
+- Nei moduli i numeri si scrivono all’italiana anche con il punto delle migliaia: «1.000» e «1.250,50» sono accettati e si vedono giusti.

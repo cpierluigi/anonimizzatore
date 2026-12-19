@@ -790,7 +790,7 @@ def _azione(doc, js):
 def _imposta_formato(doc, xref, formato, dec=2):
     """Mette o toglie il formato; gli altri script del campo restano."""
     ora = _formato_letto(doc, xref)
-    if ora[0] == formato and (formato not in NUMERICI or ora[1] == dec):
+    if ora[0] == formato and (formato not in NUMERICI or ora[1] == dec and MIGLIAIA in _script(doc, xref, "F")):
         return                                  # gia' cosi' (anche una data con un altro ordine non si tocca)
     campo = _campo_pdf(doc, xref)
     for x in {xref, campo}:
@@ -1202,13 +1202,22 @@ def _decimali(c):
         return 2
 
 
+# «1.000» e' mille anche per la funzione standard, che altrimenti legge il punto come virgola e mostra 1,00
+MIGLIAIA = r"if(/^\s*-?\d{1,3}(\.\d{3})+(,\d*)?\s*$/.test(event.value))event.value=String(event.value).replace(/\./g,'');"
+
+# il controllo standard rifiuta «1.250,50»
+TASTI_NUMERO = (r"if(event.willCommit){if(event.value!==''&&!/^\s*[-+]?(\d{1,3}(\.\d{3})+(,\d*)?|\d+([.,]\d*)?|[.,]\d+)\s*$/.test(event.value))"
+                r"{app.alert('Scrivi un numero, per esempio 1.250,50.');event.rc=false;}}"
+                r"else if(!/^\s*[-+]?[\d.]*,?\d*\s*$/.test(AFMergeChange(event))){event.rc=false;}")
+
+
 def _script_formato(formato, dec=2):
     """(script di formato, script dei tasti) del campo: sono le funzioni standard dei lettori PDF, con la virgola italiana."""
     if formato == "data":
         return 'AFDate_FormatEx("dd/mm/yyyy");', 'AFDate_KeystrokeEx("dd/mm/yyyy");'
     if formato in NUMERICI:
         arg = f'({dec}, 2, 0, 0, "{CODA_NUMERO[formato]}", false);'
-        return "AFNumber_Format" + arg, "AFNumber_Keystroke" + arg
+        return MIGLIAIA + "AFNumber_Format" + arg, TASTI_NUMERO
     if formato in ("cap", "telefono"):
         intero, parziale, testo = ((r"/^\d{5}$/", r"/^\d{0,5}$/", "Il CAP ha 5 cifre.") if formato == "cap" else
                                    (r"/^\+?[\d ().\/-]{5,24}$/", r"/^\+?[\d ().\/-]{0,24}$/", "Scrivi un numero di telefono."))
