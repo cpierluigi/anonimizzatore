@@ -89,16 +89,16 @@ def carica(nome, dati, id_=None):
     id_ = id_ or uuid.uuid4().hex[:12]
     file_caricati[id_] = {"nome": nome, "pdf": dati, "caricato": time.time()}
     return {"id": id_, "nome": nome, "pagine": pagine, "esistenti": esistenti, "trovati": trovati,
-            "caratteri": sorted({p_font for p_font in _caratteri_documento(doc)})}
+            "aspetto": _aspetto_documento(doc)}
 
 
-def _caratteri_documento(doc):
-    """Solo per informazione: i caratteri usati dal documento (per suggerire la famiglia piu' simile)."""
-    nomi = set()
-    for p in doc:
-        for f in p.get_fonts():
-            nomi.add(re.sub(r"^[A-Z]{6}\+", "", f[3]))
-    return nomi
+def _aspetto_documento(doc):
+    """Caratteri e colori del testo stampato: per vederli e per usarli nei campi."""
+    import modifica
+    modifica.rileggi_caratteri()
+    return modifica.aspetto((modifica.originale(s["font"], s["flags"]), f"#{s['color']:06x}", len(s["text"].strip()))
+                            for p in doc for b in p.get_text("dict", flags=0)["blocks"] for r in b.get("lines", []) for s in r["spans"]
+                            if s["text"].strip() and s.get("alpha", 255) and s.get("char_flags", 16) & 48)      # non il testo invisibile dell'OCR
 
 
 def _leggi_da(da):

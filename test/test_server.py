@@ -1,5 +1,6 @@
 """Il programma acceso davvero: pagine, protezioni, file scaduti e bozze."""
 import json
+import os
 import unittest
 
 import finti
@@ -15,12 +16,20 @@ class Server(unittest.TestCase):
         cls.p = Programma()
         cls.addClassCleanup(cls.p.spegni)
 
+    def test_cartella_solo_dalla_pagina(self):
+        self.assertEqual(self.p.chiedi("/moduli/elenco/crea", {"uscita": "cartella", "dove": "download", "righe": [["a"]]})[0], 403)
+        self.assertEqual(self.p.chiedi("/moduli/elenco/apri", {})[0], 403)
+        for dove in ("download", "C:/Windows"):            # una richiesta sbagliata non lascia cartelle
+            r = self.p.chiedi("/moduli/elenco/crea", {"uscita": "cartella", "dove": dove, "nome": "x.pdf", "righe": []}, X_Anonimizzatore="1")
+            self.assertIn("errore", json.loads(r[2]))
+        self.assertEqual(os.listdir(self.p.uscita.name), [])
+
     def test_schermo_solo_dalla_pagina(self):
         self.assertEqual(self.p.chiedi("/schermo", {"titolo": "Modifica PDF"})[0], 403)
         self.assertEqual(json.loads(self.p.chiedi("/schermo", {"titolo": "Modifica PDF"}, X_Anonimizzatore="1")[2]), {"premuto": False})
 
     def test_pagine(self):
-        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/immagini", "/moduli", "/modifica", "/aggiornamenti", "/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/interfaccia.css"):
+        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/immagini", "/moduli", "/modifica", "/aggiornamenti", "/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/interfaccia.css"):
             codice, _, corpo = self.p.chiedi(x)
             self.assertEqual(codice, 200, x)
             self.assertGreater(len(corpo), 1000, x)

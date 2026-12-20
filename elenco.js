@@ -42,16 +42,18 @@
       <h3>2. Per chi <span id="e_conto" class="piccolo"></span></h3>
       <div class="righe"><table><thead></thead><tbody></tbody></table></div>
       <h3>3. Come li vuoi</h3>
-      <div class="fila"><label><input type="radio" name="e_uscita" value="zip" checked> Un PDF per ciascuno</label>
+      <div class="fila"><label><input type="radio" name="e_uscita" value="cartella" checked> Un PDF per ogni nome, in una cartella</label>
+        <label><input type="radio" name="e_uscita" value="zip"> Un PDF per ogni nome, in uno ZIP</label>
         <label><input type="radio" name="e_uscita" value="unico"> Tutti in un solo PDF, da stampare</label></div>
-      <div class="fila" style="margin-top:8px"><label id="e_conNomi">Nome dei file <input type="text" id="e_nomi" size="30" spellcheck="false" title="Tra «» i titoli delle colonne"></label>
+      <div class="fila" style="margin-top:8px"><label id="e_conDove">Salva in <select id="e_dove"><option value="download">Download</option><option value="desktop">Desktop</option><option value="documenti">Documenti</option></select></label>
+        <label id="e_conNomi">Nome dei file <input type="text" id="e_nomi" size="30" spellcheck="false" title="Tra «» i titoli delle colonne"></label>
         <label>Carattere <select id="e_font"></select></label></div>
       <p style="margin:8px 0"><label id="e_conAltri"><input type="checkbox" id="e_altri"> Lascia compilabili gli altri campi <span class="piccolo">(per moduli da far finire a qualcun altro)</span></label></p>
     </div></div>
     <div class="piede"><span id="e_stato" role="status"></span><button id="e_chiudi">Chiudi</button><button id="e_prova" hidden>Anteprima</button><button id="e_crea" class="grande" hidden>Crea</button></div>`;
   $("dlgFirma").after(dlg);
 
-  let elenco = null, foglio = 0, titoli = 0, colonne = [], righe = [], tolte = new Set(), lavoro = false, perDoc = null, miei = false;
+  let elenco = null, foglio = 0, titoli = 0, colonne = [], righe = [], tolte = new Set(), lavoro = false, perDoc = null, miei = false, famiglie = [];
   let scelte = new Map();                          // chiave del campo -> "" oppure «Colonna»; se manca, decido io dal nome
   const liberi = new Set();                        // campi col testo scritto a mano
   const semplice = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -105,6 +107,11 @@
     $("e_nome").textContent = elenco.nome;
     $("e_conFoglio").hidden = elenco.fogli.length < 2;
     $("e_foglio").replaceChildren(...elenco.fogli.map((f, i) => new Option(f.nome, i, false, i === foglio)));
+    const font = $("e_font").value, suoi = (doc.aspetto?.caratteri || []).filter(c => c.cercabile && !famiglie.includes(c.al_posto)), opzioni = new Map();
+    for (const c of suoi) if (c.presente && c.al_posto !== "helv" && c.al_posto !== "tiro" && c.al_posto !== "cour") opzioni.set(c.al_posto, new Option(c.al_posto + " (del PDF)", c.al_posto));
+      else if (!c.presente) opzioni.set("manca " + c.nome, Object.assign(new Option(c.nome + " (del PDF, non installato)", "manca " + c.nome), { disabled: true }));
+    $("e_font").replaceChildren(new Option("quello dei campi", ""), ...opzioni.values(), ...famiglie.map(x => new Option(x, x)));
+    $("e_font").value = font; if ($("e_font").selectedIndex < 0) $("e_font").value = "";
     const dove = destinazioni(), griglia = $("e_campi");
     griglia.replaceChildren();
     if (!dove.length) griglia.innerHTML = '<span class="piccolo" style="grid-column:1/-1">Sul foglio non ci sono ancora campi: scegli qui sotto cosa mettere.</span>';
@@ -139,7 +146,7 @@
     const bottone = (testo, nome, m) => { const b = document.createElement("button"); b.textContent = "+ " + testo; b.onclick = () => mettiCampo(nome, m); return b; };
     $("e_mancano").replaceChildren(...resta.length ? [Object.assign(document.createElement("span"), { className: "piccolo", textContent: "Metti sul foglio:" }),
       ...n && g && resta.includes(n) && resta.includes(g) ? [bottone(`${n} e ${g}`, "Nome e cognome", `«${n}» «${g}»`)] : [], ...resta.slice(0, 12).map(c => bottone(c, c, `«${c}»`))] : []);
-    if (!miei) $("e_nomi").value = doc.nome.replace(/\.pdf$/i, "") + " " + (g && n ? `«${g}» «${n}»` : `«${colonne[0]}»`);
+    if (!miei) $("e_nomi").value = doc.nome.replace(/(_compilabile)?\.pdf$/i, "") + " " + (g && n ? `«${g}» «${n}»` : `«${colonne[0]}»`);
     const testa = dlg.querySelector("thead"), corpo = dlg.querySelector("tbody"), poche = colonne.slice(0, 6);
     testa.innerHTML = '<tr><th><input type="checkbox" aria-label="Tutte le righe"></th>' + poche.map(c => `<th>${esc(c)}</th>`).join("") + "<th></th></tr>";
     corpo.innerHTML = righe.map((r, i) => `<tr data-i="${i}"><td><input type="checkbox" aria-label="Riga ${i + 1}"></td>` + poche.map((_, k) => `<td title="${esc(r[k] || "")}">${esc(r[k] || "")}</td>`).join("") + '<td><button title="Guarda il PDF di questa riga">Vedi</button></td></tr>').join("");
@@ -155,6 +162,7 @@
     $("e_crea").textContent = unico ? `Crea il PDF con ${n === 1 ? "una copia" : n + " copie"}` : n === 1 ? "Crea 1 PDF" : `Crea ${n} PDF`;
     $("e_crea").disabled = $("e_prova").disabled = lavoro || !n;
     $("e_conNomi").hidden = $("e_conAltri").hidden = unico;
+    $("e_conDove").hidden = dlg.querySelector("[name=e_uscita]:checked").value !== "cartella";
   }
   dlg.querySelector("tbody").onclick = e => {
     const tr = e.target.closest("tr"); if (!tr) return; const i = +tr.dataset.i;
@@ -170,17 +178,18 @@
       font: "helv", grassetto: false, corsivo: false, dim: 20, colore: "#000000", allinea: 1, formato: "libero", maxlen: 0, obbligatorio: false };
     preparaTipo(c, "testo", null); inserisci(c); scelte.set(chiave(c), m);
     scelti.clear(); scelti.add(c.uid); dlg.close(); impostaModo(null); aggiorna(); pannelloVisibile(innerWidth > 800);
-    $("esito").innerHTML = `<div class="ok">✅ Ho messo il campo <b>${esc(c.nome)}</b>: trascinalo al suo posto e scegli carattere e colore a destra. Poi riapri <b>Da elenco</b>.</div>`;
+    $("esito").innerHTML = `<div class="ok">✅ Ho messo il campo <b>${esc(c.nome)}</b>: trascinalo al suo posto e scegli carattere e colore a destra. Quando è a posto: <button id="e_avanti" style="margin-left:6px">Crea i PDF dall'elenco…</button></div>`;
+    $("e_avanti").onclick = apri;
   }
 
   function corpo(quali, uscita) {
     const abbina = {}, gruppi = {};
     for (const c of destinazioni()) { const m = modello(c); if (m.trim()) c.tipo === "radio" ? gruppi[c.gruppo] = m : abbina[c.uid] = m; }
-    return JSON.stringify({ ...JSON.parse(corpoPDF()), abbina, gruppi, colonne, righe: quali.map(i => righe[i]), uscita, nomi: $("e_nomi").value, carattere: $("e_font").value, compilabile: $("e_altri").checked });
+    return JSON.stringify({ ...JSON.parse(corpoPDF()), abbina, gruppi, colonne, righe: quali.map(i => righe[i]), uscita, dove: $("e_dove").value, nomi: $("e_nomi").value, carattere: $("e_font").value, compilabile: $("e_altri").checked });
   }
   async function chiedi(quali, uscita) {
-    const r = await fetch("/moduli/elenco/crea", { method: "POST", headers: { "Content-Type": "application/json" }, body: corpo(quali, uscita) });
-    if ((r.headers.get("Content-Type") || "").startsWith("application/json")) throw new Error((await r.json()).errore);
+    const r = await fetch("/moduli/elenco/crea", { method: "POST", headers: { "Content-Type": "application/json", "X-Anonimizzatore": "1" }, body: corpo(quali, uscita) });
+    if ((r.headers.get("Content-Type") || "").startsWith("application/json")) { const j = await r.json(); if (j.errore) throw new Error(j.errore); return { info: j }; }
     if (!r.ok) throw new Error("Creazione non riuscita. Riprova.");
     return { blob: await r.blob(), nome: decodeURIComponent(r.headers.get("X-Nome-File")), info: JSON.parse(decodeURIComponent(r.headers.get("X-Info"))) };
   }
@@ -200,12 +209,20 @@
   $("e_crea").onclick = () => {
     const quali = attive(), uscita = dlg.querySelector("[name=e_uscita]:checked").value;
     lavora(`⏳ Preparo ${quali.length === 1 ? "il PDF" : quali.length + " PDF"}…` + (quali.length > 60 ? " Può volerci qualche decina di secondi." : ""), async () => {
-      const { blob, nome, info } = await chiedi(quali, uscita), a = document.createElement("a");
-      a.href = URL.createObjectURL(blob); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      const { blob, nome, info } = await chiedi(quali, uscita);
+      if (blob) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
       const note = [];
       if (info.n_ridotti) note.push("testo rimpicciolito per " + elencoNomi(info.ridotti, info.n_ridotti));
       if (info.n_vuoti) note.push("manca un dato per " + elencoNomi(info.vuoti, info.n_vuoti));
-      stato(`✅ «${nome}» è nella cartella Download: ${info.quanti === 1 ? "1 documento" : info.quanti + " documenti"}.` + (note.length ? " ⚠ " + note.join("; ") + "." : ""), "bene");
+      const quanti = info.quanti === 1 ? "1 documento" : info.quanti + " documenti";
+      stato((blob ? `✅ «${nome}» è nella cartella Download: ${quanti}.` : `✅ ${info.quanti === 1 ? "1 PDF" : info.quanti + " PDF"} in ${$("e_dove").selectedOptions[0].text}, cartella «${info.nome}».`) + (note.length ? " ⚠ " + note.join("; ") + "." : ""), "bene");
+      if (blob) return;
+      const b = document.createElement("button"); b.id = "e_apri"; b.textContent = "📂 Apri la cartella"; b.title = info.cartella; b.style.marginLeft = "8px";
+      b.onclick = async () => {
+        try { const j = await (await fetch("/moduli/elenco/apri", { method: "POST", headers: { "Content-Type": "application/json", "X-Anonimizzatore": "1" }, body: "{}" })).json(); if (j.errore) stato(j.errore, "guaio"); }
+        catch { stato("Programma non raggiungibile: riavvialo con AVVIA.bat.", "guaio"); }
+      };
+      $("e_stato").append(b);
     });
   };
   $("e_carica").onclick = () => $("e_file").click();
@@ -215,7 +232,7 @@
       const r = await (await fetch("/moduli/elenco/leggi", { method: "POST", headers: { "Content-Type": "application/octet-stream", "X-Nome": encodeURIComponent(f.name) }, body: f })).json();
       if (r.errore) throw new Error(r.errore);
       elenco = r;
-      $("e_font").replaceChildren(new Option("quello dei campi", ""), ...r.caratteri.map(x => new Option(x, x)));
+      famiglie = r.caratteri;
       usaFoglio(0);
     });
   };
@@ -223,10 +240,33 @@
   $("e_titoli").onchange = e => usaTitoli(+e.target.value);
   $("e_nomi").oninput = () => { miei = !!$("e_nomi").value.trim(); };
   for (const r of dlg.querySelectorAll("[name=e_uscita]")) r.onchange = conta;
+  try { $("e_dove").value = localStorage.getItem("elencoDove") || "download"; } catch { /* resta Download */ }
+  if (!$("e_dove").value) $("e_dove").value = "download";
+  $("e_dove").onchange = () => { try { localStorage.setItem("elencoDove", $("e_dove").value); } catch { /* pazienza */ } };
   $("e_chiudi").onclick = () => dlg.close();
-  $("btnElenco").onclick = () => {
+  const apri = () => {
     impostaModo(null);
     if (perDoc !== doc.id) { perDoc = doc.id; scelte.clear(); liberi.clear(); miei = false; }    // stesso elenco, altro PDF
     stato(""); disegna(); if (!elenco) conta(); dlg.showModal();
   };
+  $("btnElenco").onclick = apri;
+
+  // «Crea PDF» salva il modulo vuoto: se i campi sono legati a un elenco chiedo prima cosa si vuole davvero
+  const domanda = document.createElement("dialog");
+  domanda.id = "dlgCosaCreo"; domanda.setAttribute("aria-labelledby", "e_cosa");
+  domanda.style.cssText = "max-width:min(460px,92vw);border:0;border-radius:12px;padding:22px 24px;box-shadow:0 12px 50px #1b1f4a55;color:#202040";
+  domanda.innerHTML = `<h2 id="e_cosa" style="margin:0 0 8px;font-size:1.2rem">Cosa vuoi creare?</h2>
+    <p style="margin:0 0 16px">Hai un elenco collegato a questo foglio. Il modulo da solo esce con i campi vuoti.</p>
+    <div style="display:grid;gap:8px"><button id="e_compilati" class="grande"></button><button id="e_vuoto">Solo il modulo vuoto, da compilare a mano</button><button id="e_niente">Annulla</button></div>`;
+  dlg.after(domanda);
+  const soloModulo = $("crea").onclick;
+  $("crea").onclick = () => {
+    const n = elenco && perDoc === doc.id && destinazioni().some(c => modello(c).trim()) ? attive().length : 0;
+    if (!n) return soloModulo();
+    $("e_compilati").textContent = n === 1 ? "Il PDF compilato con l'elenco…" : `I ${n} PDF compilati con l'elenco…`;
+    domanda.showModal();
+  };
+  $("e_compilati").onclick = () => { domanda.close(); apri(); };
+  $("e_vuoto").onclick = () => { domanda.close(); soloModulo(); };
+  $("e_niente").onclick = () => domanda.close();
 })();

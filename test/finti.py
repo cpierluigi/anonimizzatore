@@ -19,6 +19,22 @@ def pdf(*pagine, titolo=None):
     return doc.tobytes()
 
 
+def carattere_raro():
+    """Una scritta verde con un carattere ridotto alle sue lettere e un nome che Windows non ha."""
+    import pymupdf
+    doc = pymupdf.open()
+    p = doc.new_page(width=595, height=842)
+    tw = pymupdf.TextWriter(p.rect)
+    tw.append((72, 100), "Attestato di prova", font=pymupdf.Font("helv"), fontsize=20)
+    tw.write_text(p, color=(0, 133 / 255, 124 / 255))
+    doc.subset_fonts()
+    for x in range(1, doc.xref_length()):
+        for k in ("BaseFont", "FontName"):
+            if doc.xref_get_key(x, k)[0] == "name":
+                doc.xref_set_key(x, k, "/ABCDEF+Inventato-Regular")
+    return doc.tobytes()
+
+
 def lettera():
     return pdf([(72, 100, "Gentile cliente, il preventivo scade domani."), (72, 130, "Importo totale 250 euro")],
                [(72, 100, "Seconda pagina del documento")], [(72, 100, "Terza pagina del documento")], titolo="Autore Inventato")

@@ -414,6 +414,7 @@ document.getElementById("spegni").onclick = async () => {
         <p id="p_avviso" class="avviso piccolo" hidden></p>
         <div id="g_testo">
           <label for="t_font">Carattere</label><select id="t_font"></select>
+          <p id="t_origine" class="piccolo" hidden></p>
           <div class="riga"><div><label for="t_dim">Dimensione</label><input type="number" id="t_dim" min="4" max="200" step="0.5"></div>
             <div><label for="t_colore">Colore</label><input type="color" id="t_colore"></div></div>
           <div class="scelte stile"><button id="t_grassetto" aria-pressed="false"><b>Grassetto</b></button><button id="t_corsivo" aria-pressed="false"><i>Corsivo</i></button></div>
@@ -561,12 +562,13 @@ function monta(r,f){
     const foto=doc.pagine.flatMap((p,i)=>p.scansione?[i+1]:[]);
     avviso(doc.firmato||foto.length?"avviso":"ok",doc.firmato?"⚠️ Questo PDF ha una firma digitale: se lo modifichi, la firma non sarà più valida."
       :foto.length?`📷 ${foto.length===doc.pagine.length?"Questo PDF è una scansione":"Pagine scansionate: "+foto.slice(0,12).join(", ")+(foto.length>12?"…":"")}: lì il testo è una foto. Usa «Cancella» per toglierlo e «Testo» per riscriverlo.`
-      :"✅ Clicca su una scritta per cambiarla.");
+      :"✅ Clicca su una scritta per cambiarla."+aspettoPDF.avviso(doc));
+    aspettoPDF.riepilogo(doc,$("p_vuoto"));aspettoPDF.tavolozza(doc,$("t_colore"));
     preparaCaratteri();impostaModo(null);$("zoom").value=innerWidth>550+1.25*Math.max(...doc.pagine.map(p=>p.w))?"1.25":"larghezza";area.scrollTop=0;misura(true);mostraMini(ordine.length>1&&innerWidth>1150);pannello();
 }
 
 // ------------------------------------------------------------ stato, annulla e ripeti
-const CAMPI_RIGA=["testo","x","base","dim","colore","font","grassetto","corsivo","giustifica"];
+const CAMPI_RIGA=["testo","x","base","dim","colore","font","grassetto","corsivo","giustifica","fontScelto"];
 const originale=c=>doc.pagine[c.pagina][c.tipo==="riga"?"righe":"figure"][c.indice];
 function cambiato(c){                              // una riga o una foto solo selezionata non e' una modifica
   if(c.tipo==="riga"){const o=originale(c);return CAMPI_RIGA.some(k=>c[k]!==o[k])}
@@ -1190,7 +1192,11 @@ function pannello(){
   $("g_opacita").hidden=!["testo","immagine"].includes(T);$("g_riquadro").hidden=T!=="riquadro";$("g_colore").hidden=!["evidenzia","cancella"].includes(T);
   $("g_posto").hidden=!["testo","immagine","figura"].includes(T)||(T==="figura"&&!originale(c).sposta);$("g_ripeti").hidden=!["testo","immagine"].includes(T)||ordine.length<2;$("p_originale").hidden=!["riga","figura"].includes(T);
   if(testo){
-    $("t_font").value=c.font;if(document.activeElement!==$("t_dim"))$("t_dim").value=c.dim;$("t_colore").value=c.colore;
+    const o=T==="riga"&&originale(c).originale,per=$("t_font").querySelector('[value="originale"]');per?.remove();
+    if(o&&!o.presente)$("t_font").prepend(new Option(o.nome+" (originale, manca)","originale"));
+    $("t_font").value=o&&!o.presente&&!c.fontScelto&&c.font===originale(c).font?"originale":c.font;
+    $("t_origine").hidden=!o;if(o)$("t_origine").innerHTML=aspettoPDF.origine(originale(c));
+    if(document.activeElement!==$("t_dim"))$("t_dim").value=c.dim;$("t_colore").value=c.colore;aspettoPDF.segna($("t_colore"));
     for(const k of ["grassetto","corsivo"]){$("t_"+k).classList.toggle("attivo",c[k]);$("t_"+k).setAttribute("aria-pressed",String(c[k]))}
     $("t_giustifica").checked=!!c.giustifica;
     if(T==="testo"){$("t_allinea").value=c.allinea;$("t_interlinea").value=c.interlinea}
@@ -1208,7 +1214,11 @@ function cambia(fn,fine=true){
   if(c.ripeti||(!fine&&c.ripeti===""))disegna();
   pannello();if(fine)registra();
 }
-$("t_font").onchange=()=>cambia(c=>c.font=$("t_font").value);
+$("t_font").onchange=()=>cambia(c=>{
+  const v=$("t_font").value;delete c.fontScelto;
+  if(v==="originale"){const o=originale(c);c.font=o.font;c.grassetto=o.grassetto;c.corsivo=o.corsivo}
+  else{c.font=v;if(c.tipo==="riga"&&v===originale(c).font&&!originale(c).originale.presente)c.fontScelto=true}   // vuole proprio quello
+});
 $("t_dim").onchange=()=>cambia(c=>c.dim=Math.max(4,Math.min(200,+$("t_dim").value||c.dim)));
 $("t_colore").oninput=()=>cambia(c=>c.colore=$("t_colore").value,false);$("t_colore").onchange=registra;
 for(const k of ["grassetto","corsivo"])$("t_"+k).onclick=()=>cambia(c=>c[k]=!c[k]);
@@ -1502,9 +1512,10 @@ menuE.querySelectorAll("button").forEach(b=>b.onclick=()=>{
     avviso(note.length?"avviso":"ok",`✅ <b>${esc(nome)}</b> è nella cartella Download.${info.tabelle?` Tabelle: ${info.tabelle}.`:""}${note.length?" ⚠ "+esc(note.join(" · "))+".":" Dai un'occhiata all'impaginazione: nei PDF più complicati può servire un ritocco."}`);
   },formato);
 });
-$("crea").onclick=()=>lavora($("crea"),({blob,nome,foto})=>{
+$("crea").onclick=()=>lavora($("crea"),({blob,nome,foto,info})=>{
   scarica(blob,nome);salvato=foto;
-  avviso("ok",`✅ <b>${esc(nome)}</b> è nella cartella Download. L'originale non è stato toccato: puoi continuare e salvarlo di nuovo.`);
+  const s=(info.sostituiti||[]).map(([a,b])=>`«${a}» (ho usato ${{helv:"Helvetica",tiro:"Times",cour:"Courier"}[b]||b})`);
+  avviso(s.length?"avviso":"ok",`✅ <b>${esc(nome)}</b> è nella cartella Download. L'originale non è stato toccato: puoi continuare e salvarlo di nuovo.`+(s.length?` ⚠️ Per le scritte cambiate manca il carattere ${esc(s.join(", "))}: se vuoi lo stesso aspetto, installalo e rifai.`:""));
 });
 $("vediPDF").onclick=()=>lavora($("vediPDF"),({blob,nome})=>{
   const u=URL.createObjectURL(blob);$("pdfProva").querySelector("iframe").src=u;$("scaricaProva").href=u;$("scaricaProva").download=nome;$("esito").replaceChildren();$("pdfProva").showModal();
@@ -1528,6 +1539,7 @@ window.lavoroBozza={tipo:"modifica",id:()=>doc?.id,nome:()=>doc.nome,file:()=>pd
     avviso("ok","✅ Lavoro ripreso da dove eri rimasto. Quando hai finito premi «Salva PDF».");
   }};
 </script>
+<script src="/aspetto.js"></script>
 <script src="/bozze.js"></script>
 <script src="/schermo.js"></script>
 <script src="/interfaccia.js"></script>

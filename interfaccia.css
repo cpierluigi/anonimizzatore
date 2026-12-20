@@ -273,6 +273,6 @@ body.editor #pannello .chiudi-proprieta{padding:0}
 body.editor #pannello .chiudi-proprieta svg{flex:none;width:16px;height:16px}
 body.editor #barra #btnElenco+#proprieta-toggle{margin-left:0}
 body.editor #copiaAuto{color:var(--muted)}
-body :is(#bozze .riprendi,#dlgElenco .grande){background:#007d74;border-color:#007d74;color:#fff}
+body :is(#bozze .riprendi,:is(#dlgElenco,#dlgCosaCreo) .grande){background:#007d74;border-color:#007d74;color:#fff}
 body dialog button:not(.grande,.primario){color:#243f57}
 @media(max-width:820px){body header h1 small{display:none}}

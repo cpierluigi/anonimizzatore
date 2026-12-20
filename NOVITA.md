@@ -1,5 +1,8 @@
 # Novità dell’Anonimizzatore
 
+- **Versione 1.4**: in Modifica e Moduli vedi i caratteri e i colori originali del PDF. Se un carattere manca su questo PC te lo dice, con il suo nome e un link per cercarlo. I colori del PDF si riusano con un clic.
+- **Versione 1.3**: «Da elenco» salva un PDF per ogni nome in una cartella nuova, senza ZIP da estrarre. Scegli tu tra Download, Desktop e Documenti, e un pulsante apre la cartella. ZIP e PDF unico ci sono ancora.
+- **Versione 1.2.2**: in Moduli, se hai collegato un elenco, «Crea PDF» ti chiede se vuoi i PDF compilati o il modulo vuoto. Prima salvava sempre il modulo vuoto. Dopo aver messo un campo c’è anche il pulsante per tornare all’elenco.
 - **Versione 1.2.1**: il tutto schermo non si chiude più quando scegli un file o passi da uno strumento all’altro: il pulsante ora fa la stessa cosa del tasto F11. Per uscire premi di nuovo il pulsante oppure F11.
 - **Versione 1.2**: nuova grafica in tutte le pagine, blu notte e verde acqua. Salva, Verifica e Anteprima stanno in alto accanto al nome del file, pagina e zoom in basso.
 - In Modifica e Moduli il pannello delle proprietà si apre e si chiude con un pulsante, e il foglio si apre al 125% quando c’è spazio.

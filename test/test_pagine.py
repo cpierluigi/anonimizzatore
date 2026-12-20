@@ -61,6 +61,27 @@ class Pagine(unittest.TestCase):
         s.js("document.activeElement.select()")
         s.scrivi(nuovo)
 
+    def test_caratteri_e_colori_originali(self):
+        (self.dir / "raro.pdf").write_bytes(finti.carattere_raro())
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "raro.pdf")
+        s.aspetta("doc")
+        self.assertIn("manca il carattere Inventato", s.js("$('esito').innerText"))
+        self.assertIn("google.com/search", s.js("document.querySelector('#aspettoDoc a').href"))
+        self.cambia_riga(s, "Attestato", "Zeta Quinta")
+        self.assertEqual(s.js("$('t_font').value"), "originale")
+        self.assertIn("#00857C", s.js("$('t_origine').innerText"))
+        s.js("$('t_colore').value='#ff0000';$('t_colore').dispatchEvent(new Event('input'));$('t_colore').dispatchEvent(new Event('change'))")
+        self.assertEqual(s.js("oggetti[0].colore"), "#ff0000")
+        s.js("document.querySelector('#t_colore_tinte button').click()")                    # si torna al colore originale
+        self.assertEqual(s.js("oggetti[0].colore"), "#00857c")
+        s.js("$('t_font').value=originale(oggetti[0]).font;$('t_font').onchange()")      # vuole proprio il sostituto
+        self.assertEqual(s.js("[$('t_font').value===originale(oggetti[0]).font,oggetti[0].fontScelto]"), [True, True])
+        s.js("$('t_font').value='originale';$('t_font').onchange()")
+        self.assertEqual(s.js("[$('t_font').value,oggetti[0].fontScelto??null]"), ["originale", None])
+        s.js("$('crea').onclick()")
+        s.aspetta("$('esito').innerText.includes('manca il carattere «Inventato»')")
+
     def test_tutte_le_pagine_si_aprono(self):
         for x in ("/", "/comprimi", "/pagine", "/pulisci", "/immagini", "/moduli", "/modifica", "/aggiornamenti"):
             s = self.apri(x)
@@ -247,12 +268,27 @@ class Pagine(unittest.TestCase):
         s.clic("#e_mancano button")                        # + Cognome e Nome: mette il campo sul foglio
         s.aspetta("campi.length===1&&!$('dlgElenco').open")
         s.js("salvaStato();Object.assign(campi[0],{font:'times',dim:28,colore:'#1a3a8a'});aggiorna()")
-        s.clic("#btnElenco")
+        s.clic("#crea")                                    # «Crea PDF» da solo darebbe il modulo vuoto: deve chiedere
+        s.aspetta("$('dlgCosaCreo').open")
+        self.assertIn("3 PDF", s.js("$('e_compilati').textContent"))
+        s.clic("#e_vuoto")
+        self.assertEqual(finti.testo(s.scaricato("attestato_compilabile.pdf")).count("Rossi"), 0)
+        s.clic("#crea")
+        s.clic("#e_compilati")
+        s.aspetta("$('dlgElenco').open&&!$('dlgCosaCreo').open")
         self.assertEqual(s.js("$('e_crea').textContent"), "Crea 3 PDF")                     # la riga filtrata in Excel resta fuori
         self.assertIn("es. Maria Rossi", s.js("$('e_campi').innerText"))
         s.clic("#e_prova")
         s.aspetta("$('pdfProva').open")
         s.js("$('pdfProva').close()")
+        s.clic("#e_crea")                                  # di partenza: PDF sciolti in una cartella nuova
+        s.aspetta("$('e_apri')")
+        cartella = Path(self.p.uscita.name) / "attestato compilati"
+        self.assertEqual(sorted(x.name for x in cartella.iterdir()), sorted(["attestato Rossi Maria.pdf", "attestato Șerban Łukasz.pdf", "attestato D’Amico Zoë.pdf"]))
+        self.assertIn("Łukasz Șerban", finti.testo((cartella / "attestato Șerban Łukasz.pdf").read_bytes()))
+        s.clic("#e_crea")                                  # la seconda volta non sovrascrive
+        s.aspetta("$('e_apri')?.title.endsWith('(2)')")
+        s.js("document.querySelector('[name=e_uscita][value=zip]').click()")
         s.clic("#e_crea")
         with zipfile.ZipFile(io.BytesIO(s.scaricato("attestato_compilati.zip"))) as z:
             self.assertEqual(z.namelist(), ["attestato Rossi Maria.pdf", "attestato Șerban Łukasz.pdf", "attestato D’Amico Zoë.pdf"])

@@ -221,12 +221,15 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
    3. con «Metti sul foglio» aggiungi i campi che mancano: si chiude la finestra, trascini il campo
       al suo posto e scegli carattere, dimensione e colore a destra;
    4. riapri «Da elenco», controlla con «Anteprima» o «Vedi», togli la spunta a chi non serve;
-   5. «Crea»: uno ZIP con un PDF per ciascuno, oppure un solo PDF con tutti, da stampare.
+   5. «Crea»: un PDF per ogni nome in una cartella nuova (in Download, sul Desktop o in Documenti),
+      oppure gli stessi PDF in uno ZIP, oppure un solo PDF con tutti, da stampare.
    Meglio l'Excel del CSV: il CSV di Excel perde le lettere straniere (come s, l, d con i segni).
 
 8) ✏️ MODIFICA (http://127.0.0.1:8771/modifica)
    - clicca una riga del PDF per riscriverla, trascinala per spostarla; le immagini del PDF si
      spostano, si ridimensionano e si tolgono. Quello che togli sparisce davvero dal file;
+   - CARATTERI E COLORI ORIGINALI: a destra vedi quelli del PDF. Se un carattere manca su questo PC
+     te lo dice col suo nome; «Cerca» lo cerca su Internet. Dopo averlo installato riapri il PDF;
    - aggiungi testo, LOGO o immagini (sfondo trasparente se vuoi), FILIGRANA (testo o immagine),
      numeri di pagina, evidenziature, riquadri; anche su tutte le pagine insieme;
    - ✍ FIRMA: carichi la foto della tua firma, lo sfondo si toglie da solo, clicchi sul foglio

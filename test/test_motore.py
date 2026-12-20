@@ -118,6 +118,23 @@ class Modifica(unittest.TestCase):
         n, i, r = next((n, i, r) for n, p in enumerate(self.r["pagine"]) for i, r in enumerate(p["righe"]) if cerca in r["testo"])
         return {**r, "uid": 1, "tipo": "riga", "pagina": n, "indice": i, **cambi}
 
+    def test_caratteri_originali(self):
+        o = self.m.originale("ABCDEF+RalewayInventato-Bold", 4)
+        self.assertEqual((o["nome"], o["presente"], o["cercabile"], o["al_posto"]), ("Raleway Inventato", False, True, "helv"))
+        self.assertEqual(self.m.originale("GaramondInventato", 4)["al_posto"], "tiro")
+        self.assertTrue(self.m.originale("Helvetica-Bold", 0)["presente"])
+        self.assertFalse(self.m.originale("CIDFont+F1", 0)["cercabile"])
+        self.assertEqual(self.r["aspetto"]["colori"], ["#000000"])
+        self.assertEqual([c["nome"] for c in self.r["aspetto"]["caratteri"]], ["Helvetica"])
+
+    def test_carattere_mancante_segnalato(self):
+        """Un carattere dentro il PDF ma non su questo PC, con poche lettere: il salvataggio deve dire che l'ha sostituito."""
+        r = self.m.carica("a.pdf", finti.carattere_raro())
+        riga = {**r["pagine"][0]["righe"][0], "uid": 1, "tipo": "riga", "pagina": 0, "indice": 0, "testo": "Zeta Quinta"}
+        self.assertEqual((riga["originale"]["nome"], riga["originale"]["presente"], riga["colore"]), ("Inventato", False, "#00857c"))
+        self.assertEqual(self.m.crea(r["id"], {"nome": "a.pdf", "oggetti": [riga]})[1]["sostituiti"], [("Inventato", riga["font"])])
+        self.assertEqual(self.m.crea(r["id"], {"nome": "a.pdf", "oggetti": [{**riga, "fontScelto": True}]})[1]["sostituiti"], [])
+
     def test_testo_cambiato(self):
         t = finti.testo(self.m.crea(self.r["id"], {"nome": "lettera.pdf", "oggetti": [self.riga("Importo", testo="Importo totale 999 euro")]})[0])
         self.assertIn("Importo totale 999 euro", t)

@@ -118,7 +118,7 @@ class Gestore(BaseHTTPRequestHandler):
                                '<rect width="32" height="32" rx="7" fill="#11263d"/>'
                                '<path d="M6 26L14 6H18L26 26H21L19 21H13L11 26Z M15 17H17L16 13Z" '
                                'fill="#48dfc7" fill-rule="evenodd"/></svg>', "image/svg+xml")
-        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/interfaccia.css"):
+        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/interfaccia.css"):
             try:
                 return self._invia(200, (QUI / url.path[1:]).read_bytes(),
                                    ("text/css" if url.path.endswith(".css") else "text/javascript") + "; charset=utf-8")
@@ -258,8 +258,16 @@ class Gestore(BaseHTTPRequestHandler):
                 r = self._leggi_json(60 * 1024 * 1024)
                 if r is None:
                     raise ValueError("Troppi dati in una volta sola: dividi l'elenco.")
+                if r.get("uscita") == "cartella" and not self._dalla_pagina():       # scrive sul disco
+                    return self._json(403, {"errore": "Richiesta non valida."})
                 dati, info, nome, mime = elenco.crea(r.get("id", ""), r)
-                return self._file(dati, nome, mime, info)
+                return self._json(200, info) if dati is None else self._file(dati, nome, mime, info)
+            if self.path == "/moduli/elenco/apri":
+                self._leggi_json(1000)
+                if not self._dalla_pagina():
+                    return self._json(403, {"errore": "Richiesta non valida."})
+                elenco.apri_cartella()
+                return self._json(200, {})
             if self.path == "/moduli/crea":
                 r = self._leggi_json(20 * 1024 * 1024)
                 if r is None:

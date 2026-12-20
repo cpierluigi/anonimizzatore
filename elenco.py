@@ -9,10 +9,13 @@
 import csv
 import datetime
 import io
+import os
 import re
+import shutil
 import unicodedata
 import zipfile
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from pathlib import Path
 
 MAX_RIGHE = 1000
 MAX_COLONNE = 100
@@ -406,14 +409,76 @@ def _nome_file(testo, usati):
     return nome + ".pdf"
 
 
+# ---------------------------------------------------------------- PDF sciolti in una cartella
+
+DOVE = {"download": "{374DE290-123F-4565-9164-39C4925E467B}", "desktop": "{B4BFCC3A-DB2C-424C-B029-7FE99A87C641}",
+        "documenti": "{FDD39AD0-238F-46AF-ADB4-6C85480369C7}"}
+ultima_cartella = None                                   # l'unica che la pagina puo' far aprire
+
+
+def _posto(dove):
+    """Download, Desktop o Documenti: chiesti a Windows, perche' possono essere stati spostati (OneDrive, altro disco)."""
+    if dove not in DOVE:
+        raise ValueError("Scegli dove salvare: Download, Desktop o Documenti.")
+    prova = os.environ.get("ANONIMIZZATORE_USCITA")      # solo per i test
+    if prova:
+        return Path(prova)
+    posto = Path.home() / {"download": "Downloads", "desktop": "Desktop", "documenti": "Documents"}[dove]
+    if os.name == "nt":
+        import ctypes
+        import uuid
+        guid, testo = (ctypes.c_byte * 16).from_buffer_copy(uuid.UUID(DOVE[dove]).bytes_le), ctypes.c_wchar_p()
+        if ctypes.windll.shell32.SHGetKnownFolderPath(ctypes.byref(guid), 0, None, ctypes.byref(testo)) == 0:
+            posto = Path(testo.value)
+        ctypes.windll.ole32.CoTaskMemFree(testo)
+    if not posto.is_dir():
+        raise ValueError(f"Non trovo la cartella {dove.capitalize()}: scegline un'altra.")
+    return posto
+
+
+def _cartella_nuova(dove, nome):
+    """Sempre una cartella nuova: non mescolo e non sovrascrivo niente."""
+    posto, nome = _posto(dove), _nome_file(nome[:60], set())[:-4]
+    for k in range(1, 1000):
+        c = posto / (nome if k == 1 else f"{nome} ({k})")
+        try:
+            c.mkdir()
+            return c
+        except FileExistsError:
+            continue
+        except OSError:
+            break
+    raise ValueError(f"Non riesco a scrivere in {dove.capitalize()}: scegli un altro posto.")
+
+
+def apri_cartella():
+    if not ultima_cartella or not ultima_cartella.is_dir():
+        raise ValueError("La cartella non c'è più.")
+    if os.environ.get("ANONIMIZZATORE_USCITA") is None:
+        os.startfile(ultima_cartella)
+
+
 def crea(id_, r):
     import modifica
     with modifica._blocco_pdf:                           # un lavoro alla volta sul motore PDF
-        return _crea(id_, r)
+        if r.get("uscita") != "cartella":
+            return _crea(id_, r)
+        global ultima_cartella
+        base = re.sub("_compilabile$", "", (r.get("nome") or "documento.pdf").strip().rsplit(".", 1)[0])
+        c = _cartella_nuova(r.get("dove"), (base or "documento") + " compilati")
+        try:
+            esito = _crea(id_, r, c)
+        except BaseException as e:                       # o tutti o nessuno: niente cartelle a meta'
+            shutil.rmtree(c, ignore_errors=True)
+            if isinstance(e, OSError):
+                raise ValueError("Non riesco a scrivere i PDF: controlla lo spazio sul disco o scegli un altro posto.") from e
+            raise
+        ultima_cartella = c
+        return esito
 
 
-def _crea(id_, r):
-    """r: campi, firme, abbina {uid: «Colonna»}, gruppi {gruppo: «Colonna»}, colonne, righe, nomi, uscita (zip | unico | prova),
+def _crea(id_, r, cartella=None):
+    """r: campi, firme, abbina {uid: «Colonna»}, gruppi {gruppo: «Colonna»}, colonne, righe, nomi, uscita (cartella | zip | unico | prova),
     compilabile, carattere. Restituisce (dati, info, estensione, tipo)."""
     import copy
     import modifica
@@ -524,8 +589,14 @@ def _crea(id_, r):
             doc.close()
             if uscita == "prova":
                 return dati, {"ridotti": ridotti, "vuoti": vuoti}, base_nome + "_prova.pdf", "application/pdf"
-            z.writestr(_nome_file(_sostituisci(modello_nome, riga), usati), dati)
+            nome = _nome_file(_sostituisci(modello_nome, riga), usati)
+            if cartella:
+                (cartella / nome).write_bytes(dati)
+            else:
+                z.writestr(nome, dati)
     info = {"quanti": len(righe), "ridotti": ridotti[:5], "n_ridotti": len(ridotti), "vuoti": vuoti[:5], "n_vuoti": len(vuoti)}
+    if cartella:
+        return None, {**info, "cartella": str(cartella), "nome": cartella.name}, None, None
     if uno:
         return finisci(uno), info, base_nome + "_tutti.pdf", "application/pdf"
     return buf.getvalue(), info, base_nome + "_compilati.zip", "application/zip"

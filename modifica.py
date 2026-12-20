@@ -40,6 +40,10 @@ DURATA = 3600
 file_caricati = {}       # id -> {"nome", "pdf", "caricato"}
 BASE = {"helv": ("helv", "hebo", "heit", "hebi"), "tiro": ("tiro", "tibo", "tiit", "tibi"), "cour": ("cour", "cobo", "coit", "cobi")}
 PREFERITI = ("Arial", "Calibri", "Cambria", "Times New Roman", "Verdana", "Georgia", "Tahoma", "Trebuchet MS", "Courier New", "Comic Sans MS", "Segoe UI")
+# caratteri lineari molto usati: il PDF spesso li segna come «con le grazie», e al loro posto metterei Times
+LINEARI = re.compile("sans|grotes|gothic|raleway|kanit|roboto(?!serif|slab)|lato$|montserrat|poppins|^inter|nunito|oswald|titillium|ubuntu|rubik|quicksand|barlow"
+                     "|futura|avenir|myriad|frutiger|univers|segoe|calibri|verdana|tahoma|trebuchet|aptos|lexend|manrope|outfit|jost|mulish|karla|cabin|heebo")
+DI_SERIE = ("helvetica", "times", "timesroman", "courier", "symbol", "zapfdingbats")      # li ha ogni lettore PDF
 SIMILI = {"liberationsans": "Arial", "arimo": "Arial", "liberationserif": "Times New Roman", "tinos": "Times New Roman", "times": "Times New Roman",
           "timesroman": "Times New Roman", "liberationmono": "Courier New", "carlito": "Calibri", "helveticaneue": "Arial"}
 
@@ -84,24 +88,53 @@ def famiglie():
     return [f for f in PREFERITI if (f.replace(" ", "").lower(), False, False) in s]
 
 
-def _famiglia(nome, flags):
-    """Dal nome scritto nel PDF (ABCDEF+Calibri-Bold) al carattere piu' simile che ho."""
+def rileggi_caratteri():
+    """A ogni PDF aperto: cosi' un carattere appena installato si vede senza riavviare il programma."""
+    global _sistema
+    _sistema = None
+
+
+def _nome_carattere(nome):
+    """ABCDEF+TimesNewRomanPS-BoldMT -> TimesNewRoman"""
     n = re.sub(r"^[A-Z]{6}\+", "", nome or "")
     n = re.split(r"[-,]", n)[0]
     n = re.sub(r"(PSMT|PS|MT)$", "", n).replace(" ", "")
-    n = re.sub(r"(Bold|Italic|Oblique|Regular)+$", "", n).lower()
+    return re.sub(r"(Bold|Italic|Oblique|Regular)+$", "", n)
+
+
+def originale(nome, flags):
+    """Il carattere scritto nel PDF: come si chiama, se c'e' su questo PC, e cosa uso se manca."""
+    n, uso = _nome_carattere(nome), _famiglia(nome, flags)
+    cercabile = bool(re.search("[A-Za-z]{3}", n)) and not re.match(r"(?i)(cidfont|type3|unnamed|font\d*$)", n)
+    return {"nome": re.sub(r"(?<=[a-z])(?=[A-Z])", " ", n) if cercabile else "senza nome", "cercabile": cercabile, "al_posto": uso,
+            "presente": n.lower() in DI_SERIE or (n.lower(), False, False) in _caratteri_sistema()}
+
+
+def aspetto(pezzi):
+    """Caratteri e colori del testo, dal piu' usato. pezzi: (originale(...), colore #rrggbb, quante lettere)."""
+    nomi, colori = {}, {}
+    for o, colore, quante in pezzi:
+        v = nomi.setdefault(o["nome"], [0, o])
+        v[0] += quante
+        colori[colore] = colori.get(colore, 0) + quante
+    return {"caratteri": [o for _, o in sorted(nomi.values(), key=lambda v: -v[0])][:30], "colori": sorted(colori, key=lambda c: -colori[c])[:16]}
+
+
+def _famiglia(nome, flags):
+    """Dal nome scritto nel PDF (ABCDEF+Calibri-Bold) al carattere piu' simile che ho."""
+    n = _nome_carattere(nome).lower()
     s = _caratteri_sistema()
     for prova in (n, SIMILI.get(n, "").replace(" ", "").lower()):
         if prova and (prova, False, False) in s:
             return s[(prova, False, False)][1]
-    return "cour" if flags & 8 else "tiro" if flags & 4 else "helv"
+    return "cour" if flags & 8 else "tiro" if flags & 4 and not LINEARI.search(n) else "helv"
 
 
 class _Caratteri:
     """Sceglie e tiene pronti i caratteri per un documento."""
 
     def __init__(self, doc):
-        self.doc, self.pronti, self.esterni = doc, {}, False
+        self.doc, self.pronti, self.esterni, self.sostituiti = doc, {}, False, set()
 
     def famiglia(self, nome, grassetto, corsivo):
         import pymupdf
@@ -196,7 +229,7 @@ def _righe(p):
                 nome = s["font"]
                 ora = {"_stile": stile, "testo": s["text"], "rect": [x0, base - .95 * s["size"], x1, base + .28 * s["size"]], "x": s["origin"][0],
                        "base": base, "dim": round(s["size"], 2), "colore": f"#{s['color']:06x}", "carattere": nome,
-                       "font": _famiglia(nome, s["flags"]), "grassetto": bool(s["flags"] & 16 or re.search("bold|black|heavy", nome, re.I)),
+                       "font": _famiglia(nome, s["flags"]), "originale": originale(nome, s["flags"]), "grassetto": bool(s["flags"] & 16 or re.search("bold|black|heavy", nome, re.I)),
                        "corsivo": bool(s["flags"] & 2 or re.search("italic|oblique", nome, re.I))}
                 del_blocco.append(ora)
         for r in del_blocco:
@@ -256,17 +289,19 @@ def carica(nome, dati, id_=None):
     if doc.is_dirty or doc.is_repaired:      # PDF riparato all'apertura: lavoro sulla copia sana
         dati = doc.tobytes(garbage=1)
         doc = salva_pdf.apri(dati, nome)
-    pagine = []
+    rileggi_caratteri()
+    pagine, pezzi = [], []
     for n in range(len(doc)):
         p = _pagina(doc, n)
         righe, figure = _righe(p), _figure(p)
+        pezzi += [(x["originale"], x["colore"], len(x["testo"])) for x in righe]
         for f in figure:
             del f["xref"]
         pagine.append({"w": p.rect.width, "h": p.rect.height, "righe": righe, "figure": figure,
                        "scansione": len(righe) < 3 and any(f["fondo"] and f["rect"][2] - f["rect"][0] > 3 for f in figure)})
     id_ = id_ or uuid.uuid4().hex[:12]          # id gia' dato: la pagina sta rimettendo il suo PDF
     file_caricati[id_] = {"nome": nome, "pdf": dati, "caricato": time.time()}
-    return {"id": id_, "nome": nome, "pagine": pagine, "famiglie": famiglie(), "firmato": firmato}
+    return {"id": id_, "nome": nome, "pagine": pagine, "aspetto": aspetto(pezzi), "famiglie": famiglie(), "firmato": firmato}
 
 
 # ---------------------------------------------------------------- togliere
@@ -401,9 +436,11 @@ def _riga_nuova(p, caratteri, vecchia, c):
     if not testo.strip():
         return
     dim = _num(c.get("dim"), 2, 300, vecchia["dim"])
-    font = None
-    if all((c.get(k) or False) == (vecchia[k] or False) for k in ("font", "grassetto", "corsivo")):
+    font, o = None, vecchia["originale"]
+    if not c.get("fontScelto") and all((c.get(k) or False) == (vecchia[k] or False) for k in ("font", "grassetto", "corsivo")):
         font = caratteri.originale(p, vecchia["carattere"], testo)
+        if not font and not o["presente"]:
+            caratteri.sostituiti.add((o["nome"], o["al_posto"]))
     font = font or caratteri.famiglia(c.get("font"), c.get("grassetto"), c.get("corsivo"))
     x, y = _num(c.get("x"), -5000, 5000, vecchia["x"]), _num(c.get("base"), -5000, 5000, vecchia["base"])
     pezzi, parole = [(x, y, testo)], testo.split(" ")
@@ -751,7 +788,7 @@ def _costruisci(id_, r):
     if caratteri.esterni:
         doc = _riduci_caratteri(doc)
     _spazi_veri(doc, primi)
-    return doc, {"modifiche": len(oggetti) + bool(filigrana) + len(ritagli), "pagine": tot}
+    return doc, {"modifiche": len(oggetti) + bool(filigrana) + len(ritagli), "pagine": tot, "sostituiti": sorted(caratteri.sostituiti)}
 
 
 def _spazi_veri(doc, primi):

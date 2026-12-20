@@ -556,7 +556,8 @@ function monta(r, f) {
       msg = campi.length ? `✅ Ho trovato <b>${campi.length}</b> campi. Controlla le pagine: sposta, allarga, togli o aggiungi quello che serve.`
                          : "ℹ️ Non ho trovato spazi da riempire: aggiungi i campi con i pulsanti ✏️ ¶ ☑ e trascinando sulla pagina.";
     }
-    $("esito").innerHTML = `<div class="ok">${msg}</div>`;
+    $("esito").innerHTML = `<div class="ok">${msg}${aspettoPDF.avviso(doc)}</div>`;
+    aspettoPDF.riepilogo(doc, $("nessuno")); aspettoPDF.tavolozza(doc, $("p_colore"));
     $("nomefile").textContent = r.nome;
     $("barra").style.display = "flex"; $("lavoro").style.display = "flex";
     $("trova").disabled = !r.trovati.length;
@@ -1044,7 +1045,7 @@ function mostraProprieta() {
   const dim = String(+c.dim || 0);
   if (![...$("p_dim").options].some(o => o.value === dim)) $("p_dim").insertAdjacentHTML("beforeend", `<option value="${dim}">${dim}</option>`);
   $("p_dim").value = dim;
-  $("p_colore").value = /^#[0-9a-f]{6}$/i.test(c.colore || "") ? c.colore : "#000000";
+  $("p_colore").value = /^#[0-9a-f]{6}$/i.test(c.colore || "") ? c.colore : "#000000"; aspettoPDF.segna($("p_colore"));
   $("p_allinea").value = String(c.allinea | 0);
   $("p_righe").value = c.righe || 1; $("p_interlinea").value = c.interlinea || 18;
   $("p_formato").value = c.formato || "libero"; $("p_maxlen").value = c.maxlen || 0;
@@ -1826,6 +1827,7 @@ window.lavoroBozza={tipo:"moduli",id:()=>doc?.id,nome:()=>doc.nome,file:()=>pdfD
     $("esito").innerHTML='<div class="ok">✅ Lavoro ripreso da dove eri rimasto. Quando hai finito premi <b>Crea PDF</b>.</div>';
   }};
 </script>
+<script src="/aspetto.js"></script>
 <script src="/bozze.js"></script>
 <script src="/elenco.js"></script>
 <script src="/schermo.js"></script>

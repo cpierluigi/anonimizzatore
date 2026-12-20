@@ -27,11 +27,12 @@ class Programma:
         # mai la cartella vera: li' ci sono le copie automatiche di chi usa il programma
         dati = os.environ.get("LOCALAPPDATA", "")
         self.dati = None if "anonimizzatore_test_" in dati else tempfile.TemporaryDirectory(prefix="anonimizzatore_test_", ignore_cleanup_errors=True)
+        self.uscita = tempfile.TemporaryDirectory(prefix="anonimizzatore_uscita_", ignore_cleanup_errors=True)
         self.accendi()
 
     def accendi(self):
         ambiente = {**os.environ, "ANONIMIZZATORE_PORTA": str(self.porta), "ANONIMIZZATORE_NO_BROWSER": "1",
-                    "ANONIMIZZATORE_MODELLO": str(QUI / "nessun_modello"), "PYTHONDONTWRITEBYTECODE": "1", "ANONIMIZZATORE_NO_F11": "1"}
+                    "ANONIMIZZATORE_MODELLO": str(QUI / "nessun_modello"), "PYTHONDONTWRITEBYTECODE": "1", "ANONIMIZZATORE_NO_F11": "1", "ANONIMIZZATORE_USCITA": self.uscita.name}
         if self.dati:
             ambiente["LOCALAPPDATA"] = self.dati.name
         self.p = subprocess.Popen([sys.executable, "-X", "utf8", str(QUI.parent / "app.py")], env=ambiente,
