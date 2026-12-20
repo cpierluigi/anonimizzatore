@@ -6,7 +6,7 @@
   const qui = percorso(location.pathname);
   const nomi = new Map(Object.entries({
     "/":"Anonimizza", "/modifica":"Modifica", "/moduli":"Moduli",
-    "/pagine":"Pagine", "/comprimi":"Comprimi", "/pulisci":"Dati nascosti", "/immagini":"Immagini"
+    "/pagine":"Pagine", "/comprimi":"Comprimi", "/pulisci":"Dati nascosti", "/sblocca":"Sblocca", "/immagini":"Immagini"
   }));
   const risultati = new Map(), attese = new Map();
   const id = s => document.getElementById(s);
@@ -90,6 +90,7 @@
       qui==="/pagine" ? "Passa un unico PDF con le pagine nell’ordine attuale. Controlla i campi e le formule dopo il riordino." :
       qui==="/" ? "Passa l’ultimo PDF anonimizzato creato. Se hai cambiato le selezioni, ricrealo e verifica il rapporto prima di proseguire." :
       qui==="/pulisci" ? "Puoi scegliere fra le copie prodotte e i PDF risultati già puliti. Verifica gli avvisi di pulizia." :
+      qui==="/sblocca" ? "Passa la copia senza password." :
       qui==="/immagini" || qui==="/comprimi" ? "Passa l’ultimo PDF ricevuto o prodotto. Le immagini e gli archivi ZIP restano esclusi." :
       "Passano le modifiche attuali. La cronologia di Annulla resta qui.";
     if (disponibili.length) {
@@ -170,7 +171,7 @@
     }
     if (qui==="/modifica" || qui==="/moduli") return carica(file);
     if (qui==="/pagine") return carica([file]);
-    if (qui==="/pulisci") return analizza(file);
+    if (qui==="/pulisci" || qui==="/sblocca") return analizza(file);
     if (qui==="/" && pronto) return carica(file);
     if (qui==="/comprimi" || qui==="/immagini")
       window.passaggioPDF.risultato(file,file.name);

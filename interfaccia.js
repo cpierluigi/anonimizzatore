@@ -57,6 +57,7 @@ const descrizioni={
  pagine:['Organizza le pagine','Unisci documenti, cambia l’ordine delle pagine o estrai quelle che ti servono.'],
  immagini:['Immagini e PDF','Crea un documento dalle tue foto o converti le pagine di un PDF in immagini.'],
  pulisci:['Rimuovi i dati nascosti','Verifica metadati, commenti, revisioni e allegati prima di condividere un documento.'],
+ sblocca:['Togli password e blocchi','Salva una copia del PDF che si apre senza password e si può stampare, copiare e modificare.'],
  aggiornamenti:['Aggiornamenti','Controlla la versione del programma e dei suoi componenti.']
 };
 const sezione=page==='unisci'?'pagine':page;
@@ -69,7 +70,7 @@ if(config){
  $('main').prepend(intro);
 }
 const folder=icon('M3 19v-14h7l2 3h9v3M3 19l3-8h16l-3 8z');
-const grande=['modifica','moduli','pulisci'].includes(page);
+const grande=['modifica','moduli','pulisci','sblocca'].includes(page);
 if(grande){
  const box=$('#zona').parentNode;
  const p=box.querySelector('p');
@@ -83,12 +84,12 @@ if(grande){
 }
 for(const z of all('#zona, #zona-foto, #zona-pdf')){
  if(page!=='home'){
-   const foto=z.id==='zona-foto', multi=foto||['pagine','pulisci'].includes(sezione);
+   const foto=z.id==='zona-foto', multi=foto||['pagine','pulisci','sblocca'].includes(sezione);
    const desc=z.querySelector('.piccolo')?.textContent || '';
-   const titolo=foto?'Trascina qui le foto':sezione==='pagine'?'Trascina qui PDF o immagini':page==='pulisci'?'Trascina qui i documenti':'Trascina qui un PDF';
+   const titolo=foto?'Trascina qui le foto':sezione==='pagine'?'Trascina qui PDF o immagini':page==='pulisci'?'Trascina qui i documenti':page==='sblocca'?'Trascina qui i PDF protetti':'Trascina qui un PDF';
    const simbolo=grande?art:icon('M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5',26);
    z.innerHTML=simbolo+'<div><strong>'+titolo+'</strong><span></span></div><div class="pick">'+folder+(multi?'Scegli file':'Scegli PDF')+'</div>';
-   z.querySelector('span').textContent=({moduli:'PDF fino a 60 pagine',modifica:'PDF fino a 300 pagine',pulisci:'PDF e Word (.docx) · Anche più file insieme',comprimi:'Fino a 300 MB',pagine:'PDF, JPG e PNG · Anche più file insieme'})[sezione]||(foto?'JPG e PNG · Anche più foto insieme':desc);
+   z.querySelector('span').textContent=({moduli:'PDF fino a 60 pagine',modifica:'PDF fino a 300 pagine',pulisci:'PDF e Word (.docx) · Anche più file insieme',sblocca:'Anche più file insieme',comprimi:'Fino a 300 MB',pagine:'PDF, JPG e PNG · Anche più file insieme'})[sezione]||(foto?'JPG e PNG · Anche più foto insieme':desc);
  }
  z.setAttribute('role','button');z.tabIndex=0;
  z.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();z.click()}});

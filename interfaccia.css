@@ -131,9 +131,9 @@ body:not(.home) main :is(#zona,.zona[id])>svg{color:#00867c;flex-shrink:0}
 body:not(.home) main :is(#zona,.zona[id]) strong{font-size:17px}
 body:not(.home) main :is(#zona,.zona[id]) span{display:block;color:var(--muted);font-size:14px;margin-top:5px}
 body:not(.home) .pick{margin:0 0 0 auto;flex-shrink:0}
-body:is(.modifica,.moduli,.pulisci) main #zona{flex-direction:column;text-align:center;padding:34px;background:radial-gradient(ellipse at 50% 35%,#dff6f1,transparent 58%),#f5fcfb}
-body:is(.modifica,.moduli,.pulisci) main #zona .pick{margin:6px auto}
-body:is(.modifica,.moduli,.pulisci) main #zona strong{font-size:22px;letter-spacing:-.4px}
+body:is(.modifica,.moduli,.pulisci,.sblocca) main #zona{flex-direction:column;text-align:center;padding:34px;background:radial-gradient(ellipse at 50% 35%,#dff6f1,transparent 58%),#f5fcfb}
+body:is(.modifica,.moduli,.pulisci,.sblocca) main #zona .pick{margin:6px auto}
+body:is(.modifica,.moduli,.pulisci,.sblocca) main #zona strong{font-size:22px;letter-spacing:-.4px}
 body main :is(#zona,.zona[id]):is(:hover,.sopra){border-color:#008779!important;box-shadow:inset 0 0 0 2px #48bba933;background-color:#e4f8f2!important}
 .spiega{margin-top:20px;font-size:14px;color:#425870;line-height:1.55}
 .spiega summary{font-weight:600;cursor:pointer;color:#006e65}
@@ -290,3 +290,42 @@ body.editor #barra #btnElenco.collegato,body.editor #strumenti #btnElenco.colleg
 #menuCrea .ico{width:24px;height:24px;flex:none;color:#007d74}
 #menuCrea b{font-weight:600}#menuCrea small{display:block;color:#55697c;margin-top:1px}
 @media(max-width:1100px){body.editor #info-pdf #creaAltro{margin-left:-5px}}
+/* Password, firma disegnata, penna */
+#dlgPassword{width:min(430px,94vw);box-sizing:border-box;border:0;border-radius:16px;padding:24px;color:#172b42;background:#fff;box-shadow:0 12px 64px #11263d55;font:15px/1.45 "Segoe UI",sans-serif}
+#dlgPassword::backdrop{background:#11263d80}
+#dlgPassword form{margin:0}
+#dlgPassword h2{font-size:20px;margin:12px 0 4px}
+#dlgPassword p{margin:0 0 14px;overflow-wrap:anywhere}
+#dlgPassword .pw_segno{display:inline-flex;padding:10px;border-radius:12px;background:#e6f7f1;color:#007d74}
+#dlgPassword label{display:block;font-weight:600;margin-bottom:5px}
+#dlgPassword .pw_riga{display:flex;gap:8px}
+#dlgPassword input{flex:1;min-width:0;border:1px solid #b9c8d5;border-radius:9px;padding:10px 12px;font:16px "Segoe UI";color:inherit}
+#dlgPassword input:focus-visible{outline:2px solid #007d74;outline-offset:1px}
+#dlgPassword button{border:1px solid #d4dfe8;border-radius:9px;padding:9px 15px;background:#fff;color:#243f57;font:600 14px "Segoe UI";cursor:pointer}
+#dlgPassword button.primario{background:#007d74;border-color:#007d74;color:#fff;min-width:96px}
+#dlgPassword button:disabled{opacity:.6;cursor:progress}
+#dlgPassword #pw_errore{color:#a51d35;font-weight:600;margin:8px 0 0;min-height:1.45em}
+#dlgPassword .pw_nota{color:#55697c;font-size:13.5px}
+#dlgPassword .pw_fine{display:flex;justify-content:flex-end;gap:8px}
+#aMano{margin:10px 0}
+#aMano canvas{display:block;width:100%;border:1.5px dashed #6ebcaf;border-radius:10px;background:linear-gradient(transparent 76%,#c8d6e0 76%,#c8d6e0 calc(76% + 1px),transparent calc(76% + 1px)) #fbfdfe;cursor:crosshair;touch-action:none;box-sizing:border-box}
+#aMano .scelte{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+#aMano label{display:inline-flex;align-items:center;gap:6px;margin:0}
+#aMano input{width:40px;height:30px;padding:2px}
+body dialog #aMano #am_usa{background:#007d74;color:#fff;margin-left:auto}
+#aMano button:disabled{opacity:.45}
+.ogg.tratto svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:block;pointer-events:none}
+body.conPenna .pagina{touch-action:none;cursor:crosshair}
+body.sblocca .sbloccato{display:flex;gap:22px;align-items:flex-start}
+body.sblocca .sbloccato:not(:has(img)){display:block}
+body.sblocca .sbloccato img{flex:none;width:150px;max-height:215px;object-fit:contain;border:1px solid #dce4eb;border-radius:6px;background:#fff}
+body.sblocca .sbloccato>div{min-width:0}
+body.sblocca .sbloccato ul{margin:8px 0 14px;padding:0;list-style:none;display:grid;gap:6px}
+body.sblocca .sbloccato h3{overflow-wrap:anywhere}
+body.sblocca .sbloccato .ico{width:15px;height:15px;flex:none}
+body.sblocca .rigaStato{display:flex;align-items:center;gap:10px;margin:6px 0}
+body.sblocca .statoPdf{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:99px;background:#e0f5ee;color:#00665f;font-weight:600}
+body.sblocca .statoPdf.neutro{background:#edf1f5;color:#44596d}
+body.sblocca .attento{display:inline-flex;gap:7px;color:#8a4b00}
+body.sblocca .attento .ico{margin-top:4px}
+@media(max-width:560px){body.sblocca .sbloccato{gap:14px}body.sblocca .sbloccato img{width:84px}}

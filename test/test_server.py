@@ -29,13 +29,26 @@ class Server(unittest.TestCase):
         self.assertEqual(json.loads(self.p.chiedi("/schermo", {"titolo": "Modifica PDF"}, X_Anonimizzatore="1")[2]), {"premuto": False})
 
     def test_pagine(self):
-        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/immagini", "/moduli", "/modifica", "/aggiornamenti", "/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/interfaccia.css"):
+        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/aggiornamenti", "/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/firma.js", "/interfaccia.css"):
             codice, _, corpo = self.p.chiedi(x)
             self.assertEqual(codice, 200, x)
             self.assertGreater(len(corpo), 1000, x)
             if not x.endswith((".js", ".css")):
                 self.assertEqual(corpo.count(f">v{VERSIONE}</small></h1>".encode()), 1, x)
         self.assertEqual(json.loads(self.p.chiedi("/stato")[2])["versione"], VERSIONE)
+
+    def test_password(self):
+        import base64
+        chiuso = finti.protetto("segreta")
+        for x in ("/modifica/carica", "/moduli/carica", "/unisci/carica", "/pulisci/analizza", "/pulisci/crea", "/comprimi/pdf", "/immagini/da_pdf", "/sblocca/analizza"):
+            c, h, corpo = self.p.chiedi(x, chiuso, X_Nome="a.pdf", **NOSTRA)
+            self.assertEqual((c, h["X-Serve-Password"]), (200, "1"), x)
+            self.assertIn("password", json.loads(corpo)["errore"], x)
+        c, h, corpo = self.p.chiedi("/documenti/analizza", {"nome": "a.pdf", "dati": base64.b64encode(chiuso).decode()})
+        self.assertEqual(h["X-Serve-Password"], "1")
+        self.assertEqual(self.p.chiedi("/sblocca", chiuso, X_Nome="a.pdf", X_Password="segreta")[0], 403)      # solo dalla nostra pagina
+        self.assertIn("sbagliata", json.loads(self.p.chiedi("/sblocca", chiuso, X_Nome="a.pdf", X_Password="no", **NOSTRA)[2])["errore"])
+        self.assertEqual(self.p.chiedi("/sblocca", chiuso, X_Nome="a.pdf", X_Password="segreta", **NOSTRA)[2][:5], b"%PDF-")
 
     def test_file_del_programma_non_si_leggono(self):
         for x in ("/app.py", "/bozze.py", "/liste_personali.json", "/../app.py", "/..%2Fapp.py"):

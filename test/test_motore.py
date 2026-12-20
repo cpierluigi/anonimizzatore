@@ -89,6 +89,26 @@ class Strumenti(unittest.TestCase):
             self.assertNotIn(b"Autore Inventato", nuovo)
             self.assertFalse([t for t in pulisci.analizza(nome, nuovo)["trovati"] if "Autore Inventato" in json.dumps(t, ensure_ascii=False)])
 
+    def test_sblocca(self):
+        import pymupdf
+        import salva_pdf
+        import sblocca
+        chiuso, bloccato = finti.protetto("Perché€1"), finti.protetto()
+        with self.assertRaises(salva_pdf.ServePassword):
+            salva_pdf.apri(chiuso, "a.pdf")
+        for sbagliata in ("", "perché€1", "x" * 500):
+            with self.assertRaises(ValueError):
+                sblocca.togli("a.pdf", chiuso, sbagliata)
+        # la password dei permessi vale come quella di apertura; se il PDF si apre da solo non serve niente
+        for dati, password in ((chiuso, "Perché€1"), (chiuso, "capo"), (bloccato, ""), (bloccato, "a caso")):
+            with pymupdf.open(stream=sblocca.togli("a.pdf", dati, password), filetype="pdf") as d, pymupdf.open(stream=finti.lettera(), filetype="pdf") as prima:
+                self.assertFalse(d.needs_pass or d.metadata["encryption"])
+                self.assertEqual([p.get_text() for p in d], [p.get_text() for p in prima])
+        r = sblocca.analizza("a.pdf", bloccato)
+        self.assertTrue(r["protetto"] and len(r["divieti"]) == 6 and not r["firmato"])
+        r = sblocca.analizza("a.pdf", finti.lettera())
+        self.assertEqual((r["protetto"], r["divieti"], r["pagine"]), (False, [], 3))
+
     def test_immagini(self):
         import immagini
         dati, info = immagini.a_pdf([finti.foto(), finti.foto(formato="JPEG")])

@@ -1,5 +1,8 @@
 # Novità dell’Anonimizzatore
 
+- **Versione 1.5**: c’è un nuovo strumento, «Sblocca». Salva una copia del PDF senza password e senza blocchi. Se il PDF si apre ma non si può stampare, copiare o modificare, lo libera subito senza chiederti niente. Se serve una password per aprirlo, devi conoscerla.
+- I PDF con password si aprono in tutti gli strumenti: il programma ti chiede la password e non la salva.
+- In Modifica c’è la penna per disegnare a mano libera, e puoi esportare il solo testo (.txt). In Modifica e Moduli puoi disegnare la firma col mouse, col dito o con la penna.
 - **Versione 1.4.1**: in Moduli, con un elenco collegato, il pulsante verde diventa «Crea 15 PDF». La freccetta accanto salva solo il modulo vuoto, e «Da elenco» mostra quante righe hai scelto.
 - **Versione 1.4**: in Modifica e Moduli vedi i caratteri e i colori originali del PDF. Se un carattere manca su questo PC te lo dice, con il suo nome e un link per cercarlo. I colori del PDF si riusano con un clic.
 - **Versione 1.3**: «Da elenco» salva un PDF per ogni nome in una cartella nuova, senza ZIP da estrarre. Scegli tu tra Download, Desktop e Documenti, e un pulsante apre la cartella. ZIP e PDF unico ci sono ancora.

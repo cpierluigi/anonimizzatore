@@ -40,6 +40,13 @@ def lettera():
                [(72, 100, "Seconda pagina del documento")], [(72, 100, "Terza pagina del documento")], titolo="Autore Inventato")
 
 
+def protetto(password="", divieti=True):
+    """Con password di apertura, oppure che si apre da solo ma non lascia fare niente (solo password dei permessi)."""
+    import pymupdf
+    with pymupdf.open(stream=lettera(), filetype="pdf") as d:
+        return d.tobytes(encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw=password, owner_pw="capo", permissions=0 if divieti else -1)
+
+
 def modulo():
     return pdf([(72, 100, "Nome: ______________________________"), (72, 150, "Scuola: ____________________________"),
                 (72, 200, "Note: ______________________________")])

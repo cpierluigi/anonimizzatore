@@ -1,4 +1,5 @@
 """Le pagine nel browser vero: modifiche, salvataggio automatico, programma riavviato, scheda chiusa."""
+import base64
 import io
 import json
 import tempfile
@@ -23,7 +24,7 @@ class Pagine(unittest.TestCase):
         t = tempfile.TemporaryDirectory(prefix="anonimizzatore_test_")
         cls.addClassCleanup(t.cleanup)
         cls.dir = Path(t.name)
-        for nome, dati in (("lettera.pdf", finti.lettera()), ("modulo.pdf", finti.modulo()), ("firma.png", finti.firma()), ("attestato.pdf", finti.attestato()), ("alunni.xlsx", finti.alunni())):
+        for nome, dati in (("lettera.pdf", finti.lettera()), ("modulo.pdf", finti.modulo()), ("chiuso.pdf", finti.protetto("Perché€1")), ("bloccato.pdf", finti.protetto()), ("firma.png", finti.firma()), ("attestato.pdf", finti.attestato()), ("alunni.xlsx", finti.alunni())):
             (cls.dir / nome).write_bytes(dati)
 
     def setUp(self):
@@ -83,7 +84,7 @@ class Pagine(unittest.TestCase):
         s.aspetta("$('esito').innerText.includes('manca il carattere «Inventato»')")
 
     def test_tutte_le_pagine_si_aprono(self):
-        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/immagini", "/moduli", "/modifica", "/aggiornamenti"):
+        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/aggiornamenti"):
             s = self.apri(x)
             self.assertGreater(s.js("document.body.innerText.length"), 100, x)
             self.assertTrue(s.js("document.documentElement.scrollWidth<=innerWidth+1"), x)
@@ -132,6 +133,77 @@ class Pagine(unittest.TestCase):
         self.p.accendi()
         s.clic("#crea")
         self.assertIn("555 euro", finti.testo(s.scaricato("lettera_modificato.pdf")))
+
+    def trascina(self, s, punti):
+        for i, (x, y) in enumerate(punti):
+            s.fai("Input.dispatchMouseEvent", type="mouseMoved" if i else "mousePressed", x=x, y=y, button="left", buttons=1, clickCount=1)
+        s.fai("Input.dispatchMouseEvent", type="mouseReleased", x=x, y=y, button="left", clickCount=1)
+
+    def password(self, s, testo="Perché€1"):
+        s.aspetta("document.querySelector('#dlgPassword')?.open")
+        s.scrivi(testo)
+        s.clic("#pw_si")
+
+    def test_sblocca(self):
+        import pymupdf
+        s = self.apri("/sblocca")
+        s.file("#file", self.dir / "bloccato.pdf")                    # si apre da solo: nessuna domanda
+        s.aspetta("document.querySelector('[data-scarica]')")
+        self.assertFalse(s.js("!!document.querySelector('#dlgPassword')"))
+        s.clic("[data-scarica]")
+        with pymupdf.open(stream=s.scaricato("bloccato_senza_password.pdf"), filetype="pdf") as d:
+            self.assertEqual((d.metadata["encryption"], len(d)), (None, 3))
+        s.file("#file", self.dir / "chiuso.pdf")
+        self.password(s, "sbagliata")
+        s.aspetta("$('pw_errore').textContent.includes('sbagliata')")
+        s.js("$('pw_campo').select()")
+        self.password(s)
+        s.aspetta("document.querySelectorAll('[data-scarica]').length===2")
+        s.file("#file", self.dir / "chiuso.pdf")                      # la stessa password non si chiede due volte
+        s.aspetta("document.querySelectorAll('[data-scarica]').length===3")
+        self.assertFalse(s.js("$('dlgPassword').open"))
+
+    def test_password_annullata_e_anonimizza(self):
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "chiuso.pdf")
+        s.aspetta("document.querySelector('#dlgPassword')?.open")
+        s.clic("#pw_no")
+        s.aspetta("document.querySelector('#esito .errore')?.textContent.includes('password')")
+        s.js("""fetch('/documenti/analizza',{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({nome:'chiuso.pdf',dati:'%s'})}).then(r=>r.json()).then(r=>window.risposta=r);0""" % base64.b64encode((self.dir / "chiuso.pdf").read_bytes()).decode())
+        self.password(s)
+        self.assertNotIn("password", json.dumps(s.aspetta("window.risposta")))       # Anonimizza manda il file dentro un JSON
+
+    def test_penna_firma_a_mano_e_testo(self):
+        import pymupdf
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "chiuso.pdf")
+        self.password(s)
+        s.aspetta("typeof doc!=='undefined'&&doc&&document.querySelector('.pagina img')")
+        s.clic("[data-modo=penna]")
+        x, y = s.js("(r=>[r.x,r.y])(document.querySelector('.pagina').getBoundingClientRect())")
+        self.trascina(s, [(x + 100 + i * 5, y + 260 + i % 7 * 4) for i in range(40)])
+        s.aspetta("oggetti.length===1&&oggetti[0].tipo==='tratto'")
+        self.trascina(s, [(x + 100 + i * 5, y + 330) for i in range(20)])      # la penna resta in mano
+        s.aspetta("oggetti.length===2")
+        s.clic("#btnFirma")
+        s.clic("#disegnaFirma")
+        fx, fy = s.js("(r=>[r.x,r.y])(document.querySelector('#aMano canvas').getBoundingClientRect())")
+        self.trascina(s, [(fx + 60 + i * 5, fy + 60 + i % 9 * 6) for i in range(50)])
+        s.clic("#am_usa")
+        s.aspetta("!$('dlgFirma').open&&modo==='firma'")
+        s.punto(x + 250, y + 430)
+        s.aspetta("oggetti.length===3")
+        s.js("creaPDF().then(r=>r.blob.arrayBuffer()).then(b=>window.fatto=btoa(String.fromCharCode(...new Uint8Array(b))))")
+        with pymupdf.open(stream=base64.b64decode(s.aspetta("window.fatto")), filetype="pdf") as d:
+            self.assertFalse(d.needs_pass or d.metadata["encryption"])
+            self.assertEqual(len(d[0].get_drawings()), 2)
+            self.assertEqual(len(d[0].get_images()), 1)
+            scala, attesi = s.js("[scala,oggetti[0].rect]")
+            self.assertLess(max(abs(a - b) for a, b in zip(d[0].get_drawings()[0]["rect"], attesi)), 4)
+        r = s.js("creaPDF('txt').then(r=>r.blob.text())")
+        self.assertIn("Importo totale 250 euro", r)
+        self.assertIn("Terza pagina", r)
 
     def test_firma_ripresa(self):
         s = self.apri("/modifica")

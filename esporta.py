@@ -1500,15 +1500,48 @@ def da_modifica(id_, r):
         return _da_modifica(id_, r)
 
 
+def testo(doc):
+    """Solo le parole, nell'ordine in cui uscirebbero in Word: le celle di una riga separate da tabulazioni, una riga vuota fra le pagine."""
+    import docx
+    from docx.table import Table
+    dati, conto = word(doc)
+
+    def righe(contenitore):
+        fuori = []
+        for x in contenitore.iter_inner_content():
+            if not isinstance(x, Table):
+                fuori += [""] if x.paragraph_format.page_break_before else []
+                fuori.append(x.text.rstrip())
+                continue
+            for riga in x.rows:
+                celle, viste = [], set()
+                for c in riga.cells:                        # una cella unita compare piu' volte
+                    if c._tc not in viste:
+                        viste.add(c._tc)
+                        celle.append([t for t in righe(c) if t.strip()])
+                if all(len(c) < 2 for c in celle):
+                    fuori.append("\t".join(c[0] if c else "" for c in celle).rstrip())
+                else:                                       # colonne affiancate: prima tutta una, poi l'altra
+                    for c in celle:
+                        fuori += c
+        return fuori
+    tutto = re.sub(r"\n{3,}", "\n\n", "\n".join(righe(docx.Document(io.BytesIO(dati))))).strip("\n")
+    if not tutto.strip():
+        raise ValueError("In questo PDF non c'è testo da esportare.")
+    return (tutto + "\n").replace("\n", "\r\n").encode("utf-8-sig"), {**conto, "tabelle": 0}
+
+
 def _da_modifica(id_, r):
     import modifica
     import salva_pdf
-    fai = {"docx": word, "xlsx": excel}.get(r.get("formato"))
+    fai = {"docx": word, "xlsx": excel, "txt": testo}.get(r.get("formato"))
     if not fai:
-        raise ValueError("Formato non previsto: scegli Word o Excel.")
+        raise ValueError("Formato non previsto: scegli Word, Excel o testo.")
     doc = modifica._apri(id_)
     if modifica.ha_cambi(r, doc):
         doc = salva_pdf.apri(modifica.crea(id_, r)[0], "documento.pdf")
     dati, info = fai(doc)
+    if fai is testo:
+        return dati, info, ".txt", "text/plain; charset=utf-8"
     tipo = "wordprocessingml.document" if fai is word else "spreadsheetml.sheet"
     return dati, info, "." + r["formato"], "application/vnd.openxmlformats-officedocument." + tipo

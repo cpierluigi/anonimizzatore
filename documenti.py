@@ -259,7 +259,7 @@ def estrai(nome, dati, lavoro=None):
         import pymupdf
         with pymupdf.open(stream=dati, filetype="pdf") as doc:
             if doc.needs_pass:
-                raise ValueError("Il PDF è protetto da password: aprilo, salvalo senza password e riprova.")
+                raise ValueError("Il PDF è protetto da password: riaprilo e scrivi la password.")
             pagine = []
             for n, p in enumerate(doc):
                 if lavoro is not None:

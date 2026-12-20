@@ -210,7 +210,7 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
      differenza, minimo e massimo dei campi che scegli; il risultato si aggiorna da solo;
    - AIUTO (la scritta che compare passando sul campo), SOLA LETTURA, e «Ripeti su altre pagine»:
      si scrive una volta e il campo si riempie dappertutto;
-   - ✍ FIRMA: carichi una o piu' immagini, lo sfondo della foto si toglie da solo, sposti e
+   - ✍ FIRMA: la disegni a mano o carichi una o piu' immagini, lo sfondo della foto si toglie da solo, sposti e
      ridimensioni. Oppure un campo vuoto: chi compila clicca e mette la sua immagine (serve un
      lettore PDF completo, nel browser puo' non funzionare) o la firma digitale;
    - «Crea il modulo PDF» scarica nome_compilabile.pdf. L'originale non si tocca.
@@ -232,7 +232,9 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
      te lo dice col suo nome; «Cerca» lo cerca su Internet. Dopo averlo installato riapri il PDF;
    - aggiungi testo, LOGO o immagini (sfondo trasparente se vuoi), FILIGRANA (testo o immagine),
      numeri di pagina, evidenziature, riquadri; anche su tutte le pagine insieme;
-   - ✍ FIRMA: carichi la foto della tua firma, lo sfondo si toglie da solo, clicchi sul foglio
+   - PENNA: disegni a mano libera; a destra scegli colore e spessore. Esc per smettere;
+   - ✍ FIRMA: la disegni col mouse, col dito o con la penna, oppure carichi la foto della tua firma
+     (lo sfondo si toglie da solo). Poi clicchi sul foglio
      dove la vuoi e la ridimensioni. E' un'immagine, non una firma digitale con certificato;
    - PAGINE: «Pagine» mostra le miniature. Trascinale per cambiare l'ordine (Ctrl o Maiusc per
      sceglierne piu' di una), Canc le elimina, Ctrl + Z le rimette;
@@ -240,13 +242,22 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
    - RITAGLIA: trascina i bordi o scrivi i millimetri, per una pagina o per tutte. Quello che resta
      fuori viene tolto davvero dal file, non solo nascosto;
    - ESPORTA in WORD (testo, immagini e tabelle da riscrivere) o in EXCEL (tabelle in celle, numeri
-     veri). Le scansioni si leggono con l'OCR: ricontrolla il testo. Nelle scansioni colori e
+     veri) o come TESTO semplice (.txt). Le scansioni si leggono con l'OCR: ricontrolla il testo. Nelle scansioni colori e
      immagini non passano; nei PDF complicati l'impaginazione puo' chiedere un ritocco;
    - TASTO DESTRO sul foglio, su un oggetto o su una miniatura: i comandi adatti a quel punto
      (c'e' anche in «Moduli» e in «Pagine»);
    - LIMITI: il testo si cambia riga per riga, le righe vicine non si spostano da sole. Nelle
      scansioni il testo e' una foto: usa «Cancella» e poi «Testo».
    - «Salva PDF» scarica nome_modificato.pdf. L'originale non si tocca.
+
+9) 🔓 SBLOCCA (http://127.0.0.1:8771/sblocca)
+   - trascina uno o piu' PDF: ottieni una copia senza password, nome_senza_password.pdf;
+   - se il PDF si apre da solo ma non lascia stampare, copiare o modificare, i blocchi si tolgono
+     subito, senza chiederti niente;
+   - se serve una password per aprirlo DEVI CONOSCERLA: il programma non la cerca. Non viene salvata;
+   - una firma digitale nella copia non e' piu' valida: conserva l'originale;
+   - usalo solo con documenti tuoi o che hai il diritto di modificare.
+   I PDF con password si aprono anche negli altri strumenti: la password ti viene chiesta li'.
 
 CONTINUARE CON LO STESSO PDF IN UN ALTRO STRUMENTO
    Con un PDF aperto clicca un'altra voce del menu (per esempio da Modifica a Moduli) e scegli

@@ -575,6 +575,25 @@ def _filigrana(p, caratteri, immagini, f, cassa):
                 (pymupdf.Point(x, y), pymupdf.Matrix(angolo)))
 
 
+def _tratto(p, c):
+    """Penna: la stessa curva della pagina (percorso() in modifica.html), con i punti come frazioni del rettangolo."""
+    import pymupdf
+    r, punti = _rettangolo(c), []
+    for v in (c.get("punti") or [])[:5000]:
+        x, y = (_num(v[i] if isinstance(v, (list, tuple)) and len(v) == 2 else None, 0, 1, 0) for i in (0, 1))
+        punti.append(pymupdf.Point(r.x0 + x * r.width, r.y0 + y * r.height))
+    if not punti:
+        return
+    s, qui = p.new_shape(), punti[0]
+    for a, b in zip(punti[1:], punti[2:]):
+        fine = (a + b) * .5
+        s.draw_bezier(qui, qui + (a - qui) * (2 / 3), fine + (a - fine) * (2 / 3), fine)
+        qui = fine
+    s.draw_line(qui, punti[-1] + (.01, 0))
+    s.finish(color=_colore(c.get("colore")), width=_num(c.get("spessore"), .1, 30, 1.5), lineCap=1, lineJoin=1, closePath=False)
+    s.commit()
+
+
 def _pagine_di(c, tot):
     """Su quali pagine va un oggetto: la sua, tutte, oppure dalla sua in poi."""
     n = int(_num(c.get("pagina"), -1, 1e6, -1))
@@ -777,6 +796,8 @@ def _costruisci(id_, r):
                 immagini.metti(p, _rettangolo(c), c.get("immagine"), _num(c.get("opacita"), 1, 100, 100))
             elif tipo == "evidenzia":
                 _evidenzia(p, _rettangolo(c), _colore(c.get("colore"), (1, .9, .2)))
+            elif tipo == "tratto":
+                _tratto(p, c)
             elif tipo == "riquadro":
                 spesso, pieno = _num(c.get("spessore"), 0, 30, 1), _colore(c.get("riempi"), None)
                 if spesso or pieno:

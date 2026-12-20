@@ -20,6 +20,10 @@ class Scaduto(ValueError):
         super().__init__("Il file caricato è scaduto (dura un'ora): caricalo di nuovo.")
 
 
+class ServePassword(ValueError):
+    """La pagina chiede la password e rimanda il PDF aperto (password.js)."""
+
+
 def apri(dati, nome=None):
     """Apre un PDF con messaggi chiari in italiano: file rovinato o non PDF, password, nessuna pagina."""
     import pymupdf
@@ -30,7 +34,7 @@ def apri(dati, nome=None):
         raise ValueError(f"{chi} non è un PDF valido oppure è rovinato: aprilo, salvalo di nuovo come PDF e riprova.")
     if doc.needs_pass:
         doc.close()
-        raise ValueError(f"{chi} è protetto da password: aprilo, salvalo senza password e riprova.")
+        raise ServePassword(f"{chi} è protetto da password: riaprilo e scrivi la password.")
     if len(doc) == 0:
         doc.close()
         raise ValueError(f"{chi} non contiene pagine.")

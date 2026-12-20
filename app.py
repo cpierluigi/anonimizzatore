@@ -4,6 +4,7 @@ Tutto su questo PC, senza mandare nulla su internet:
   /               -> anonimizzare documenti (PDF anche scansionati, Word, testo) o un testo incollato
   /comprimi       -> comprimere i PDF con la minor perdita di qualita'
   /pagine         -> unire, dividere, riordinare, ruotare, togliere pagine di PDF e foto
+  /sblocca        -> copia di un PDF senza password e senza blocchi
   /pulisci        -> togliere i dati nascosti (autore, commenti, revisioni, allegati…) da PDF e Word
   /immagini       -> PDF in immagini e foto (raddrizzate) in PDF
   /modifica       -> modifica PDF: testo, immagini, firma, filigrana, pagine (sposta, estrai, ritaglia), Word ed Excel
@@ -34,6 +35,7 @@ import aggiornamenti  # noqa: E402
 import aggiorna  # noqa: E402
 import unisci  # noqa: E402
 import pulisci  # noqa: E402
+import sblocca  # noqa: E402
 import immagini  # noqa: E402
 import modifica  # noqa: E402
 import esporta  # noqa: E402
@@ -111,14 +113,14 @@ class Gestore(BaseHTTPRequestHandler):
     def do_GET(self):
         url = urlparse(self.path)
         pagine = {"/": "anonimizza.html", "/comprimi": "comprimi.html", "/aggiornamenti": "aggiornamenti.html",
-                  "/pagine": "unisci.html", "/unisci": "unisci.html", "/pulisci": "pulisci.html", "/immagini": "immagini.html",
+                  "/pagine": "unisci.html", "/unisci": "unisci.html", "/pulisci": "pulisci.html", "/sblocca": "sblocca.html", "/immagini": "immagini.html",
                   "/modifica": "modifica.html", "/moduli": "moduli.html"}
         if url.path == "/favicon.ico":
             return self._invia(200, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
                                '<rect width="32" height="32" rx="7" fill="#11263d"/>'
                                '<path d="M6 26L14 6H18L26 26H21L19 21H13L11 26Z M15 17H17L16 13Z" '
                                'fill="#48dfc7" fill-rule="evenodd"/></svg>', "image/svg+xml")
-        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/interfaccia.css"):
+        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/firma.js", "/interfaccia.css"):
             try:
                 return self._invia(200, (QUI / url.path[1:]).read_bytes(),
                                    ("text/css" if url.path.endswith(".css") else "text/javascript") + "; charset=utf-8")
@@ -200,6 +202,13 @@ class Gestore(BaseHTTPRequestHandler):
                 mime = "application/pdf" if nome.lower().endswith(".pdf") else \
                     "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                 return self._file(dati, nuovo_nome, mime, rimasti)
+            if self.path == "/sblocca/analizza":
+                return self._json(200, sblocca.analizza(self._nome(), self._leggi_o_errore()))
+            if self.path == "/sblocca":
+                dati = self._leggi_o_errore()
+                if not self._dalla_pagina():
+                    return self._json(403, {"errore": "Richiesta non valida."})
+                return self._file(sblocca.togli(self._nome(), dati, unquote(self.headers.get("X-Password", ""))), self._nome(), "application/pdf", {})
             if self.path == "/immagini/da_pdf":
                 dati, nome, mime, info = immagini.da_pdf(self._nome(), self._leggi_o_errore(),
                                                          self.headers.get("X-Qualita", "buona"), self.headers.get("X-Formato", "jpg"))
@@ -278,6 +287,8 @@ class Gestore(BaseHTTPRequestHandler):
                 return self._file(dati, base + "_compilabile.pdf", "application/pdf", info)
         except salva_pdf.Scaduto as e:
             return self._invia(200, json.dumps({"errore": str(e)}, ensure_ascii=False), extra={"X-Scaduto": "1"})
+        except salva_pdf.ServePassword as e:
+            return self._invia(200, json.dumps({"errore": str(e)}, ensure_ascii=False), extra={"X-Serve-Password": "1"})
         except ValueError as e:          # errori spiegati in italiano (file sbagliato, pagine non valide…)
             return self._json(200, {"errore": str(e)})
         except Exception as e:          # errore imprevisto: messaggio in italiano, dettaglio tecnico nel registro
@@ -332,9 +343,11 @@ class Gestore(BaseHTTPRequestHandler):
             self._leggi(0)                       # butto via i dati, poi rispondo
             return self._json(413, {"errore": "File troppo grande (massimo 40 MB)."})
         richiesta = self._leggi_json(60 * 1024 * 1024)
+        dati = base64.b64decode(richiesta["dati"])
+        if richiesta["nome"].lower().endswith(".pdf"):
+            salva_pdf.apri(dati).close()         # se serve, la password si chiede subito
         if not stato["pronto"]:
             return self._json(200, {"errore": stato["errore"] or "Il modello si sta ancora caricando: aspetta qualche secondo e riprova."})
-        dati = base64.b64decode(richiesta["dati"])
         self._json(200, {"id": documenti.avvia_analisi(richiesta["nome"], dati, stato["opf"], blocco)})
 
     def _crea_documento(self):

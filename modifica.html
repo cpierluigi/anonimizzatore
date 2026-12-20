@@ -266,13 +266,14 @@
   @media(max-width:800px) { #miniature { position:absolute; z-index:11; inset-block:0; left:0; box-shadow:4px 0 15px #17204422; } }
 </style>
 <link rel="stylesheet" href="/interfaccia.css">
+<script src="/password.js"></script>
 </head>
 <body>
 <header>
   <h1>Modifica PDF</h1>
   <div class="strumenti">
     <button class="scorri" hidden aria-label="Voci precedenti">‹</button>
-    <nav aria-label="Strumenti"><a href="/" title="Anonimizza"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.5 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3 3.7M6.5 6.7A16 16 0 0 0 2 12s4 7 10 7a9.6 9.6 0 0 0 5-1.5M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span>Anonimizza</span></a> <a href="/comprimi" title="Comprimi"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg><span>Comprimi</span></a> <a href="/pagine" title="Pagine"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="12" height="14" rx="1.5"/><path d="M4 7v13a1 1 0 0 0 1 1h11"/></svg><span>Pagine</span></a> <a href="/pulisci" title="Dati nascosti"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 10 7-7M10 8l6 6M9.5 9C7 9.5 5.5 12 3 13c1 4 4 7 8 8 1-2.5 3.5-4 4-6.5z"/></svg><span>Dati nascosti</span></a> <a href="/immagini" title="Immagini"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-9 9"/></svg><span>Immagini</span></a> <a href="/modifica" title="Modifica" class="attivo" aria-current="page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-5L16 4l4 4L9 19zM13.5 6.5l4 4"/></svg><span>Modifica</span></a> <a href="/moduli" title="Moduli"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="m8.5 13.5 2.5 2.5 4.5-5"/></svg><span>Moduli</span></a> <a href="/aggiornamenti" title="Aggiornamenti"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11A8 8 0 0 0 6 6L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/></svg><span>Aggiornamenti</span></a></nav>
+    <nav aria-label="Strumenti"><a href="/" title="Anonimizza"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.5 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3 3.7M6.5 6.7A16 16 0 0 0 2 12s4 7 10 7a9.6 9.6 0 0 0 5-1.5M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span>Anonimizza</span></a> <a href="/comprimi" title="Comprimi"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg><span>Comprimi</span></a> <a href="/pagine" title="Pagine"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="12" height="14" rx="1.5"/><path d="M4 7v13a1 1 0 0 0 1 1h11"/></svg><span>Pagine</span></a> <a href="/pulisci" title="Dati nascosti"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 10 7-7M10 8l6 6M9.5 9C7 9.5 5.5 12 3 13c1 4 4 7 8 8 1-2.5 3.5-4 4-6.5z"/></svg><span>Dati nascosti</span></a> <a href="/sblocca" title="Sblocca"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 7.7-1.5M12 14v3"/></svg><span>Sblocca</span></a> <a href="/immagini" title="Immagini"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-9 9"/></svg><span>Immagini</span></a> <a href="/modifica" title="Modifica" class="attivo" aria-current="page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-5L16 4l4 4L9 19zM13.5 6.5l4 4"/></svg><span>Modifica</span></a> <a href="/moduli" title="Moduli"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="m8.5 13.5 2.5 2.5 4.5-5"/></svg><span>Moduli</span></a> <a href="/aggiornamenti" title="Aggiornamenti"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11A8 8 0 0 0 6 6L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/></svg><span>Aggiornamenti</span></a></nav>
     <button class="scorri" hidden aria-label="Voci successive">›</button>
   </div>
   <button type="button" data-schermo aria-pressed="false" title="Tutto schermo" aria-label="Tutto schermo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg><span>Tutto schermo</span></button>
@@ -334,6 +335,7 @@ document.getElementById("spegni").onclick = async () => {
       <button data-modo="testo" title="Testo: Clicca o disegna un riquadro dove scrivere"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7V4h14v3M12 4v16M9 20h6"/></svg><span class="et">Testo</span></button>
       <button id="btnImmagine" title="Immagine: Aggiungi un logo o un'immagine: puoi anche trascinarla sul foglio o incollarla"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-9 9"/></svg><span class="et">Immagine</span></button>
       <button id="btnFirma" title="Firma: Metti la tua firma: lo sfondo della foto si toglie da solo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M4 15c3-8 6-11 7-9s-4 9-1 9 3-4 5-4 0 3 2 3 2-1 3-2"/></svg><span class="et">Firma</span></button>
+      <button data-modo="penna" title="Penna: Disegna a mano libera, col mouse, col dito o con la penna"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19l7-7 3 3-7 7zM18 13l-1.500-7.500L2 2l3.500 14.500L13 18zM2 2l7.600 7.600"/><circle cx="11" cy="11" r="2"/></svg><span class="et">Penna</span></button>
       <button id="btnFiligrana" title="Filigrana: Scritta o immagine sfumata su tutte le pagine"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6.5 6.6 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 9.6 12 3 12 3z"/></svg><span class="et">Filigrana</span></button>
       <button id="btnNumeri" title="Numeri: Aggiunge «Pagina 1 di 10» in fondo a tutte le pagine"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 7 20M17 4l-2 16M4 9h17M3 15h17"/></svg><span class="et">Numeri</span></button>
       <button data-modo="evidenzia" title="Evidenzia: Trascina sopra quello che vuoi evidenziare"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M15 4l5 5-8 8H7v-5zM12 7l5 5"/></svg><span class="et">Evidenzia</span></button>
@@ -359,13 +361,14 @@ document.getElementById("spegni").onclick = async () => {
     <span id="guida"></span>
     <button type="button" data-schermo aria-pressed="false" title="Tutto schermo" aria-label="Tutto schermo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg><span>Tutto schermo</span></button>
     <button id="vediPDF" title="Verifica"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="et">Verifica</span></button>
-    <button id="btnEsporta" title="Esporta in Word o in Excel" aria-haspopup="menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-3M13 3l5 5v1M13 3v5h5M11 13h10M18 10l3 3-3 3"/></svg><span class="et">Esporta</span><svg class="ico giu" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+    <button id="btnEsporta" title="Esporta in Word, in Excel o come testo" aria-haspopup="menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-3M13 3l5 5v1M13 3v5h5M11 13h10M18 10l3 3-3 3"/></svg><span class="et">Esporta</span><svg class="ico giu" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
     <button id="crea" title="Salva PDF"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg><span class="et">Salva PDF</span></button>
   </div>
 
   <div id="menuEsporta" popover role="menu" aria-label="Esporta">
     <button role="menuitem" data-formato="docx"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M8.5 12l1.3 5 2.2-4 2.2 4 1.3-5"/></svg><span><b>Word</b><small>Testo da riscrivere, con impaginazione, immagini e tabelle</small></span></button>
     <button role="menuitem" data-formato="xlsx"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 10v10"/></svg><span><b>Excel</b><small>Le tabelle diventano celle, i numeri restano numeri</small></span></button>
+    <button role="menuitem" data-formato="txt"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M8.500 12h7M8.500 15h7M8.500 18h4"/></svg><span><b>Testo semplice</b><small>Solo le parole (.txt), senza grafica</small></span></button>
     <p>Esporta il PDF con le modifiche fatte fin qui.</p>
   </div>
 
@@ -381,8 +384,8 @@ document.getElementById("spegni").onclick = async () => {
 
   <dialog id="dlgFirma" aria-labelledby="titoloFirma">
     <h2 id="titoloFirma">Firma</h2>
-    <p class="piccolo">Carica l'immagine della tua firma, anche la foto di una firma su carta bianca: lo sfondo si toglie da solo. Poi clicca sul foglio dove la vuoi. Puoi usarla tutte le volte che vuoi.</p>
-    <div id="firme"></div><p id="senzaFirme" class="piccolo">Nessuna firma caricata.</p>
+    <p class="piccolo">Disegna la firma qui, oppure carica la sua immagine, anche la foto di una firma su carta bianca: lo sfondo si toglie da solo. Poi clicca sul foglio dove la vuoi. Puoi usarla tutte le volte che vuoi.</p>
+    <div id="firme"></div><p id="senzaFirme" class="piccolo">Nessuna firma pronta.</p>
     <div class="scelte"><button id="caricaFirma">Carica immagini…</button></div>
     <p id="erroreFirma" aria-live="polite" style="color:#b3261e"></p>
     <input type="file" id="fileFirma" accept="image/png,image/jpeg,image/webp,image/bmp" multiple hidden>
@@ -438,6 +441,7 @@ document.getElementById("spegni").onclick = async () => {
           <label class="spunta"><input type="checkbox" id="r_pieno"> Riempi con un colore</label><input type="color" id="r_riempi" aria-label="Colore del riempimento">
         </div>
         <div id="g_colore"><label for="c_colore" id="c_etichetta">Colore</label><input type="color" id="c_colore"></div>
+        <div id="g_spesso"><label for="c_spessore">Spessore <output id="c_spessore_v"></output></label><input type="range" id="c_spessore" min="0.5" max="12" step="0.5"></div>
         <div id="g_posto"><label>Posizione nella pagina</label>
           <div class="griglia" role="group" aria-label="Posizione nella pagina"><button data-posto="0,0" aria-label="In alto a sinistra">↖</button><button data-posto="1,0" aria-label="In alto al centro">↑</button><button data-posto="2,0" aria-label="In alto a destra">↗</button>
             <button data-posto="0,1" aria-label="A sinistra">←</button><button data-posto="1,1" aria-label="Al centro">•</button><button data-posto="2,1" aria-label="A destra">→</button>
@@ -552,7 +556,7 @@ async function carica(f){
 }
 function monta(r,f){
     impostaModo(null);doc=r;ordine=r.pagine.map((_,i)=>i);ritagli={};miniScelte.clear();oggetti=[];filigrana=null;scelto=null;pannelloFiligrana=false;scrivendo=null;storia=[];futuro=[];
-    pdfDiPartenza=f;
+    pdfDiPartenza=passwordPDF.aperto(f);           // se aveva una password, da qui in poi quello aperto
     ultimo=salvato=statoIniziale=fotografa();
     if(!document.body.classList.contains("editor")){
       const n=document.createElement("b");n.id="nomefile";
@@ -780,6 +784,7 @@ function elemento(c,n,fantasma=false){
     if(c.tipo==="immagine"){e.firstChild.style.opacity=c.opacita/100;if(c.dietro)e.classList.add("dietro")}
   }else if(c.tipo==="evidenzia")e.style.background=c.colore;
   else if(c.tipo==="riquadro"){e.style.border=c.spessore*scala+"px solid "+c.colore;if(!c.spessore)e.style.border="";e.style.margin=-c.spessore*scala/2+"px";e.style.boxSizing="content-box";if(c.riempi)e.style.background=c.riempi}
+  else if(c.tipo==="tratto")e.append(disegnoTratto(c));
   else if(c.tipo==="cancella")e.style.background=c.colore;
   if(c.uid===scelto&&!fantasma&&c.tipo!=="riga"&&!(c.tipo==="figura"&&!originale(c).sposta)){const m=document.createElement("i");m.className="maniglia";e.append(m)}
   return e;
@@ -1001,14 +1006,15 @@ function impostaModo(m){
   const prima=taglio;modo=m;taglio=null;
   if(m==="ritaglia"){const n=prima?.n??paginaOra();taglio={n,r:[...cassa(n)]};pannelloFiligrana=false;$("tg_dove").value=miniScelte.size>1?"scelte":"questa"}
   if(prima||taglio){cambiaTaglio(prima?.n);cambiaTaglio(taglio?.n);pannello()}
-  document.body.classList.toggle("disegna",!!m);
+  document.body.classList.toggle("disegna",!!m);document.body.classList.toggle("conPenna",m==="penna");
   document.querySelectorAll("[data-modo]").forEach(b=>b.classList.toggle("attivo",b.dataset.modo===m));
-  $("guida").textContent=m?{testo:"Clicca dove vuoi scrivere, oppure disegna un riquadro.",evidenzia:"Trascina sopra quello che vuoi evidenziare.",riquadro:"Trascina per disegnare il riquadro.",cancella:"Trascina sopra quello che vuoi togliere dal file.",firma:"Clicca sul foglio dove vuoi la firma. Esc per annullare.",ritaglia:"Trascina i bordi. Invio per ritagliare, Esc per annullare."}[m]:GUIDA;
+  $("guida").textContent=m?{testo:"Clicca dove vuoi scrivere, oppure disegna un riquadro.",evidenzia:"Trascina sopra quello che vuoi evidenziare.",riquadro:"Trascina per disegnare il riquadro.",penna:"Disegna sul foglio. Esc per smettere.",cancella:"Trascina sopra quello che vuoi togliere dal file.",firma:"Clicca sul foglio dove vuoi la firma. Esc per annullare.",ritaglia:"Trascina i bordi. Invio per ritagliare, Esc per annullare."}[m]:GUIDA;
 }
 document.querySelectorAll("[data-modo]").forEach(b=>b.onclick=()=>{finisciScrittura();scegli(null);impostaModo(modo===b.dataset.modo?null:b.dataset.modo)});
 
 area.addEventListener("mousedown",e=>{
   if(e.button||e.target.classList.contains("penna"))return;
+  if(modo==="penna"&&e.target.closest(".pagina")){e.preventDefault();return}       // ci pensa pointerdown: vale anche per dito e penna
   const pag=e.target.closest(".pagina");
   if(!pag){finisciScrittura();scegli(null);return}
   e.preventDefault();finisciScrittura();document.activeElement?.blur();
@@ -1047,6 +1053,44 @@ area.addEventListener("mousedown",e=>{
     else if(c.tipo==="riga"||(c.tipo==="testo"&&gia&&!tira))scrivi(c);
   };
   addEventListener("mousemove",muovi);addEventListener("mouseup",su);
+});
+// ------------------------------------------------------------ penna
+const penna={colore:"#1a2f7a",spessore:1.5};
+function percorso(c){                              // i punti sono frazioni del rettangolo: spostare e ridimensionare non li tocca
+  const l=c.rect[2]-c.rect[0],h=c.rect[3]-c.rect[1],p=c.punti.map(([x,y])=>[x*l,y*h]),n=v=>v.toFixed(2);let d="M"+n(p[0][0])+" "+n(p[0][1]);
+  for(let i=1;i<p.length-1;i++)d+="Q"+n(p[i][0])+" "+n(p[i][1])+" "+n((p[i][0]+p[i+1][0])/2)+" "+n((p[i][1]+p[i+1][1])/2);
+  const f=p.at(-1);return d+"L"+n(f[0]+.01)+" "+n(f[1]);
+}
+function disegnoTratto(c){
+  const s=document.createElementNS("http://www.w3.org/2000/svg","svg"),t=document.createElementNS(s.namespaceURI,"path");
+  s.setAttribute("viewBox","0 0 "+(c.rect[2]-c.rect[0])+" "+(c.rect[3]-c.rect[1]));s.setAttribute("preserveAspectRatio","none");
+  for(const [k,v] of [["d",percorso(c)],["fill","none"],["stroke",c.colore],["stroke-width",c.spessore],["stroke-linecap","round"],["stroke-linejoin","round"]])t.setAttribute(k,v);
+  s.append(t);return s;
+}
+function trattoDa(n,p){
+  const m=penna.spessore/2+1,r=[1e9,1e9,-1e9,-1e9];
+  for(const [x,y] of p){r[0]=Math.min(r[0],x-m);r[1]=Math.min(r[1],y-m);r[2]=Math.max(r[2],x+m);r[3]=Math.max(r[3],y+m)}
+  return {uid:0,tipo:"tratto",pagina:n,rect:r,punti:p.map(([x,y])=>[+((x-r[0])/(r[2]-r[0])).toFixed(5),+((y-r[1])/(r[3]-r[1])).toFixed(5)]),...penna};
+}
+area.addEventListener("pointerdown",e=>{
+  const pag=e.target.closest(".pagina");if(modo!=="penna"||!pag||e.button||!e.isPrimary)return;
+  e.preventDefault();finisciScrittura();document.activeElement?.blur();if(scelto!==null)scegli(null);
+  const n=+pag.dataset.n,R=pag.getBoundingClientRect(),P=doc.pagine[n],q=document.createElement("div");q.className="ogg tratto";pag.append(q);
+  const punto=v=>[Math.max(0,Math.min(P.w,(v.clientX-R.left)/scala)),Math.max(0,Math.min(P.h,(v.clientY-R.top)/scala))],p=[punto(e)];
+  const mostra=()=>{const c=trattoDa(n,p);posa(q,c.rect);q.replaceChildren(disegnoTratto(c))};mostra();
+  const muovi=v=>{
+    if(v.pointerId!==e.pointerId)return;
+    const tutti=v.getCoalescedEvents?.()||[];
+    for(const w of tutti.length?tutti:[v]){const a=punto(w),b=p.at(-1);if(Math.hypot(a[0]-b[0],a[1]-b[1])>.6&&p.length<5000)p.push(a)}
+    mostra();
+  };
+  const su=v=>{
+    if(v.pointerId!==e.pointerId)return;
+    removeEventListener("pointermove",muovi);removeEventListener("pointerup",su);removeEventListener("pointercancel",su);q.remove();
+    if(v.type==="pointercancel")return;
+    const c=trattoDa(n,p);c.uid=prossimo++;oggetti.push(c);scelto=c.uid;pannelloFiligrana=false;fatto(c);
+  };
+  addEventListener("pointermove",muovi);addEventListener("pointerup",su);addEventListener("pointercancel",su);
 });
 area.addEventListener("dblclick",e=>{const og=e.target.closest(".ogg"),c=og&&trova(+og.dataset.uid);if(c?.tipo==="testo"&&!scrivendo)scrivi(c)});
 const ICONE={"testo": "<path d=\"M5 7V4h14v3M12 4v16M9 20h6\"/>", "copia": "<rect x=\"9\" y=\"9\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1\"/>", "duplica": "<rect x=\"9\" y=\"9\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1\"/>", "grassetto": "<path d=\"M7 4h6a4 4 0 0 1 0 8H7zM7 12h7a4 4 0 0 1 0 8H7z\"/>", "corsivo": "<path d=\"M10 4h8M6 20h8M14 4l-4 16\"/>", "ripristina": "<path d=\"M4 12a8 8 0 1 0 3-6.2L4 8M4 3v5h5\"/>", "cestino": "<path d=\"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5\"/>", "gomma": "<path d=\"M8 20h13M5 14.5 14 5.5a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L11.5 20H8l-3-3a1.8 1.8 0 0 1 0-2.5zM9.5 10l6 6\"/>", "livelli": "<path d=\"m12 3 9 5-9 5-9-5zM3 13l9 5 9-5\"/>", "immagine": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"8.5\" cy=\"9.5\" r=\"1.5\"/><path d=\"m21 16-5-5-9 9\"/>", "tutte": "<rect x=\"8\" y=\"3\" width=\"12\" height=\"14\" rx=\"1.5\"/><path d=\"M4 7v13a1 1 0 0 0 1 1h11\"/>", "firma": "<path d=\"M3 20h18M4 15c3-8 6-11 7-9s-4 9-1 9 3-4 5-4 0 3 2 3 2-1 3-2\"/>", "goccia": "<path d=\"M12 3s6.5 6.6 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 9.6 12 3 12 3z\"/>", "annulla": "<path d=\"M9 14 4 9l5-5M4 9h10a5.5 5.5 0 0 1 0 11h-3\"/>", "ripeti": "<path d=\"m15 14 5-5-5-5M20 9H10a5.5 5.5 0 0 0 0 11h3\"/>", "zoom": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m21 21-5-5M8 11h6M11 8v6\"/>", "occhio": "<path d=\"M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "scarica": "<path d=\"M12 3v12M7 10l5 5 5-5M4 20h16\"/>", "matita": "<path d=\"m4 20 1-5L16 4l4 4L9 19zM13.5 6.5l4 4\"/>", "estrai": "<path d=\"M13 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3M13 3l6 6M13 3v6h6M10 14h11M18 11l3 3-3 3\"/>", "ritaglia": "<path d=\"M7 2v15h15M2 7h15v15\"/>", "sopra": "<path d=\"M12 20V5M6 11l6-6 6 6\"/>", "sotto": "<path d=\"M12 4v15M6 13l6 6 6-6\"/>"};
@@ -1186,10 +1230,10 @@ function pannello(){
   }
   if(!c)return;
   const T=c.tipo,testo=T==="riga"||T==="testo";
-  $("p_titolo").textContent={riga:"Testo del PDF",testo:"Testo aggiunto",figura:"Immagine del PDF",immagine:"Immagine aggiunta",firma:"Firma",evidenzia:"Evidenziatore",riquadro:"Riquadro",cancella:"Zona cancellata"}[c.firma?"firma":T]+" · pagina "+(c.pagina+1);
+  $("p_titolo").textContent={riga:"Testo del PDF",testo:"Testo aggiunto",figura:"Immagine del PDF",immagine:"Immagine aggiunta",firma:"Firma",evidenzia:"Evidenziatore",riquadro:"Riquadro",tratto:"Penna",cancella:"Zona cancellata"}[c.firma?"firma":T]+" · pagina "+(c.pagina+1);
   avvisa(c);
   $("g_testo").hidden=!testo;$("g_riga").hidden=T!=="riga";$("g_nuovo").hidden=T!=="testo";$("g_misure").hidden=testo||(T==="figura"&&!originale(c).sposta);$("g_immagine").hidden=T!=="immagine";
-  $("g_opacita").hidden=!["testo","immagine"].includes(T);$("g_riquadro").hidden=T!=="riquadro";$("g_colore").hidden=!["evidenzia","cancella"].includes(T);
+  $("g_opacita").hidden=!["testo","immagine"].includes(T);$("g_riquadro").hidden=T!=="riquadro";$("g_colore").hidden=!["evidenzia","cancella","tratto"].includes(T);$("g_spesso").hidden=T!=="tratto";
   $("g_posto").hidden=!["testo","immagine","figura"].includes(T)||(T==="figura"&&!originale(c).sposta);$("g_ripeti").hidden=!["testo","immagine"].includes(T)||ordine.length<2;$("p_originale").hidden=!["riga","figura"].includes(T);
   if(testo){
     const o=T==="riga"&&originale(c).originale,per=$("t_font").querySelector('[value="originale"]');per?.remove();
@@ -1205,6 +1249,7 @@ function pannello(){
   if(!$("g_opacita").hidden){$("o_opacita").value=c.opacita;$("o_opacita_v").textContent=c.opacita+"%"}
   if(T==="riquadro"){$("r_colore").value=c.colore;$("r_spessore").value=c.spessore;$("r_pieno").checked=!!c.riempi;$("r_riempi").hidden=!c.riempi;if(c.riempi)$("r_riempi").value=c.riempi}
   if(!$("g_colore").hidden){$("c_colore").value=c.colore;$("c_etichetta").textContent=T==="cancella"?"Colore lasciato al suo posto":"Colore"}
+  if(T==="tratto"){$("c_spessore").value=c.spessore;$("c_spessore_v").textContent=String(c.spessore).replace(".",",")+" pt"}
   if(!$("g_ripeti").hidden)$("o_ripeti").value=c.ripeti;
 }
 function cambia(fn,fine=true){
@@ -1234,7 +1279,8 @@ $("r_colore").oninput=()=>cambia(c=>c.colore=$("r_colore").value,false);$("r_col
 $("r_spessore").onchange=()=>cambia(c=>c.spessore=Math.max(0,Math.min(20,+$("r_spessore").value||0)));
 $("r_pieno").onchange=()=>cambia(c=>c.riempi=$("r_pieno").checked?"#fff3c4":null);
 $("r_riempi").oninput=()=>cambia(c=>c.riempi=$("r_riempi").value,false);$("r_riempi").onchange=registra;
-$("c_colore").oninput=()=>cambia(c=>c.colore=$("c_colore").value,false);$("c_colore").onchange=registra;
+$("c_colore").oninput=()=>cambia(c=>{c.colore=$("c_colore").value;if(c.tipo==="tratto")penna.colore=c.colore},false);$("c_colore").onchange=registra;
+$("c_spessore").oninput=()=>cambia(c=>penna.spessore=c.spessore=+$("c_spessore").value,false);$("c_spessore").onchange=registra;
 document.querySelectorAll("[data-posto]").forEach(b=>b.onclick=()=>{
   const [a,v]=b.dataset.posto.split(",").map(Number);
   cambia(c=>{
@@ -1287,7 +1333,7 @@ async function lavora(bottone,fn,formato,estrai){
   if(salvataggio)return;
   let libera;
   salvataggio=new Promise(r=>{libera=r});
-  bottone.disabled=true;avviso("avviso",formato?`⏳ Preparo il file ${formato==="docx"?"Word":"Excel"}…${ordine.some(n=>doc.pagine[n].scansione)?" Ci sono pagine scansionate: per leggerle servono circa 10 secondi l'una.":""}`:"⏳ Preparo il PDF…");
+  bottone.disabled=true;avviso("avviso",formato?`⏳ Preparo il file ${{docx:"Word",xlsx:"Excel",txt:"di testo"}[formato]}…${ordine.some(n=>doc.pagine[n].scansione)?" Ci sono pagine scansionate: per leggerle servono circa 10 secondi l'una.":""}`:"⏳ Preparo il PDF…");
   try{await fn(await creaPDF(formato,estrai))}catch(e){avviso("errore",esc(e.message))}
   finally{bottone.disabled=false;salvataggio=null;libera()}
 }
@@ -1509,7 +1555,7 @@ menuE.querySelectorAll("button").forEach(b=>b.onclick=()=>{
     if(formato==="xlsx"&&!info.tabelle)note.push("non ho trovato tabelle con le linee: ho incolonnato il testo, ricontrollalo");
     if(info.scansioni?.length)note.push(`${dove(info.scansioni)}: scansione letta con l'OCR, rileggi il testo`);
     if(info.vuote?.length)note.push(`${dove(info.vuote)}: nessun testo da leggere`);
-    avviso(note.length?"avviso":"ok",`✅ <b>${esc(nome)}</b> è nella cartella Download.${info.tabelle?` Tabelle: ${info.tabelle}.`:""}${note.length?" ⚠ "+esc(note.join(" · "))+".":" Dai un'occhiata all'impaginazione: nei PDF più complicati può servire un ritocco."}`);
+    avviso(note.length?"avviso":"ok",`✅ <b>${esc(nome)}</b> è nella cartella Download.${info.tabelle?` Tabelle: ${info.tabelle}.`:""}${note.length?" ⚠ "+esc(note.join(" · "))+".":formato==="txt"?"":" Dai un'occhiata all'impaginazione: nei PDF più complicati può servire un ritocco."}`);
   },formato);
 });
 $("crea").onclick=()=>lavora($("crea"),({blob,nome,foto,info})=>{
@@ -1540,6 +1586,8 @@ window.lavoroBozza={tipo:"modifica",id:()=>doc?.id,nome:()=>doc.nome,file:()=>pd
   }};
 </script>
 <script src="/aspetto.js"></script>
+<script src="/firma.js"></script>
+<script>firmaAMano(f=>{const id="i"+numeroImmagine++;immagini[id]={...f,altra:null};elencoFirme.push(id);usaFirma(id)})</script>
 <script src="/bozze.js"></script>
 <script src="/schermo.js"></script>
 <script src="/interfaccia.js"></script>
