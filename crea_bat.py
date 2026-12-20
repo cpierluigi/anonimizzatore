@@ -145,9 +145,10 @@ LEGGIMI = """ANONIMIZZATORE PERSONALE (copia del prof, fuori dal corso)
 Doppio clic su AVVIA.bat. Si apre il browser su http://127.0.0.1:8771
 (la prima volta su un PC nuovo parte da solo INSTALLA.bat: serve internet una volta).
 Al primo avvio compare l'icona «Anonimizzatore» (lo scudo) sul Desktop e nel menu Start: da li' in poi
-basta quella, senza entrare in questa cartella. Se la cancelli non torna da sola.
+basta quella, senza entrare in questa cartella. Se la cancelli non torna da sola: la rimetti dal logo, in «Informazioni».
 Il programma lavora senza finestre aperte. Per spegnerlo: pulsante «⏻ Chiudi il programma»
-in alto a destra in ogni pagina. Se lo riapri mentre e' acceso, si apre solo il browser.
+in alto a destra in ogni pagina. Il logo in alto a sinistra apre il menu con informazioni, novita',
+guida e aggiornamenti. Se lo riapri mentre e' acceso, si apre solo il browser.
 Se qualcosa non va: AVVIA_CON_FINESTRA.bat mostra i messaggi e gli errori
 (che finiscono comunque anche in %LOCALAPPDATA%\\Anonimizzatore_personale\\registro.txt).
 
@@ -189,7 +190,7 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
    - PDF -> IMMAGINI: ogni pagina diventa un JPG o PNG (zip se sono piu' pagine).
    Le foto .HEIC dell'iPhone vanno prima salvate come JPG.
 
-6) 🔄 AGGIORNAMENTI (http://127.0.0.1:8771/aggiornamenti)
+6) 🔄 AGGIORNAMENTI (clic sul logo in alto, poi «Aggiornamenti»)
    - «Controlla adesso» cerca versioni nuove del programma e dei componenti
      (internet solo in quel momento, nessun documento esce dal PC);
    - «Aggiorna tutto» le installa: il programma si chiude, salva una copia dei file che

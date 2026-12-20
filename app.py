@@ -121,7 +121,7 @@ class Gestore(BaseHTTPRequestHandler):
                                '<rect width="32" height="32" rx="7" fill="#11263d"/>'
                                '<path d="M6 26L14 6H18L26 26H21L19 21H13L11 26Z M15 17H17L16 13Z" '
                                'fill="#48dfc7" fill-rule="evenodd"/></svg>', "image/svg+xml")
-        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/firma.js", "/interfaccia.css"):
+        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/firma.js", "/menu.js", "/interfaccia.css"):
             try:
                 return self._invia(200, (QUI / url.path[1:]).read_bytes(),
                                    ("text/css" if url.path.endswith(".css") else "text/javascript") + "; charset=utf-8")
@@ -152,6 +152,16 @@ class Gestore(BaseHTTPRequestHandler):
             self._json(200, documenti.carica_liste())
         elif url.path == "/bozze":
             self._json(200, bozze.elenco(parse_qs(url.query).get("tipo", [None])[0]))
+        elif url.path == "/info":
+            if not self._dalla_pagina():
+                return self._json(403, {"errore": "Richiesta non valida."})
+            testi = {}
+            for voce, f in (("novita", "NOVITA.md"), ("guida", "LEGGIMI.txt")):
+                try:
+                    testi[voce] = (QUI / f).read_text(encoding="utf-8-sig")
+                except OSError:
+                    testi[voce] = ""
+            self._json(200, {"versione": VERSIONE, "cartella": str(QUI), **testi})
         elif url.path == "/lingue":
             self._json(200, lingue_ocr.elenco())
         else:
@@ -203,6 +213,12 @@ class Gestore(BaseHTTPRequestHandler):
                 mime = "application/pdf" if nome.lower().endswith(".pdf") else \
                     "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                 return self._file(dati, nuovo_nome, mime, rimasti)
+            if self.path == "/icona":
+                if not self._dalla_pagina():
+                    return self._json(403, {"errore": "Richiesta non valida."})
+                fatto = collegamento.crea(forza=True)
+                return self._json(200, {"messaggio": "Fatto: l’icona è sul Desktop e nel menu Start." if len(fatto) == 2 else
+                                        "Icona creata solo in parte: guarda sul Desktop e nel menu Start." if fatto else "Non sono riuscito a creare l’icona."})
             if self.path == "/sblocca/analizza":
                 return self._json(200, sblocca.analizza(self._nome(), self._leggi_o_errore()))
             if self.path == "/sblocca":

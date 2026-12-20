@@ -29,7 +29,7 @@ class Server(unittest.TestCase):
         self.assertEqual(json.loads(self.p.chiedi("/schermo", {"titolo": "Modifica PDF"}, X_Anonimizzatore="1")[2]), {"premuto": False})
 
     def test_pagine(self):
-        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/aggiornamenti", "/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/firma.js", "/interfaccia.css"):
+        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/aggiornamenti", "/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/firma.js", "/menu.js", "/interfaccia.css"):
             codice, _, corpo = self.p.chiedi(x)
             self.assertEqual(codice, 200, x)
             self.assertGreater(len(corpo), 1000, x)
@@ -49,6 +49,15 @@ class Server(unittest.TestCase):
         self.assertEqual(self.p.chiedi("/sblocca", chiuso, X_Nome="a.pdf", X_Password="segreta")[0], 403)      # solo dalla nostra pagina
         self.assertIn("sbagliata", json.loads(self.p.chiedi("/sblocca", chiuso, X_Nome="a.pdf", X_Password="no", **NOSTRA)[2])["errore"])
         self.assertEqual(self.p.chiedi("/sblocca", chiuso, X_Nome="a.pdf", X_Password="segreta", **NOSTRA)[2][:5], b"%PDF-")
+
+    def test_menu_del_programma(self):
+        self.assertEqual(self.p.chiedi("/info")[0], 403)
+        self.assertEqual(self.p.chiedi("/icona", b"")[0], 403)
+        r = json.loads(self.p.chiedi("/info", **NOSTRA)[2])
+        self.assertEqual(r["versione"], VERSIONE)
+        self.assertIn(f"**Versione {VERSIONE}**", r["novita"])
+        self.assertIn("ANONIMIZZA", r["guida"])
+        self.assertIn("Non sono riuscito", json.loads(self.p.chiedi("/icona", b"", **NOSTRA)[2])["messaggio"])      # nelle prove il Desktop vero non si tocca
 
     def test_file_del_programma_non_si_leggono(self):
         for x in ("/app.py", "/bozze.py", "/liste_personali.json", "/../app.py", "/..%2Fapp.py"):

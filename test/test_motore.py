@@ -32,6 +32,8 @@ class Icona(unittest.TestCase):
                 self.assertEqual(collegamento.crea(), ["Desktop", "Programs"])
                 self.assertEqual(legge(), f"{collegamento.QUI / 'AVVIA.bat'}|{t / 'Anonimizzatore_personale' / 'icona.ico'},0")
                 icona.unlink()
+                self.assertEqual(collegamento.crea(forza=True), ["Desktop", "Programs"])     # chiesta dal menu: torna
+                icona.unlink()
                 self.assertEqual(collegamento.crea(), [])                      # cancellata: non torna
                 self.assertFalse(icona.exists())
                 with mock.patch.object(collegamento, "QUI", altra):            # Programs porta alla prima copia, che c'e' ancora

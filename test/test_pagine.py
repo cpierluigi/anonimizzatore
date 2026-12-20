@@ -89,6 +89,40 @@ class Pagine(unittest.TestCase):
             self.assertGreater(s.js("document.body.innerText.length"), 100, x)
             self.assertTrue(s.js("document.documentElement.scrollWidth<=innerWidth+1"), x)
 
+    def test_menu_sempre_uguale(self):
+        posti = {}
+        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/aggiornamenti"):
+            s = self.apri(x)
+            for w in (1920, 1400, 1280):
+                s.fai("Emulation.setDeviceMetricsOverride", width=w, height=2500, deviceScaleFactor=1, mobile=False)      # alta: senza barra di scorrimento
+                time.sleep(.2)
+                posti.setdefault(w, []).append(s.js("[document.querySelector('header').offsetHeight,...[...document.querySelectorAll('header nav a,header>button')].map(a=>Math.round(a.getBoundingClientRect().x))].join(' ')"))
+        for w, p in posti.items():
+            self.assertEqual(len(set(p)), 1, f"{w}: {p}")
+
+    def test_menu_del_logo(self):
+        s = self.apri("/comprimi")
+        s.clic("#logo")
+        s.aspetta("document.querySelector('#menuLogo').open&&document.querySelector('#menuLogo .ml_testa')")
+        s.clic("#menuLogo [data-voce=novita]")
+        s.aspetta("document.querySelector('#menuLogo h3 small')")
+        s.clic("#menuLogo [data-voce=guida]")
+        s.aspetta("document.querySelectorAll('#menuLogo details').length>10")
+        s.clic("#menuLogo [data-torna]")
+        self.assertFalse(s.js("document.querySelector('#menuLogo').open"))
+        s.clic("#logo")
+        s.clic("#menuLogo nav a")
+        s.aspetta("location.pathname==='/aggiornamenti'&&document.querySelector('#controlla')")
+
+    def test_stato_del_modello_solo_in_anonimizza(self):
+        s = self.apri("/")
+        self.assertTrue(s.js("!!document.querySelector('main .segni #stato')&&!document.querySelector('header #stato')"))
+        s.aspetta("document.body.dataset.modello==='errore'")                 # nelle prove il modello non c'e'
+        s.js("statoModello('⏳','Caricamento del modello…')")
+        self.assertTrue(s.js("$('attesa').offsetHeight>0&&getComputedStyle(document.querySelector('.lettura')).animationName==='leggi'"))
+        s.js("pronto=true;statoModello('✅','Modello pronto')")
+        self.assertTrue(s.js("$('attesa').offsetHeight===0&&$('stato').innerText.includes('Modello pronto')"))
+
     def test_modifica_dall_inizio_alla_fine(self):
         s = self.apri("/modifica")
         s.file("#file", self.dir / "lettera.pdf")

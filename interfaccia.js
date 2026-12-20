@@ -9,8 +9,6 @@ h.innerHTML='<svg width="32" height="34" viewBox="0 0 32 34"><path fill="#48dfc7
 if(versione)h.append(versione);
 const page = location.pathname.slice(1) || 'home';
 document.body.classList.add(page==='unisci'?'pagine':page);
-const aggiornamenti = $('header nav a[href="/aggiornamenti"]');
-if(aggiornamenti) aggiornamenti.classList.add('update');
 for(const a of all('header nav a')) a.setAttribute('aria-label',a.title);
 const art=`<svg width="230" height="144" viewBox="0 0 260 168" aria-hidden="true">
 <defs>
@@ -19,17 +17,18 @@ const art=`<svg width="230" height="144" viewBox="0 0 260 168" aria-hidden="true
 <linearGradient id="mint" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#37e5c1"/><stop offset=".5" stop-color="#08b7a3"/><stop offset="1" stop-color="#00766f"/></linearGradient>
 <filter id="sh" x="-60%" width="220%" y="-50%" height="220%"><feDropShadow dx="0" dy="7" stdDeviation="6" flood-color="#174b60" flood-opacity=".2"/></filter>
 </defs>
-<g fill="none" stroke="#a3d8d6" stroke-dasharray="3 5"><ellipse cx="130" cy="92" rx="114" ry="38" transform="rotate(-20 130 92)"/><circle cx="126" cy="86" r="80" opacity=".6"/></g>
+<g class="orbite" fill="none" stroke="#a3d8d6" stroke-dasharray="3 5"><ellipse cx="130" cy="92" rx="114" ry="38" transform="rotate(-20 130 92)"/><circle cx="126" cy="86" r="80" opacity=".6"/></g>
 <path d="M48 43h12m-6-6v12M209 118h10m-5-5v10" stroke="#59c8bf" stroke-width="2.5" stroke-linecap="round"/><circle cx="222" cy="45" r="4" fill="#91d9d4"/><circle cx="32" cy="95" r="3" fill="#8cacc6"/>
 <g filter="url(#sh)"><rect x="78" y="29" rx="10" width="87" height="110" transform="rotate(-15 120 90)" fill="#49728f"/><rect x="78" y="26" width="87" height="110" rx="9" transform="rotate(-10 120 90)" fill="url(#fold)"/>
 <g transform="rotate(7 130 86)"><path d="M92 26q0-9 10-9h54l25 24v87q0 10-10 10h-69q-10 0-10-10Z" fill="url(#pap)" stroke="#d4e4ec"/><path d="M156 17v17q0 8 8 8h17" fill="#c1d9e7"/>
-<g stroke-linecap="round"><path d="M109 46h24M109 86h46M109 99h32M109 113h20" stroke="#b5cddb" stroke-width="5"/><path d="M110 60h51M110 74h31" stroke="#1b364f" stroke-width="8"/></g></g></g>
-<g filter="url(#sh)"><path d="M143 88l30-11 30 11v22q-1 26-30 39-30-14-30-39Z" fill="url(#mint)" stroke="#fff" stroke-width="3"/><path d="M173 82v61q25-13 25-35V92Z" fill="#007069" opacity=".15"/><path d="M160 111l9 9 17-19" fill="none" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
+<g stroke-linecap="round"><path d="M109 46h24M109 86h46M109 99h32M109 113h20" stroke="#b5cddb" stroke-width="5"/><path class="coperta" pathLength="1" d="M110 60h51" stroke="#1b364f" stroke-width="8"/><path class="coperta seconda" pathLength="1" d="M110 74h31" stroke="#1b364f" stroke-width="8"/></g><path class="lettura" d="M96 30h84" stroke="#12c9ae" stroke-width="3" stroke-linecap="round"/></g></g>
+<g class="scudo" filter="url(#sh)"><path d="M143 88l30-11 30 11v22q-1 26-30 39-30-14-30-39Z" fill="url(#mint)" stroke="#fff" stroke-width="3"/><path d="M173 82v61q25-13 25-35V92Z" fill="#007069" opacity=".15"/><path class="spunta" pathLength="1" d="M160 111l9 9 17-19" fill="none" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
 if($('#incolla')){
  document.body.classList.add('home');
  const card=$('main>.card'),zone=$('#zona');
- card.querySelector('h2').outerHTML='<div class="intro"><div><h2>Anonimizza un documento</h2><p>Individua i dati personali, controlla cosa nascondere e salva una copia protetta.</p></div><div class="local">'+lock+' Elaborazione locale</div></div>';
- zone.innerHTML=art+'<strong>Trascina qui il documento</strong><span>PDF, Word o testo · Fino a 40 MB</span><div class="pick">'+icon('M3 19v-14h7l2 3h9v3M3 19l3-8h16l-3 8z')+'Scegli file</div>';
+ card.querySelector('h2').outerHTML='<div class="intro"><div><h2>Anonimizza un documento</h2><p>Individua i dati personali, controlla cosa nascondere e salva una copia protetta.</p></div><div class="segni"><div class="local">'+lock+' Elaborazione locale</div></div></div>';
+ card.querySelector('.segni').prepend($('#stato'));
+ zone.innerHTML=art+'<strong>Trascina qui il documento</strong><span>PDF, Word o testo · Fino a 40 MB</span><span id="attesa">Sto preparando l’intelligenza artificiale: di solito meno di un minuto.</span><div class="pick">'+icon('M3 19v-14h7l2 3h9v3M3 19l3-8h16l-3 8z')+'Scegli file</div>';
  const paste=$('#incolla').parentElement;
  paste.classList.add('paste');paste.insertAdjacentHTML('afterbegin','<div class="cap">'+icon('M8 5H5v16h14V5h-3M9 3h6v4H9zM8 12h8m-8 4h5',21)+'Incolla un testo</div>');
  $('#incolla').placeholder='Scrivi o incolla qui un’email, un verbale o un messaggio…';
