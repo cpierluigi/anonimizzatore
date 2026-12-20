@@ -111,6 +111,22 @@ class Gestore(BaseHTTPRequestHandler):
         except (UnicodeDecodeError, json.JSONDecodeError):
             raise ValueError("Richiesta non valida: ricarica la pagina e riprova.")
 
+    def parse_request(self):
+        """Prima di tutto: le richieste mandate da un altro sito aperto nel browser non passano, qualunque cosa chiedano
+        (spegnere il programma, cambiare le liste...). Il browser scrive sempre da dove vengono, la pagina non puo' mentire."""
+        if not super().parse_request():
+            return False
+        porta = self.server.server_port
+        nostri = (f"127.0.0.1:{porta}", f"localhost:{porta}")
+        origine = self.headers.get("Origin")
+        # i link da un'altra pagina web al programma restano possibili: si apre la pagina e basta
+        if self.headers.get("Host", nostri[0]) in nostri and (origine is None or origine in [f"http://{x}" for x in nostri]) \
+                and (self.command == "GET" or self.headers.get("Sec-Fetch-Site") in (None, "same-origin", "none")):
+            return True
+        self.close_connection = True
+        self._json(403, {"errore": "Richiesta non valida."})
+        return False
+
     def do_GET(self):
         url = urlparse(self.path)
         pagine = {"/": "anonimizza.html", "/comprimi": "comprimi.html", "/aggiornamenti": "aggiornamenti.html",

@@ -37,6 +37,16 @@ class Server(unittest.TestCase):
                 self.assertEqual(corpo.count(f">v{VERSIONE}</small></h1>".encode()), 1, x)
         self.assertEqual(json.loads(self.p.chiedi("/stato")[2])["versione"], VERSIONE)
 
+    def test_altri_siti_non_comandano(self):
+        nostro = f"http://127.0.0.1:{self.p.porta}"
+        for altro in ({"Origin": "https://sito.example"}, {"Origin": "null"}, {"Host": "sito.example"}, {"Sec_Fetch_Site": "cross-site"}):
+            for x in ("/chiudi", "/modifica/crea"):        # niente prove su /liste: sono quelle vere
+                self.assertEqual(self.p.chiedi(x, {}, **altro)[0], 403, (x, altro))
+        self.assertEqual(self.p.chiedi("/liste", Host="sito.example")[0], 403)
+        self.assertEqual(self.p.chiedi("/", Sec_Fetch_Site="cross-site")[0], 200)            # un link al programma si apre
+        self.assertEqual(self.p.chiedi("/liste", Origin=nostro)[0], 200)                      # e il programma e' ancora acceso
+        self.assertEqual(self.p.chiedi("/modifica/crea", {"id": "0" * 12, "oggetti": []}, Origin=nostro, Sec_Fetch_Site="same-origin")[0], 200)
+
     def test_password(self):
         import base64
         chiuso = finti.protetto("segreta")

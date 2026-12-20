@@ -141,7 +141,8 @@ def _analizza_docx(dati):
     cp = docx.Document(io.BytesIO(dati)).core_properties
     for nome, val in (("Autore", cp.author), ("Ultima modifica di", cp.last_modified_by), ("Titolo", cp.title),
                       ("Oggetto", cp.subject), ("Parole chiave", cp.keywords), ("Commenti nelle proprietà", cp.comments),
-                      ("Categoria", cp.category), ("Stato", cp.content_status)):
+                      ("Categoria", cp.category), ("Stato", cp.content_status),
+                      ("Identificatore", cp.identifier), ("Versione", cp.version)):
         if val:
             trovati.append({"cosa": nome, "valore": _breve(val)})
     if cp.revision and cp.revision > 1:

@@ -1,5 +1,8 @@
 # Novità dell’Anonimizzatore
 
+- **Versione 1.5.3**: Anonimizza toglie i dati anche da dove non si vedono. Nei PDF: segnalibri, link, livelli spenti, testo fuori dal ritaglio, descrizioni dei campi e delle figure. Nei Word: proprietà, testo cancellato nelle revisioni, testo alternativo, grafici e SmartArt. Se ne resta uno, il controllo finale te lo dice.
+- Una zona coperta a mano toglie anche il campo compilato e il commento che ci stanno sotto.
+- Le copie automatiche scadute dopo 7 giorni non si aprono più in nessun modo. Un altro sito aperto nel browser non può comandare il programma. La disinstallazione lascia i tuoi documenti salvati nella cartella del programma.
 - **Versione 1.5.2**: il logo in alto ora è un menu, con Informazioni, Novità, Guida e Aggiornamenti. Da lì puoi anche rimettere l’icona sul Desktop.
 - Il menu degli strumenti è uguale in tutte le pagine. Lo stato del modello ora sta solo dentro Anonimizza, con un disegno animato mentre si carica.
 - **Versione 1.5.1**: al primo avvio compare l’icona «Anonimizzatore», con lo scudo, sul Desktop e nel menu Start. Non serve più cercare AVVIA.bat nella cartella. Se la cancelli non torna da sola.

@@ -25,6 +25,7 @@ import uuid
 from pathlib import Path
 
 import lingue_ocr
+import nascosti
 import regole_privacy
 import spezza_testo
 
@@ -142,13 +143,15 @@ def _immagini_da_leggere(pagina):
     import pymupdf
     pagina_area = abs(pagina.rect)
     parole = pagina.get_text("words")
+    foglio = pagina.rect * pagina.derotation_matrix     # nelle pagine ruotate le immagini hanno le misure del foglio diritto
+    foglio.normalize()
     out = []
     try:
         info = pagina.get_image_info()
     except Exception:
         return out
     for i in info:
-        r = pymupdf.Rect(i["bbox"]) & pagina.rect
+        r = pymupdf.Rect(i["bbox"]) & foglio
         if r.is_empty or r.width < 60 or r.height < 20 or abs(r) < 0.02 * pagina_area:
             continue
         if min(i.get("width", 0), i.get("height", 0)) < 40:       # immagine minuscola ingrandita: niente testo leggibile
@@ -261,6 +264,11 @@ def estrai(nome, dati, lavoro=None):
             if doc.needs_pass:
                 raise ValueError("Il PDF è protetto da password: riaprilo e scrivi la password.")
             pagine = []
+            spenti = nascosti.livelli_spenti(dati)
+            if spenti and lavoro is not None:
+                lavoro["avvisi"].append("Il PDF ha livelli spenti, che non si vedono ma si possono riaccendere: "
+                                        "ho cercato i dati anche lì, ma controlla quei livelli prima di condividerlo.")
+            nascosti.accendi_livelli(doc)
             for n, p in enumerate(doc):
                 if lavoro is not None:
                     lavoro["pagine_lette"] = n
@@ -576,6 +584,18 @@ def _colonne_di_nomi(lavoro):
                 _aggiungi(lavoro, t, "PERSONA", "colonna", n)
 
 
+def _fuori_pagina(lavoro):
+    """[(pagina, testo)] delle parti che non sono il testo della pagina (vedi nascosti.py)."""
+    if lavoro["tipo"] == "pdf":
+        import pymupdf
+        with pymupdf.open(stream=lavoro["dati"], filetype="pdf") as doc:
+            return nascosti.testi_pdf(doc)
+    if lavoro["tipo"] == "docx":
+        # il testo com'era prima delle revisioni unisce parole tolte e rimaste: serve per cercare, non per scoprire dati nuovi
+        return [(1, t) for dove, t, _ in nascosti.testi_docx(lavoro["dati"]) if "prima delle revisioni" not in dove]
+    return []
+
+
 def _lavora(lavoro, modello, blocco_modello):
     try:
         pagine = estrai(lavoro["nome"], lavoro["dati"], lavoro)
@@ -588,6 +608,11 @@ def _lavora(lavoro, modello, blocco_modello):
         # le regole (email, IBAN, codice fiscale...) sulla pagina INTERA: un dato a cavallo tra due pezzi
         # da 2500 caratteri verrebbe spezzato e non riconosciuto
         for pagina, testo in enumerate(pagine, 1):
+            for tipo, valore in regole_privacy.oscura(testo)[1]:
+                _aggiungi(lavoro, valore, ETICHETTE.get(tipo, tipo), "regole", pagina)
+        # lo stesso per quello che non si vede sulla pagina: commenti, campi, link, segnalibri, proprieta'
+        fuori = _fuori_pagina(lavoro)
+        for pagina, testo in fuori:
             for tipo, valore in regole_privacy.oscura(testo)[1]:
                 _aggiungi(lavoro, valore, ETICHETTE.get(tipo, tipo), "regole", pagina)
         for pagina, pezzo in pezzi:
@@ -635,6 +660,7 @@ def _lavora(lavoro, modello, blocco_modello):
             pag = [n for n, t in enumerate(pagine, 1) if rx.search(t) or
                    any(_frammenti_ocr(_parole_pagina(None, ws), parola)
                        for ws in (lavoro["ocr"].get(n-1), lavoro.get("ocr_img", {}).get(n-1)) if ws)]
+            pag += sorted({n for n, t in fuori if rx.search(t)} - set(pag))
             if pag:
                 for n in pag:
                     _aggiungi(lavoro, parola, "LISTA", "lista", n)
@@ -1012,6 +1038,8 @@ def _crea_pdf(dati, elementi, ocr, testo_semplice=False, zone=None, ocr_img=None
     usati = _Usati()
     zone = zone or {}
     ocr_img = ocr_img or {}
+    livelli = nascosti.accendi_livelli(doc)
+    nascosti.togli_link(doc, elementi)           # prima delle cancellazioni: dopo, i link sopra i dati non ci sono piu'
     for n, pagina in enumerate(doc):
         if n not in ocr:
             # rimedio al difetto di PyMuPDF 2.x che fa scivolare il testo dopo una cancellazione
@@ -1085,6 +1113,9 @@ def _crea_pdf(dati, elementi, ocr, testo_semplice=False, zone=None, ocr_img=None
         pagina.apply_redactions(
             images=pymupdf.PDF_REDACT_IMAGE_PIXELS if (n in ocr or zone_qui or pixel_da_togliere) else pymupdf.PDF_REDACT_IMAGE_NONE,
             graphics=pymupdf.PDF_REDACT_LINE_ART_REMOVE_IF_TOUCHED if zone_qui else pymupdf.PDF_REDACT_LINE_ART_REMOVE_IF_COVERED)
+        nascosti.togli_fuori_pagina(pagina)
+        if zone_qui:
+            nascosti.togli_sotto(doc, pagina, zone_qui)
         for r in zone_qui:
             pagina.draw_rect(r, color=None, fill=(0, 0, 0), overlay=True)
         for r, sostituto in scritte:
@@ -1102,6 +1133,8 @@ def _crea_pdf(dati, elementi, ocr, testo_semplice=False, zone=None, ocr_img=None
         doc.del_xml_metadata()
     except Exception:
         pass
+    nascosti.pulisci_pdf(doc, elementi, usati)
+    nascosti.rimetti_livelli(doc, livelli)
     # salvataggio in due passi: evita il difetto di MuPDF che rovina i riferimenti (errore in altri lettori PDF)
     import salva_pdf
     buf = salva_pdf.salva(doc, clean=True)
@@ -1156,6 +1189,7 @@ def _testi_docx(dati):
                 t = "".join(s for _, s in _pezzi_paragrafo(p))
                 if t.strip():
                     righe.append(t)
+        righe += nascosti.testi_figure(z)
     return righe
 
 
@@ -1201,20 +1235,21 @@ def _crea_docx(dati, elementi):
     uscita = io.BytesIO()
     with zipfile.ZipFile(uscita, "w", zipfile.ZIP_DEFLATED) as z:
         for info in sorgente.infolist():
+            if info.filename.startswith("docProps/thumbnail"):
+                continue                         # la miniatura e' una foto della prima pagina, coi dati
             contenuto = sorgente.read(info.filename)
             if _PARTI_WORD.match(info.filename):
                 radice = etree.fromstring(contenuto)
                 for p in list(radice.iter(_W + "p")):
                     _sostituisci_paragrafo(p, elementi, usati)
-                # testo cancellato ma ancora dentro (revisioni) e codici dei campi (es. HYPERLINK "mailto:...")
-                for el in list(radice.iter(_W + "delText", _W + "instrText")):
-                    if el.text:
-                        el.text = _sostituisci(el.text, elementi, usati)
+                # testo cancellato ma ancora dentro (revisioni), codici dei campi (es. HYPERLINK "mailto:..."), testo alternativo…
+                nascosti.pulisci_parte(radice, info.filename, elementi, usati)
                 _togli_autori(radice)
                 contenuto = etree.tostring(radice, xml_declaration=True, encoding="UTF-8", standalone=True)
             elif info.filename.startswith("word/") and info.filename.endswith(".xml"):
-                # altre parti (people.xml, ...): solo i nomi degli autori
+                # altre parti (people.xml, grafici, SmartArt, impostazioni…)
                 radice = etree.fromstring(contenuto)
+                nascosti.pulisci_parte(radice, info.filename, elementi, usati)
                 _togli_autori(radice)
                 contenuto = etree.tostring(radice, xml_declaration=True, encoding="UTF-8", standalone=True)
             elif info.filename == "docProps/app.xml":
@@ -1223,19 +1258,22 @@ def _crea_docx(dati, elementi):
                 for el in radice:
                     if etree.QName(el).localname in ("Company", "Manager"):
                         el.text = ""
+                nascosti.pulisci_parte(radice, info.filename, elementi, usati)
                 contenuto = etree.tostring(radice, xml_declaration=True, encoding="UTF-8", standalone=True)
-            elif info.filename.startswith("word/_rels/") and info.filename.endswith(".rels"):
+            elif info.filename.endswith(".rels"):
                 # indirizzi dei link (mailto:mario.rossi@..., pagine personali): se contengono un dato, si tolgono
                 radice = etree.fromstring(contenuto)
-                for rel in radice:
-                    destinazione = (rel.get("Target") or "")
-                    if rel.get("TargetMode") == "External" and any(e["testo"].lower() in destinazione.lower() for e in elementi):
-                        rel.set("Target", "#")
+                nascosti.pulisci_rels(radice, elementi, usati)
+                contenuto = etree.tostring(radice, xml_declaration=True, encoding="UTF-8", standalone=True)
+            elif nascosti._XML.match(info.filename) and info.filename != "docProps/core.xml":
+                radice = etree.fromstring(contenuto)     # proprieta' personalizzate, dati dei controlli
+                nascosti.pulisci_parte(radice, info.filename, elementi, usati)
                 contenuto = etree.tostring(radice, xml_declaration=True, encoding="UTF-8", standalone=True)
             z.writestr(info, contenuto)
     doc = docx.Document(io.BytesIO(uscita.getvalue()))
     cp = doc.core_properties
     cp.author = cp.last_modified_by = cp.title = cp.subject = cp.comments = cp.keywords = ""
+    cp.category = cp.content_status = cp.identifier = cp.version = ""
     buf = io.BytesIO(); doc.save(buf)
     return buf.getvalue(), usati
 
@@ -1314,17 +1352,24 @@ def _controllo(dati, mime, nome, elementi, usati, lavoro, con_ocr, non_trovati):
                 trovati.setdefault(chiave, set()).add(pagina)
                 if dove_qui:
                     dove.setdefault(chiave, set()).add(dove_qui)
+
+    def segna(rimasti):
+        for e, dove_qui in rimasti:
+            chiave = e.get("parte_di") or e["testo"]
+            trovati.setdefault(chiave, set()).add(None)
+            dove.setdefault(chiave, set()).add(dove_qui)
     try:
         if mime == "application/pdf":
             import pymupdf
             da_ocr = set(lavoro.get("ocr", {})) | set(lavoro.get("ocr_img", {}))
             rapporto["da_ocr"] = len(da_ocr)
             with pymupdf.open(stream=dati, filetype="pdf") as d:
+                nascosti.accendi_livelli(d)
                 rapporto["pagine"] = len(d)
                 immagini = set(da_ocr)
                 for n in range(len(d)):
                     pagina = d[n]
-                    cerca(pagina.get_text(), n + 1)
+                    cerca(pagina.get_text(clip=pymupdf.INFINITE_RECT(), flags=pymupdf.TEXTFLAGS_TEXT & ~pymupdf.TEXT_MEDIABOX_CLIP), n + 1)
                     if pagina.get_image_info():
                         immagini.add(n)
                     if con_ocr and n in da_ocr and _ocr_pronto():
@@ -1352,8 +1397,10 @@ def _controllo(dati, mime, nome, elementi, usati, lavoro, con_ocr, non_trovati):
                     rapporto["avvisi"].append("Ricontrollo OCR incompleto.")
                 for pag, dove_qui, t in _testi_fuori_pagina(d):
                     cerca(t, pag, dove_qui)
+                segna(nascosti.cerca_pdf(d, elementi))
         elif "wordprocessingml" in mime:
             cerca("\n".join(_testi_docx(dati)), None)
+            segna(nascosti.cerca_docx(dati, elementi))
         else:
             cerca(dati.decode("utf-8", "ignore"), None)
     except Exception as ex:

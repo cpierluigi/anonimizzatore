@@ -146,6 +146,7 @@ def _prendi(id_, est):
         raise ValueError("Bozza non valida.")
     try:
         with _blocco:
+            _pulisci()                          # una copia scaduta non si apre, anche se l'elenco non e' stato ancora riletto
             return _leggi(_cartella() / (id_ + est))
     except OSError:
         raise ValueError("Questa copia non c'è più oppure non si può leggere.")

@@ -92,6 +92,162 @@ class Anonimizza(unittest.TestCase):
             self.assertNotIn(dato, tutto)
 
 
+class Nascosti(unittest.TestCase):
+    """I dati che non si vedono sulla pagina: spariscono e, se restano, il controllo non da' il verde."""
+    E = "prova.inventata@example.com"
+
+    def crea(self, nome, dati, zone=None, atteso="ok"):
+        import documenti
+        with mock.patch.object(documenti, "carica_liste", return_value={"sempre": ["Zanzibarri"], "mai": []}):
+            id_ = documenti.avvia_analisi(nome, dati, None, None)
+            while not documenti.stato(id_)["finito"]:
+                time.sleep(.02)
+        s = documenti.stato(id_)
+        self.assertIsNone(s["errore"])
+        self.trovati = {t["testo"] for t in s["trovati"]}
+        fuori = documenti.crea(id_, [{"testo": t["testo"], "etichetta": t["etichetta"]} for t in s["trovati"]], {"zone": zone} if zone else None)[0]
+        c = documenti.controllo(id_)
+        if atteso:
+            self.assertEqual(c["esito"], atteso, c)
+        return fuori
+
+    def tutto(self, pdf):
+        """Ogni scritta del PDF, anche sui livelli spenti e fuori dal foglio."""
+        import nascosti
+        import pymupdf
+        with pymupdf.open(stream=pdf, filetype="pdf") as d:
+            interne = [t for _, _, _, ss in nascosti._gira_pdf(d) for _, t, _, _ in ss]
+            nascosti.accendi_livelli(d)
+            return "\n".join(interne + [p.get_text(clip=pymupdf.INFINITE_RECT(), flags=pymupdf.TEXTFLAGS_TEXT & ~pymupdf.TEXT_MEDIABOX_CLIP) for p in d])
+
+    def pulito(self, testo):
+        for x in ("inventata", "example.com", "Zanzibarri"):
+            self.assertNotIn(x, testo)
+
+    def documento(self):
+        import pymupdf
+        d = pymupdf.open(stream=finti.lettera(), filetype="pdf")
+        return d, d[0]
+
+    def test_pdf_parti_interne(self):
+        import pymupdf
+        d, p = self.documento()
+        d.set_toc([[1, f"Perché {self.E}", 2], [1, "Scheda di Zanzibarri", 1]])
+        p.insert_link({"kind": pymupdf.LINK_URI, "from": pymupdf.Rect(300, 300, 400, 320), "uri": "mailto:prova.inventata%40example.com?subject=ciao"})
+        p.insert_link({"kind": pymupdf.LINK_URI, "from": pymupdf.Rect(300, 400, 400, 420), "uri": "https://example.org/aiuto"})
+        w = pymupdf.Widget()
+        w.field_type, w.field_name, w.field_label, w.rect = pymupdf.PDF_WIDGET_TYPE_TEXT, "campo", f"Scrivi a {self.E}", pymupdf.Rect(72, 300, 200, 320)
+        p.add_widget(w)
+        x = d.get_new_xref()
+        d.update_object(x, "<</Type/StructElem/S/Figure/Alt(Foto di Zanzibarri)/ActualText<FEFF005A0061006E007A0069006200610072007200690020>>>")
+        d.xref_set_key(d.pdf_catalog(), "Prova", f"{x} 0 R")
+        c = p.get_contents()[0]
+        d.update_stream(c, d.xref_stream(c) + b"\n/Figure <</Alt (Ritratto di Zanzibarri)>> BDC 0 0 m EMC")
+        dati = d.tobytes()
+        self.assertIn("Ritratto di Zanzibarri", self.tutto(dati))
+        fuori = self.crea("a.pdf", dati)
+        self.assertIn(self.E, self.trovati)
+        self.pulito(self.tutto(fuori))
+        with pymupdf.open(stream=fuori, filetype="pdf") as d:
+            self.assertEqual([(t[2], t[1].split()[0]) for t in d.get_toc()], [(2, "Perché"), (1, "Scheda")])     # i segnalibri funzionano ancora
+            self.assertEqual([k["uri"] for k in d[0].get_links()], ["https://example.org/aiuto"])
+            self.assertTrue(next(d[0].widgets()).field_label.startswith("Scrivi a"))
+            self.assertIn("il preventivo scade domani", d[0].get_text())
+
+    def test_pdf_livello_spento(self):
+        import pymupdf
+        for scritta, nome in ((self.E, "strato"), ("niente", "Livello di Zanzibarri")):
+            d, p = self.documento()
+            p.insert_text((72, 300), scritta, oc=d.add_ocg(nome, on=False))
+            fuori = self.crea("a.pdf", d.tobytes(), atteso="controlla")          # si avvisa che ci sono livelli spenti
+            self.pulito(self.tutto(fuori))
+            with pymupdf.open(stream=fuori, filetype="pdf") as d:
+                self.assertEqual([g["on"] for g in d.get_ocgs().values()], [False])
+
+    def test_pdf_fuori_dal_ritaglio(self):
+        import pymupdf
+        for giro in (0, 90, 270):
+            d, p = self.documento()
+            p.insert_text((72, 700), f"Scrivi a {self.E}")
+            p.insert_text((900, 50), "Zanzibarri")
+            p.insert_image(pymupdf.Rect(300, 200, 500, 700), stream=finti.foto())
+            p.set_cropbox(pymupdf.Rect(0, 0, 595, 400))
+            p.set_rotation(giro)
+            prima = p.get_pixmap().samples
+            fuori = self.crea("a.pdf", d.tobytes(), atteso=None)             # c'e' un'immagine: con l'OCR chiede di guardarla
+            self.pulito(self.tutto(fuori))
+            with pymupdf.open(stream=fuori, filetype="pdf") as d:
+                self.assertIn("il preventivo scade domani", d[0].get_text())
+                self.assertEqual(len(prima), len(d[0].get_pixmap().samples))
+                self.assertLess(sum(a != b for a, b in zip(prima, d[0].get_pixmap().samples)) / len(prima), .01)      # si vede uguale
+
+    def test_zona_toglie_campi_e_commenti(self):
+        import pymupdf
+        for giro in (0, 90):
+            d, p = self.documento()
+            for nome, y, v in (("uno", 300, "RISERVATO"), ("due", 600, "resta")):
+                w = pymupdf.Widget()
+                w.field_type, w.field_name, w.field_value, w.rect = pymupdf.PDF_WIDGET_TYPE_TEXT, nome, v, pymupdf.Rect(72, y, 250, y + 20)
+                p.add_widget(w)
+            p.add_text_annot((100, 300), "RISERVATO nota")
+            p.add_freetext_annot(pymupdf.Rect(100, 300, 240, 318), "RISERVATO testo")
+            p.set_rotation(giro)
+            q = pymupdf.Rect(60, 290, 260, 330) * p.rotation_matrix
+            q.normalize()
+            zona = {"x0": q.x0 / p.rect.width, "x1": q.x1 / p.rect.width, "y0": q.y0 / p.rect.height, "y1": q.y1 / p.rect.height}
+            fuori = self.crea("a.pdf", d.tobytes(), {"0": [zona]}, "controlla")
+            self.assertNotIn("RISERVATO", self.tutto(fuori))
+            with pymupdf.open(stream=fuori, filetype="pdf") as d:
+                self.assertEqual([(w.field_name, w.field_value) for w in d[0].widgets()], [("due", "resta")])
+                self.assertEqual(list(d[0].annots()), [])
+
+    def test_il_controllo_se_ne_accorge(self):
+        """Se la pulizia non funzionasse, il controllo finale lo deve dire."""
+        import nascosti
+        d, p = self.documento()
+        d.set_toc([[1, f"Titolo {self.E}", 1]])
+        p.insert_text((72, 200), self.E)
+        with mock.patch.object(nascosti, "pulisci_pdf"):
+            self.crea("a.pdf", d.tobytes(), atteso="controlla")
+
+    def test_word_parti_interne(self):
+        import docx
+        d = docx.Document(io.BytesIO(finti.word()))
+        cp = d.core_properties
+        cp.identifier = cp.category = cp.version = cp.content_status = self.E
+        d.add_picture(io.BytesIO(finti.foto()))
+        d.add_paragraph("Testo normale che resta")
+        buf = io.BytesIO()
+        d.save(buf)
+        fuori = io.BytesIO()
+        W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+        with zipfile.ZipFile(buf) as z, zipfile.ZipFile(fuori, "w") as u:
+            for n in z.namelist():
+                x = z.read(n)
+                if n in ("customXml/item1.xml", "docProps/thumbnail.jpeg"):
+                    continue
+                if n == "word/document.xml":
+                    x = x.replace(b"<pic:cNvPr ", b'<pic:cNvPr descr="Foto di Zanzibarri" ', 1)
+                    nuovo = (f'<w:p {W}><w:bookmarkStart w:id="77" w:name="Scheda_Zanzibarri"/><w:bookmarkEnd w:id="77"/><w:r><w:t>Scrivi </w:t></w:r>'
+                             '<w:del w:id="1" w:author="x"><w:r><w:delText>prova.inven</w:delText></w:r></w:del>'
+                             '<w:del w:id="2" w:author="x"><w:r><w:delText>tata@example.com</w:delText></w:r></w:del>'
+                             '<w:ins w:id="3" w:author="x"><w:r><w:t>qui</w:t></w:r></w:ins>'
+                             '<w:r><w:t xml:space="preserve"> Zanzi</w:t></w:r><w:del w:id="4" w:author="x"><w:r><w:delText>barri</w:delText></w:r></w:del></w:p>')
+                    x = x.replace(b"<w:sectPr", nuovo.encode() + b"<w:sectPr", 1)
+                u.writestr(n, x)
+            u.writestr("word/diagrams/data1.xml", '<d xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:p><a:r><a:t>Zanzi</a:t></a:r><a:r><a:t>barri capo</a:t></a:r></a:p></d>')
+            u.writestr("customXml/item1.xml", "<dati><nome>Zanzibarri</nome><numero>12</numero></dati>")
+            u.writestr("docProps/thumbnail.jpeg", b"miniatura")
+        dati = self.crea("a.docx", fuori.getvalue(), atteso="controlla")          # ci sono revisioni: si avvisa
+        with zipfile.ZipFile(io.BytesIO(dati)) as z:
+            xml = "".join(z.read(n).decode("utf-8") for n in z.namelist() if n.endswith((".xml", ".rels")))
+            self.assertNotIn("docProps/thumbnail.jpeg", z.namelist())
+        self.pulito(xml)
+        self.pulito("".join(__import__("re").findall(r">([^<>]+)<", xml)))        # anche ricomponendo i pezzi
+        self.assertIn("Testo normale che resta", xml)
+        docx.Document(io.BytesIO(dati))
+
+
 class Strumenti(unittest.TestCase):
     def test_comprimi(self):
         import comprimi
@@ -390,6 +546,15 @@ class Bozze(unittest.TestCase):
             os.utime(p, (vecchio, vecchio))
         self.assertEqual(self.b.elenco()["bozze"], [])
         self.assertEqual(list(self.b._cartella().iterdir()), [])
+
+    def test_scaduta_non_si_apre(self):
+        self.b.salva(self.corpo)
+        vecchio = time.time() - (self.b.GIORNI + 1) * 86400
+        for p in self.b._cartella().iterdir():
+            os.utime(p, (vecchio, vecchio))
+        for leggi in (self.b.pdf, self.b.apri):                # senza passare prima dall'elenco
+            with self.assertRaises(ValueError):
+                leggi(self.id)
 
     def test_rovinata(self):
         self.b.salva(self.corpo)
