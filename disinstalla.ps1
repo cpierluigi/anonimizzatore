@@ -2,17 +2,19 @@
 # Uso, in PowerShell:
 #   irm https://raw.githubusercontent.com/cpierluigi/anonimizzatore/main/disinstalla.ps1 | iex
 # Toglie: la cartella del programma (%USERPROFILE%\Anonimizzatore, oppure $env:ANONIMIZZATORE_CARTELLA),
-# l'ambiente Python e il modello in %LOCALAPPDATA%\Anonimizzatore_personale, l'icona sul Desktop.
+# l'ambiente Python e il modello in %LOCALAPPDATA%\Anonimizzatore_personale, l'icona sul Desktop e nel menu Start.
 # NON toglie Python (se l'ha installato INSTALLA.bat si toglie da Impostazioni > App) ne' i documenti che hai
 # creato con il programma (sono nella cartella Download).
 $ErrorActionPreference = 'Stop'
 $dest = if ($env:ANONIMIZZATORE_CARTELLA) { $env:ANONIMIZZATORE_CARTELLA } else { Join-Path $env:USERPROFILE 'Anonimizzatore' }
 $dati = Join-Path $env:LOCALAPPDATA 'Anonimizzatore_personale'
-$desktop = [Environment]::GetFolderPath('Desktop')
-$lnk = $null
-if (-not [string]::IsNullOrWhiteSpace($desktop)) {
-    $lnk = Join-Path $desktop 'Anonimizzatore.lnk'
-}
+$icone = @(foreach ($dove in 'Desktop', 'Programs') {
+    $base = [Environment]::GetFolderPath($dove)
+    if (-not [string]::IsNullOrWhiteSpace($base)) {
+        $l = Join-Path $base 'Anonimizzatore.lnk'
+        if (Test-Path -LiteralPath $l) { $l }
+    }
+})
 
 # la cartella si cancella solo se e' davvero un'installazione: c'e' il segno lasciato da installa.ps1,
 # oppure (installazioni piu' vecchie) ci sono i file principali del programma
@@ -27,7 +29,7 @@ if ($dest -and (Test-Path (Join-Path $dest '.git'))) {
 $cosa = @()
 if ($dest -and $programma) { $cosa += "  - il programma: $dest (comprese le tue liste 'copri sempre / non coprire mai')" }
 if (Test-Path $dati)       { $cosa += "  - ambiente Python, modello e registro: $dati" }
-if ($lnk -and (Test-Path -LiteralPath $lnk))        { $cosa += "  - l'icona sul Desktop" }
+foreach ($l in $icone)     { $cosa += "  - l'icona: $l" }
 if (-not $cosa) { Write-Host "L'Anonimizzatore non risulta installato su questo PC: niente da togliere."; return }
 
 Write-Host "`nVerranno CANCELLATI per sempre:"; $cosa | ForEach-Object { Write-Host $_ }
@@ -55,10 +57,10 @@ function Remove-Cartella($p) {
 }
 if ($dest -and $programma) { Set-Location $env:USERPROFILE; Remove-Cartella $dest }
 Remove-Cartella $dati
-if ($lnk -and (Test-Path -LiteralPath $lnk)) {
-    Remove-Item -LiteralPath $lnk -Force -ErrorAction SilentlyContinue
-    if ($lnk -and (Test-Path -LiteralPath $lnk)) { $rimasto = $true; Write-Host "Non sono riuscito a cancellare l'icona sul Desktop." }
-    else { Write-Host "Cancellata l'icona sul Desktop." }
+foreach ($l in $icone) {
+    Remove-Item -LiteralPath $l -Force -ErrorAction SilentlyContinue
+    if (Test-Path -LiteralPath $l) { $rimasto = $true; Write-Host "Non sono riuscito a cancellare l'icona $l" }
+    else { Write-Host "Cancellata l'icona: $l" }
 }
 if ($rimasto) { Write-Host "`nATTENZIONE: e' rimasto qualcosa (vedi sopra). Riavvia il PC e lancia di nuovo la disinstallazione." }
 else { Write-Host "`nFatto: l'Anonimizzatore e' stato tolto da questo PC." }

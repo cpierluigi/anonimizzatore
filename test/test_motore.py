@@ -10,6 +10,39 @@ from unittest import mock
 import finti
 
 
+class Icona(unittest.TestCase):
+    def test_una_volta_sola(self):
+        import os
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+        import collegamento
+        with tempfile.TemporaryDirectory(prefix="anonimizzatore_test_perché l'") as t:
+            t = Path(t)
+            for x in ("Desktop", "Programs"):
+                (t / x).mkdir()
+            legge = lambda: subprocess.run(["powershell", "-NoProfile", "-Command", "[Console]::OutputEncoding=[Text.Encoding]::UTF8;$c=(New-Object -ComObject WScript.Shell).CreateShortcut($env:L);$c.TargetPath+'|'+$c.IconLocation"],
+                                           capture_output=True, env={**os.environ, "L": str(icona)}).stdout.decode("utf-8").strip()
+            icona, altra = t / "Desktop" / collegamento.NOME, t / "altra copia"
+            altra.mkdir()
+            (altra / "AVVIA.bat").write_text("rem")
+            (altra / "icona.ico").write_bytes((collegamento.QUI / "icona.ico").read_bytes())
+            with mock.patch.dict(os.environ, {"ANONIMIZZATORE_COLLEGAMENTI": str(t), "LOCALAPPDATA": str(t)}):
+                self.assertEqual(collegamento.crea(), ["Desktop", "Programs"])
+                self.assertEqual(legge(), f"{collegamento.QUI / 'AVVIA.bat'}|{t / 'Anonimizzatore_personale' / 'icona.ico'},0")
+                icona.unlink()
+                self.assertEqual(collegamento.crea(), [])                      # cancellata: non torna
+                self.assertFalse(icona.exists())
+                with mock.patch.object(collegamento, "QUI", altra):            # Programs porta alla prima copia, che c'e' ancora
+                    self.assertEqual(collegamento.crea(), ["Desktop"])
+                (altra / "AVVIA.bat").unlink()
+                (t / "Anonimizzatore_personale" / "collegamenti.json").unlink()
+                self.assertEqual(collegamento.crea(), ["Desktop", "Programs"])  # l'altra copia non c'e' piu': si sistema
+            with mock.patch.dict(os.environ, {"ANONIMIZZATORE_NO_BROWSER": "1", "ANONIMIZZATORE_COLLEGAMENTI": "", "LOCALAPPDATA": str(t / "nuova")}):
+                self.assertEqual(collegamento.crea(), [])
+
+
 class Regole(unittest.TestCase):
     def test_dati_riconosciuti(self):
         import regole_privacy

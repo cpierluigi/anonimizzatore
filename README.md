@@ -27,13 +27,13 @@ Programma per Windows, in italiano, che lavora **tutto sul tuo computer** (nessu
 irm https://raw.githubusercontent.com/cpierluigi/anonimizzatore/main/installa.ps1 | iex
 ```
 
-Il programma va nella cartella `Anonimizzatore` del tuo utente, compare l'icona **Anonimizzatore** sul Desktop
+Il programma va nella cartella `Anonimizzatore` del tuo utente, compare l'icona **Anonimizzatore** (lo scudo) sul Desktop e nel menu Start
 e parte da solo. La prima volta installa Python (se manca), le librerie e il modello: serve internet, 5-15 minuti.
 
 **Per aggiornare** apri la pagina *Aggiornamenti* e premi «Aggiorna tutto». Se hai una versione vecchia, senza quel pulsante, rilancia lo stesso comando: i file del programma vengono sostituiti (quelli vecchi restano in
 una cartella `_vecchio_<data>`), mentre le tue liste personali, il modello e le lingue OCR restano.
 
-**Per disinstallare** (toglie il programma, le tue liste, l'ambiente Python, il modello e l'icona sul Desktop;
+**Per disinstallare** (toglie il programma, le tue liste, l'ambiente Python, il modello e le icone sul Desktop e nel menu Start;
 chiede conferma prima di cancellare):
 
 ```powershell
@@ -49,7 +49,7 @@ Python resta installato: se non ti serve più, toglilo da Impostazioni → App. 
 2. Scarica questa repository (pulsante verde **Code → Download ZIP**) ed estraila in una cartella.
 3. Doppio clic su **`AVVIA.bat`**: la prima volta parte da solo `INSTALLA.bat`, che installa le librerie e scarica
    il modello (circa 3 GB, serve internet una volta sola).
-4. Si apre il browser su `http://127.0.0.1:8771`.
+4. Si apre il browser su `http://127.0.0.1:8771`. Da qui in poi basta l'icona **Anonimizzatore** (lo scudo) sul Desktop o nel menu Start.
 
 Le istruzioni complete sono in [`LEGGIMI.txt`](LEGGIMI.txt).
 

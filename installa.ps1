@@ -63,6 +63,8 @@ $ws = New-Object -ComObject WScript.Shell
 $lnk = $ws.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Anonimizzatore.lnk'))
 $lnk.TargetPath = Join-Path $dest 'AVVIA.bat'
 $lnk.WorkingDirectory = $dest
+$lnk.IconLocation = (Join-Path $dest 'icona.ico') + ',0'
+$lnk.WindowStyle = 7
 $lnk.Save()
 Write-Host "Avvio il programma (icona 'Anonimizzatore' sul Desktop)..."
 Start-Process -FilePath (Join-Path $dest 'AVVIA.bat') -WorkingDirectory $dest

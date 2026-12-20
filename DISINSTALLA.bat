@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 title Anonimizzatore - disinstallazione
-rem Toglie il programma che sta in QUESTA cartella, l'ambiente Python, il modello e l'icona sul Desktop.
+rem Toglie il programma che sta in QUESTA cartella, l'ambiente Python, il modello e l'icona sul Desktop e nel menu Start.
 rem Prima di cancellare mostra l'elenco e chiede di scrivere SI.
 set "ANONIMIZZATORE_CARTELLA=%~dp0"
 if "%ANONIMIZZATORE_CARTELLA:~-1%"=="\" set "ANONIMIZZATORE_CARTELLA=%ANONIMIZZATORE_CARTELLA:~0,-1%"

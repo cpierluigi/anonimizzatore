@@ -43,6 +43,7 @@ import moduli  # noqa: E402
 import bozze  # noqa: E402
 import elenco  # noqa: E402
 import schermo  # noqa: E402
+import collegamento  # noqa: E402
 from versione import VERSIONE  # noqa: E402
 import salva_pdf  # noqa: E402
 
@@ -443,6 +444,7 @@ def main():
         print(stato["errore"])
     else:
         threading.Thread(target=carica_modello, daemon=True).start()
+    threading.Thread(target=collegamento.crea, daemon=True).start()
     print(f"\n  Anonimizzatore personale {VERSIONE}: {url}\n"
           f"  Il modello si carica (circa 30-60 secondi).\n  Per chiudere: pulsante «Chiudi il programma» nella pagina.\n")
     if os.environ.get("ANONIMIZZATORE_NO_BROWSER") != "1":

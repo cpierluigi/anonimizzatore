@@ -144,6 +144,8 @@ LEGGIMI = """ANONIMIZZATORE PERSONALE (copia del prof, fuori dal corso)
 
 Doppio clic su AVVIA.bat. Si apre il browser su http://127.0.0.1:8771
 (la prima volta su un PC nuovo parte da solo INSTALLA.bat: serve internet una volta).
+Al primo avvio compare l'icona «Anonimizzatore» (lo scudo) sul Desktop e nel menu Start: da li' in poi
+basta quella, senza entrare in questa cartella. Se la cancelli non torna da sola.
 Il programma lavora senza finestre aperte. Per spegnerlo: pulsante «⏻ Chiudi il programma»
 in alto a destra in ogni pagina. Se lo riapri mentre e' acceso, si apre solo il browser.
 Se qualcosa non va: AVVIA_CON_FINESTRA.bat mostra i messaggi e gli errori
