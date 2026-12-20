@@ -31,7 +31,7 @@ class Programma:
 
     def accendi(self):
         ambiente = {**os.environ, "ANONIMIZZATORE_PORTA": str(self.porta), "ANONIMIZZATORE_NO_BROWSER": "1",
-                    "ANONIMIZZATORE_MODELLO": str(QUI / "nessun_modello"), "PYTHONDONTWRITEBYTECODE": "1"}
+                    "ANONIMIZZATORE_MODELLO": str(QUI / "nessun_modello"), "PYTHONDONTWRITEBYTECODE": "1", "ANONIMIZZATORE_NO_F11": "1"}
         if self.dati:
             ambiente["LOCALAPPDATA"] = self.dati.name
         self.p = subprocess.Popen([sys.executable, "-X", "utf8", str(QUI.parent / "app.py")], env=ambiente,

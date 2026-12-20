@@ -1,5 +1,6 @@
 # Novità dell’Anonimizzatore
 
+- **Versione 1.2.1**: il tutto schermo non si chiude più quando scegli un file o passi da uno strumento all’altro: il pulsante ora fa la stessa cosa del tasto F11. Per uscire premi di nuovo il pulsante oppure F11.
 - **Versione 1.2**: nuova grafica in tutte le pagine, blu notte e verde acqua. Salva, Verifica e Anteprima stanno in alto accanto al nome del file, pagina e zoom in basso.
 - In Modifica e Moduli il pannello delle proprietà si apre e si chiude con un pulsante, e il foglio si apre al 125% quando c’è spazio.
 - **Versione 1.1**: in Moduli c’è «Da elenco». Carichi un Excel o un CSV e ottieni un PDF già compilato per ogni riga, per esempio un attestato per ogni alunno.

@@ -180,42 +180,7 @@ async function comprimi(file) {
   } catch (e) { $("msg").innerHTML = `<div class="errore">Errore: il programma è ancora aperto? (${esc(e.message)})</div>`; }
 }
 </script>
-<script>
-(() => {
-  const root = document.documentElement;
-  let simulato = false;
-  const pulsanti = document.querySelectorAll("[data-schermo]");
-  function aggiornaVista() {
-    const attivo = !!document.fullscreenElement || simulato;
-    root.classList.toggle("schermo", attivo);
-    for (const b of pulsanti) {
-      const testo = attivo ? "Esci da tutto schermo" : "Tutto schermo";
-      b.title = testo;
-      b.setAttribute("aria-label", testo);
-      b.setAttribute("aria-pressed", String(attivo));
-      b.querySelector("span").textContent = attivo ? "Esci" : "Tutto schermo";
-    }
-  }
-  async function cambia() {
-    if (simulato) { simulato = false; aggiornaVista(); return; }
-    if (document.fullscreenElement) {
-      try { await document.exitFullscreen(); } catch { aggiornaVista(); }
-      return;
-    }
-    try { await root.requestFullscreen(); }
-    catch { simulato = true; }
-    aggiornaVista();
-  }
-  pulsanti.forEach(b => b.addEventListener("click", cambia));
-  document.addEventListener("fullscreenchange", aggiornaVista);
-  document.addEventListener("keydown", e => {
-    if (e.key === "Escape" && root.classList.contains("schermo")) {
-      e.stopImmediatePropagation();
-      if (simulato) cambia();
-    }
-  }, true);
-})();
-</script>
+<script src="/schermo.js"></script>
 <script src="/interfaccia.js"></script>
 <script src="/passaggio.js"></script>
 </body>

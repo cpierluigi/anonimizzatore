@@ -40,6 +40,7 @@ import esporta  # noqa: E402
 import moduli  # noqa: E402
 import bozze  # noqa: E402
 import elenco  # noqa: E402
+import schermo  # noqa: E402
 from versione import VERSIONE  # noqa: E402
 import salva_pdf  # noqa: E402
 
@@ -117,7 +118,7 @@ class Gestore(BaseHTTPRequestHandler):
                                '<rect width="32" height="32" rx="7" fill="#11263d"/>'
                                '<path d="M6 26L14 6H18L26 26H21L19 21H13L11 26Z M15 17H17L16 13Z" '
                                'fill="#48dfc7" fill-rule="evenodd"/></svg>', "image/svg+xml")
-        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/interfaccia.css"):
+        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/interfaccia.css"):
             try:
                 return self._invia(200, (QUI / url.path[1:]).read_bytes(),
                                    ("text/css" if url.path.endswith(".css") else "text/javascript") + "; charset=utf-8")
@@ -243,6 +244,11 @@ class Gestore(BaseHTTPRequestHandler):
                 return self._file(dati, base + est, mime, info)
             if self.path == "/moduli/carica":
                 return self._json(200, moduli.carica(self._nome(), self._leggi_o_errore(), self._id_richiesto()))
+            if self.path == "/schermo":
+                r = self._leggi_json(10_000) or {}
+                if not self._dalla_pagina():
+                    return self._json(403, {"errore": "Richiesta non valida."})
+                return self._json(200, {"premuto": schermo.premi(str(r.get("titolo") or ""))})
             if self.path == "/moduli/elenco/leggi":
                 dati = self._leggi(30 * 1024 * 1024)
                 if dati is None:

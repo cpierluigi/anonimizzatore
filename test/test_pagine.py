@@ -198,6 +198,29 @@ class Pagine(unittest.TestCase):
         m.js("$('crea').click()")
         self.assertIn("Riga passata", finti.testo(m.scaricato("lettera_compilabile.pdf")))
 
+    def test_tutto_schermo_di_riserva(self):
+        """Senza F11: la scelta di un file chiude il tutto schermo, la pagina lo rimette al primo clic, Esc rinuncia."""
+        s = self.apri("/modifica")
+        s.fai("Page.bringToFront")                        # il browser lo concede solo alla scheda davanti
+        aspetto = "document.documentElement.classList.contains('schermo')"
+        for esc in (False, True):
+            for _ in range(5):                            # la testata si sta ancora sistemando
+                s.clic("header [data-schermo]")
+                time.sleep(1.5)
+                if s.js("!!document.fullscreenElement"):
+                    break
+            s.js("$('file').dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));document.fullscreenElement&&document.exitFullscreen().catch(()=>1).then(()=>1)")
+            s.aspetta("!document.fullscreenElement")
+            self.assertTrue(s.js(aspetto))
+            if esc:
+                s.js("document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))")
+                self.assertFalse(s.js(aspetto))
+            s.punto(8, 400)
+            time.sleep(1)
+            self.assertEqual(s.js("!!document.fullscreenElement"), not esc)
+            s.js("document.fullscreenElement&&document.exitFullscreen().then(()=>1)")
+            s.aspetta("!" + aspetto)
+
     def test_pannello_e_barra(self):
         """La barra non deve avere lo scorrimento se ci sta, e il pannello si chiude e si riapre."""
         for pagina, f in (("/modifica", "lettera.pdf"), ("/moduli", "modulo.pdf")):
