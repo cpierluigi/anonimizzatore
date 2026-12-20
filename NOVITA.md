@@ -1,5 +1,6 @@
 # Novità dell’Anonimizzatore
 
+- **Versione 1.4.1**: in Moduli, con un elenco collegato, il pulsante verde diventa «Crea 15 PDF». La freccetta accanto salva solo il modulo vuoto, e «Da elenco» mostra quante righe hai scelto.
 - **Versione 1.4**: in Modifica e Moduli vedi i caratteri e i colori originali del PDF. Se un carattere manca su questo PC te lo dice, con il suo nome e un link per cercarlo. I colori del PDF si riusano con un clic.
 - **Versione 1.3**: «Da elenco» salva un PDF per ogni nome in una cartella nuova, senza ZIP da estrarre. Scegli tu tra Download, Desktop e Documenti, e un pulsante apre la cartella. ZIP e PDF unico ci sono ancora.
 - **Versione 1.2.2**: in Moduli, se hai collegato un elenco, «Crea PDF» ti chiede se vuoi i PDF compilati o il modulo vuoto. Prima salvava sempre il modulo vuoto. Dopo aver messo un campo c’è anche il pulsante per tornare all’elenco.

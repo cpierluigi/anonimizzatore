@@ -268,14 +268,16 @@ class Pagine(unittest.TestCase):
         s.clic("#e_mancano button")                        # + Cognome e Nome: mette il campo sul foglio
         s.aspetta("campi.length===1&&!$('dlgElenco').open")
         s.js("salvaStato();Object.assign(campi[0],{font:'times',dim:28,colore:'#1a3a8a'});aggiorna()")
-        s.clic("#crea")                                    # «Crea PDF» da solo darebbe il modulo vuoto: deve chiedere
-        s.aspetta("$('dlgCosaCreo').open")
-        self.assertIn("3 PDF", s.js("$('e_compilati').textContent"))
+        self.assertEqual(s.js("[$('crea').innerText.trim(),$('btnElenco').querySelector('.conto').textContent]"), ["Crea 3 PDF", "3"])
+        s.clic("#creaAltro")                               # la freccetta: solo il modulo vuoto
+        s.aspetta("$('menuCrea').matches(':popover-open')")
         s.clic("#e_vuoto")
         self.assertEqual(finti.testo(s.scaricato("attestato_compilabile.pdf")).count("Rossi"), 0)
+        s.js("window.tolti=campi;campi=[];aggiorna()")       # senza campi legati torna il pulsante normale
+        self.assertEqual(s.js("[$('crea').innerText.trim(),$('creaAltro').hidden]"), ["Crea PDF", True])
+        s.js("campi=tolti;aggiorna()")
         s.clic("#crea")
-        s.clic("#e_compilati")
-        s.aspetta("$('dlgElenco').open&&!$('dlgCosaCreo').open")
+        s.aspetta("$('dlgElenco').open")
         self.assertEqual(s.js("$('e_crea').textContent"), "Crea 3 PDF")                     # la riga filtrata in Excel resta fuori
         self.assertIn("es. Maria Rossi", s.js("$('e_campi').innerText"))
         s.clic("#e_prova")

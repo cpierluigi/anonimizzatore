@@ -162,6 +162,7 @@
     $("e_crea").textContent = unico ? `Crea il PDF con ${n === 1 ? "una copia" : n + " copie"}` : n === 1 ? "Crea 1 PDF" : `Crea ${n} PDF`;
     $("e_crea").disabled = $("e_prova").disabled = lavoro || !n;
     $("e_conNomi").hidden = $("e_conAltri").hidden = unico;
+    testata();
     $("e_conDove").hidden = dlg.querySelector("[name=e_uscita]:checked").value !== "cartella";
   }
   dlg.querySelector("tbody").onclick = e => {
@@ -178,8 +179,7 @@
       font: "helv", grassetto: false, corsivo: false, dim: 20, colore: "#000000", allinea: 1, formato: "libero", maxlen: 0, obbligatorio: false };
     preparaTipo(c, "testo", null); inserisci(c); scelte.set(chiave(c), m);
     scelti.clear(); scelti.add(c.uid); dlg.close(); impostaModo(null); aggiorna(); pannelloVisibile(innerWidth > 800);
-    $("esito").innerHTML = `<div class="ok">✅ Ho messo il campo <b>${esc(c.nome)}</b>: trascinalo al suo posto e scegli carattere e colore a destra. Quando è a posto: <button id="e_avanti" style="margin-left:6px">Crea i PDF dall'elenco…</button></div>`;
-    $("e_avanti").onclick = apri;
+    $("esito").innerHTML = `<div class="ok">✅ Ho messo il campo <b>${esc(c.nome)}</b>: trascinalo al suo posto, poi premi <b>${esc(scritta.textContent)}</b>.</div>`;
   }
 
   function corpo(quali, uscita) {
@@ -251,22 +251,40 @@
   };
   $("btnElenco").onclick = apri;
 
-  // «Crea PDF» salva il modulo vuoto: se i campi sono legati a un elenco chiedo prima cosa si vuole davvero
-  const domanda = document.createElement("dialog");
-  domanda.id = "dlgCosaCreo"; domanda.setAttribute("aria-labelledby", "e_cosa");
-  domanda.style.cssText = "max-width:min(460px,92vw);border:0;border-radius:12px;padding:22px 24px;box-shadow:0 12px 50px #1b1f4a55;color:#202040";
-  domanda.innerHTML = `<h2 id="e_cosa" style="margin:0 0 8px;font-size:1.2rem">Cosa vuoi creare?</h2>
-    <p style="margin:0 0 16px">Hai un elenco collegato a questo foglio. Il modulo da solo esce con i campi vuoti.</p>
-    <div style="display:grid;gap:8px"><button id="e_compilati" class="grande"></button><button id="e_vuoto">Solo il modulo vuoto, da compilare a mano</button><button id="e_niente">Annulla</button></div>`;
-  dlg.after(domanda);
-  const soloModulo = $("crea").onclick;
-  $("crea").onclick = () => {
-    const n = elenco && perDoc === doc.id && destinazioni().some(c => modello(c).trim()) ? attive().length : 0;
-    if (!n) return soloModulo();
-    $("e_compilati").textContent = n === 1 ? "Il PDF compilato con l'elenco…" : `I ${n} PDF compilati con l'elenco…`;
-    domanda.showModal();
+  // Con un elenco collegato il pulsante verde crea i PDF compilati; la freccetta accanto lascia salvare il modulo vuoto.
+  const crea = $("crea"), soloModulo = crea.onclick, scritta = crea.querySelector(".et"), primaScritta = scritta.textContent, primoTitolo = crea.title;
+  const freccia = document.createElement("button"), menu = document.createElement("div"), conto = document.createElement("b");
+  freccia.id = "creaAltro"; freccia.type = "button"; freccia.title = "Altri modi di creare il PDF"; freccia.setAttribute("aria-label", freccia.title); freccia.setAttribute("aria-haspopup", "menu");
+  freccia.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  menu.id = "menuCrea"; menu.popover = "auto"; menu.setAttribute("role", "menu");
+  menu.innerHTML = `<button role="menuitem" id="e_compilati"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="12" height="14" rx="1.5"/><path d="M4 7v13a1 1 0 0 0 1 1h11M11 8h6M11 12h6"/></svg><span><b></b><small>Compilati con i dati dell'elenco</small></span></button>
+    <button role="menuitem" id="e_vuoto"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7zM14 3v4h4"/></svg><span><b>Solo il modulo vuoto</b><small>Con i campi da compilare a mano</small></span></button>`;
+  document.body.append(menu);
+  conto.className = "conto"; conto.hidden = true; $("btnElenco").append(conto);
+  const quanti = () => elenco && doc && perDoc === doc.id && destinazioni().some(c => modello(c).trim()) ? attive().length : 0;
+  function testata() {
+    const n = quanti(), testo = n === 1 ? "Crea 1 PDF" : `Crea ${n} PDF`;
+    scritta.textContent = n ? testo : primaScritta;
+    crea.title = n ? testo + " dall'elenco" : primoTitolo; crea.setAttribute("aria-label", crea.title);
+    crea.classList.toggle("doppio", !!n); freccia.hidden = !n; conto.hidden = !n; conto.textContent = n;
+    $("btnElenco").classList.toggle("collegato", !!n);
+    menu.querySelector("#e_compilati b").textContent = n === 1 ? "1 PDF dall'elenco" : `${n} PDF, uno per ogni riga`;
+    if (crea.nextSibling !== freccia) crea.after(freccia);
+  }
+  crea.onclick = () => quanti() ? apri() : soloModulo();
+  freccia.onclick = () => {
+    if (menu.matches(":popover-open")) return menu.hidePopover();
+    menu.showPopover(); const r = freccia.getBoundingClientRect();
+    menu.style.top = r.bottom + 6 + "px"; menu.style.left = Math.max(8, r.right - menu.offsetWidth) + "px"; menu.querySelector("button").focus();
   };
-  $("e_compilati").onclick = () => { domanda.close(); apri(); };
-  $("e_vuoto").onclick = () => { domanda.close(); soloModulo(); };
-  $("e_niente").onclick = () => domanda.close();
+  menu.addEventListener("keydown", e => {
+    const v = [...menu.querySelectorAll("button")], i = v.indexOf(document.activeElement);
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); v[(i + (e.key === "ArrowDown" ? 1 : -1) + v.length) % v.length].focus(); }
+    if (e.key !== "Tab") e.stopPropagation();
+  });
+  $("e_compilati").onclick = () => { menu.hidePopover(); apri(); };
+  $("e_vuoto").onclick = () => { menu.hidePopover(); soloModulo(); };
+  const aggiornaPrima = aggiorna;                  // ogni cambio ai campi puo' togliere o mettere il legame con l'elenco
+  aggiorna = function (...v) { const r = aggiornaPrima(...v); testata(); return r; };
+  testata();
 })();
