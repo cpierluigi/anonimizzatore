@@ -57,6 +57,16 @@ def _pymupdf():
     return r
 
 
+def _rapidocr():
+    r = _pypi("rapidocr", "RapidOCR con PP-OCRv6 (lettura delle scansioni)")
+    if r["stato"] == "aggiornabile":
+        r["stato"] = "bloccata"
+        r["nota"] = "tenuta apposta alla versione provata. Quella nuova arriverà con un aggiornamento del programma."
+    elif r["stato"] == "manca":
+        r["nota"] = "si installa da sola alla prossima apertura con internet; intanto uso Tesseract"
+    return r
+
+
 def _privacy_filter():
     locale = QUI / "privacy-filter" / "pyproject.toml"
     m = re.search(r'^version\s*=\s*"([^"]+)"', locale.read_text(encoding="utf-8"), re.M) if locale.exists() else None
@@ -214,6 +224,7 @@ def controlla():
         {"id": "privacy-filter", **_privacy_filter()},
         {"id": "torch", **_pypi("torch", "PyTorch (motore dell'IA)", "c'è una versione nuova (scarica circa 200 MB)")},
         {"id": "pymupdf", **_pymupdf()},
+        {"id": "rapidocr", **_rapidocr()},
         {"id": "python-docx", **_pypi("python-docx", "python-docx (file Word)")},
     ]
     for r in elenco[1:]:

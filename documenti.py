@@ -24,6 +24,7 @@ import time
 import uuid
 from pathlib import Path
 
+import lettore
 import lingue_ocr
 import nascosti
 import regole_privacy
@@ -41,7 +42,12 @@ def _lingue():
 
 def _ocr_pronto():
     lingue_ocr.TESSDATA = TESSDATA
-    return bool(lingue_ocr.installate())
+    return lettore.pronto() or bool(lingue_ocr.installate())
+
+
+def _motore_nuovo():
+    lingue_ocr.TESSDATA = TESSDATA
+    return lettore.adatto(lingue_ocr.scelte())
 
 
 LISTE = CARTELLA / "liste_personali.json"
@@ -166,10 +172,21 @@ def _immagini_da_leggere(pagina):
 def _ocr_immagini(pagina, riquadri):
     """Legge con l'OCR solo le immagini indicate. Restituisce (testo, parole con posizione).
     I numeri di blocco partono da 10000 per non confondersi con quelli del testo vero."""
-    tp = pagina.get_textpage_ocr(language=_lingue(), dpi=300, full=True, tessdata=str(TESSDATA))
     import pymupdf
+    grezze = None
+    if _motore_nuovo():
+        zona = pymupdf.Rect(riquadri[0])
+        for r in riquadri[1:]:
+            zona |= r
+        try:
+            grezze = lettore.parole(pagina, zona, 300)
+        except Exception:
+            grezze = None                    # ci prova Tesseract
+    if grezze is None:
+        tp = pagina.get_textpage_ocr(language=_lingue(), dpi=300, full=True, tessdata=str(TESSDATA))
+        grezze = pagina.get_text("words", textpage=tp)
     parole = []
-    for w in pagina.get_text("words", textpage=tp):
+    for w in grezze:
         c = pymupdf.Rect(w[:4])
         centro = pymupdf.Point((c.x0 + c.x1) / 2, (c.y0 + c.y1) / 2)
         if any(r.contains(centro) for r in riquadri):
@@ -231,6 +248,12 @@ def _senza_griglia(pagina):
 
 
 def _ocr(pagina):
+    if _motore_nuovo():
+        try:
+            parole = lettore.parole(pagina)
+            return lettore.testo(parole), parole
+        except Exception:
+            pass                             # ci prova Tesseract
     try:
         copia = _senza_griglia(pagina)
         if copia:
@@ -253,6 +276,18 @@ def _leggi_ocr(pagina):
     testo = pagina.get_text("text", textpage=tp)
     parole = [list(w[:5]) + [w[5], w[6]] for w in pagina.get_text("words", textpage=tp)]
     return testo, parole
+
+
+def _rileggi(pagina):
+    """Seconda lettura, per il controllo finale."""
+    if _motore_nuovo():
+        try:
+            parole = lettore.parole(pagina, dpi=240)
+            return lettore.testo(parole), parole
+        except Exception:
+            pass
+    tp = pagina.get_textpage_ocr(language=_lingue(), dpi=250, full=True, tessdata=str(TESSDATA))
+    return pagina.get_text("text", textpage=tp), pagina.get_text("words", textpage=tp)
 
 
 def estrai(nome, dati, lavoro=None):
@@ -1375,9 +1410,9 @@ def _controllo(dati, mime, nome, elementi, usati, lavoro, con_ocr, non_trovati):
                     if con_ocr and n in da_ocr and _ocr_pronto():
                         try:
                             # Risoluzione diversa dalla lettura iniziale per cambiare la segmentazione.
-                            tp = pagina.get_textpage_ocr(language=_lingue(), dpi=250, full=True, tessdata=str(TESSDATA))
-                            cerca(pagina.get_text("text", textpage=tp), n + 1)
-                            parole = _parole_pagina(pagina, pagina.get_text("words", textpage=tp))
+                            letto, parole = _rileggi(pagina)
+                            cerca(letto, n + 1)
+                            parole = _parole_pagina(pagina, parole)
                             for e in elementi:
                                 if _frammenti_ocr(parole, e["testo"]):
                                     chiave = e.get("parte_di") or e["testo"]

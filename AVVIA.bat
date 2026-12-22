@@ -22,6 +22,11 @@ rem Pillow serve alla compressione in JPEG 2000 (se manca si comprime lo stesso,
   echo  Aggiungo la libreria per comprimere meglio le immagini ^(una volta sola^)...
   "%PY%" -m pip install pillow --quiet
 )
+rem Lettore delle scansioni (PP-OCRv6): se manca si usa Tesseract, meno preciso. Senza internet si riprova la volta dopo
+"%PY%" -c "import importlib.metadata as m, importlib.util as u; assert m.version('rapidocr') == '3.10.1' and u.find_spec('onnxruntime') and u.find_spec('cv2')" >nul 2>nul || (
+  echo  Installo il lettore nuovo delle scansioni ^(circa 80 MB, una volta sola^)...
+  "%PY%" -m pip install rapidocr==3.10.1 onnxruntime opencv-python-headless --quiet
+)
 rem Se il programma e' sul NAS, il modello letto dalla rete e' lento (oltre 2 minuti):
 rem lo copio su questo PC (solo la prima volta o se e' cambiato) e lo uso da qui.
 set "CARTELLA=%~dp0"

@@ -45,6 +45,7 @@ echo  [2/3] OpenAI Privacy Filter...
 "%PY%" -m pip install .\privacy-filter || goto errore
 echo  [3/3] Lettori di PDF e Word...
 "%PY%" -m pip install pymupdf==2.3 python-docx pillow || goto errore
+"%PY%" -m pip install rapidocr==3.10.1 onnxruntime opencv-python-headless --quiet || echo  Il lettore nuovo delle scansioni non si e' installato: uso quello di riserva.
 if not exist "modello\config.json" (
   echo  Scarico il modello ^(2,7 GB^)...
   "%PY%" scarica_modello.py || goto errore
@@ -76,6 +77,11 @@ rem Pillow serve alla compressione in JPEG 2000 (se manca si comprime lo stesso,
 "%PY%" -c "import PIL" >nul 2>nul || (
   echo  Aggiungo la libreria per comprimere meglio le immagini ^(una volta sola^)...
   "%PY%" -m pip install pillow --quiet
+)
+rem Lettore delle scansioni (PP-OCRv6): se manca si usa Tesseract, meno preciso. Senza internet si riprova la volta dopo
+"%PY%" -c "import importlib.metadata as m, importlib.util as u; assert m.version('rapidocr') == '3.10.1' and u.find_spec('onnxruntime') and u.find_spec('cv2')" >nul 2>nul || (
+  echo  Installo il lettore nuovo delle scansioni ^(circa 80 MB, una volta sola^)...
+  "%PY%" -m pip install rapidocr==3.10.1 onnxruntime opencv-python-headless --quiet
 )
 rem Se il programma e' sul NAS, il modello letto dalla rete e' lento (oltre 2 minuti):
 rem lo copio su questo PC (solo la prima volta o se e' cambiato) e lo uso da qui.
@@ -301,7 +307,7 @@ SUL NAS
 CARTELLE
    modello\\        il modello di OpenAI Privacy Filter (2,7 GB)
    privacy-filter\\ il codice open source del filtro
-   tessdata\\       italiano e inglese per leggere le scansioni (OCR)
+   tessdata\\       lettore di riserva delle scansioni: italiano e inglese
 """
 
 for nome, testo in (("INSTALLA.bat", INSTALLA), ("AVVIA.bat", AVVIA), ("AVVIA_CON_FINESTRA.bat", AVVIA_CON_FINESTRA), ("AGGIORNA.bat", AGGIORNA),

@@ -51,6 +51,10 @@ L'autore non risponde di danni, perdite di dati o violazioni derivanti dall'uso 
 | [OpenAI Privacy Filter](https://github.com/openai/privacy-filter) (codice `opf`) | OpenAI | Apache 2.0 | copia **non modificata** nella cartella `privacy-filter/` (licenza in `privacy-filter/LICENSE`) |
 | Modello OpenAI Privacy Filter | OpenAI | Apache 2.0 (come indicato dal produttore) | scaricato da Hugging Face (`openai/privacy-filter`) all'installazione, **non** incluso qui |
 | [Tesseract tessdata_best](https://github.com/tesseract-ocr/tessdata_best) (`ita`, `eng`) | Google / Tesseract OCR | Apache 2.0 | file `tessdata/*.traineddata`; altre lingue si scaricano dalla pagina |
+| [RapidOCR](https://github.com/RapidAI/RapidOCR) | RapidOCR Authors | Apache 2.0 | installato con `pip` |
+| Modelli PP-OCRv6 di [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) | Baidu / PaddleOCR | Apache 2.0 | dentro il pacchetto RapidOCR |
+| [ONNX Runtime](https://onnxruntime.ai) | Microsoft | MIT | installato con `pip` |
+| [OpenCV](https://opencv.org) (`opencv-python-headless`) | OpenCV e contributori | Apache 2.0 (pacchetto: MIT) | installato con `pip` |
 | [PyTorch](https://pytorch.org) | Linux Foundation e contributori | BSD 3-Clause | installato con `pip` |
 | [python-docx](https://github.com/python-openxml/python-docx) | Steve Canny e contributori | MIT | installato con `pip` |
 | [Pillow](https://python-pillow.org) | Jeffrey A. Clark e contributori | MIT-CMU (HPND) | installato con `pip` |

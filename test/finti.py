@@ -143,3 +143,25 @@ def excel(righe, nascoste=()):
 def alunni():
     return excel([("Classe inventata",), ("Cognome", "Nome", "Nato il", "CAP"), ("Rossi", "Maria", (39000, 1), (184, 2)),
                   ("Șerban", "Łukasz", (39001.5, 1), (20100, 2)), ("Nascosto", "Aldo", (39002, 1), (100, 2)), ("D’Amico", "Zoë", (39003, 1), (90100, 2))], nascoste=[4])
+
+
+def scansione(righe, giro=0):
+    """Una pagina fotografata (solo pixel). Restituisce il PDF e, per ogni parola, dov'e' davvero: {parola: (x0, x1)} in punti."""
+    import pymupdf
+    from PIL import Image, ImageDraw, ImageFont
+    img = Image.new("RGB", (1654, 2339), "white")
+    d, f, dove = ImageDraw.Draw(img), ImageFont.truetype("arial.ttf", 34), {}
+    for i, riga in enumerate(righe):
+        d.text((150, 200 + i * 70), riga, font=f, fill=(20, 20, 20))
+        for j, w in enumerate(riga.split()):
+            prima = " ".join(riga.split()[:j]) + (" " if j else "")
+            a = 150 + d.textlength(prima, font=f)
+            q = d.textbbox((a, 0), w, font=f)
+            dove[w] = (q[0] * 595 / 1654, q[2] * 595 / 1654)
+    b = io.BytesIO()
+    img.save(b, "JPEG", quality=85)
+    doc = pymupdf.open()
+    p = doc.new_page(width=595, height=842)
+    p.insert_image(p.rect, stream=b.getvalue(), keep_proportion=False)
+    p.set_rotation(giro)
+    return doc.tobytes(), dove

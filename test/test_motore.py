@@ -248,6 +248,87 @@ class Nascosti(unittest.TestCase):
         docx.Document(io.BytesIO(dati))
 
 
+class Scansioni(Nascosti):
+    """Le pagine fotografate: lettura, posizione delle parole e riserva."""
+    RIGHE = ["Il signor Zanzibarri scrive a", "prova.inventata@example.com oggi", f"Codice fiscale {finti.CF}", "Perché così è più facile"]
+
+    def setUp(self):
+        import lettore
+        if not lettore.pronto():
+            self.skipTest("il motore nuovo non e' installato")
+        self.l = lettore
+
+    def leggi(self, pdf):
+        import pymupdf
+        with pymupdf.open(stream=pdf, filetype="pdf") as d:
+            return self.l.testo(self.l.parole(d[0]))
+
+    def test_tolti_i_pixel(self):
+        for giro in (0, 90):
+            with self.subTest(giro=giro):
+                pdf, _ = finti.scansione(self.RIGHE, giro)
+                if giro == 0:
+                    self.assertEqual(self.leggi(pdf).splitlines(), self.RIGHE)
+                fuori = self.crea("a.pdf", pdf, atteso=None)
+                letto = self.leggi(fuori)
+                self.pulito(letto)
+                self.assertNotIn(finti.CF, letto)
+                self.assertIn("facile", letto)
+
+    def test_parole_intere(self):
+        import pymupdf
+        pdf, dove = finti.scansione(["Gianfilippo Esposito e Zoë Müller", "Via dell'Università 128/bis Wanda", "GK482LP Jolanda Mariagrazia Lo Cicero"])
+        with pymupdf.open(stream=pdf, filetype="pdf") as d:
+            parole = {w[4]: w for w in self.l.parole(d[0])}
+        for w, (a, b) in dove.items():
+            self.assertIn(w, parole)
+            self.assertLess(parole[w][0], a, w)            # mai una lettera fuori dal riquadro…
+            self.assertGreater(parole[w][2], b, w)
+            self.assertLess(parole[w][2] - parole[w][0], b - a + 9, w)     # …ne' le parole vicine dentro
+
+    def test_senza_internet(self):
+        import socket
+        self.l._motore = None
+        with mock.patch.object(socket, "socket", side_effect=AssertionError("ha provato a usare internet")):
+            self.assertIn("Zanzibarri", self.leggi(finti.scansione(self.RIGHE)[0]))
+
+    def test_riserva(self):
+        import documenti
+        pdf = finti.scansione(self.RIGHE)[0]
+        with mock.patch.object(self.l, "_motore", False):
+            self.assertFalse(documenti._motore_nuovo())
+            self.assertIn("Zanzibarri", documenti.estrai("a.pdf", pdf)[0])
+        with mock.patch.object(self.l, "parole", side_effect=RuntimeError("bloccato")):
+            self.assertIn("Zanzibarri", documenti.estrai("a.pdf", pdf)[0])
+        self.assertFalse(self.l.adatto(["ita", "ukr"]))
+        self.assertTrue(self.l.adatto(["ita", "eng", "ron"]))
+
+    def test_due_colonne(self):
+        import pymupdf
+        sin, des = [f"sinistra riga numero {i} lunga abbastanza" for i in range(8)], [f"destra riga numero {i} lunga abbastanza" for i in range(8)]
+        d = pymupdf.open()
+        p = d.new_page(width=595, height=842)
+        for i in range(8):
+            p.insert_text((50, 100 + i * 20), sin[i], fontsize=11)
+            p.insert_text((320, 100 + i * 20), des[i], fontsize=11)
+        self.assertEqual(self.l.testo(self.l.parole(p)).splitlines(), sin + des)
+
+    def test_esporta(self):
+        import docx
+        import esporta
+        import modifica
+        r = modifica.carica("a.pdf", finti.scansione(self.RIGHE)[0])
+        dati = esporta.da_modifica(r["id"], {"formato": "docx"})[0]
+        testo = "\n".join(p.text for p in docx.Document(io.BytesIO(dati)).paragraphs)
+        for riga in self.RIGHE:
+            self.assertIn(riga, " ".join(testo.split()))
+
+
+# le prove ereditate da Nascosti restano una volta sola
+for _n in [n for n in dir(Nascosti) if n.startswith("test_")]:
+    setattr(Scansioni, _n, None)
+
+
 class Strumenti(unittest.TestCase):
     def test_comprimi(self):
         import comprimi

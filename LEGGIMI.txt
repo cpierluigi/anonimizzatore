@@ -159,4 +159,4 @@ SUL NAS
 CARTELLE
    modello\        il modello di OpenAI Privacy Filter (2,7 GB)
    privacy-filter\ il codice open source del filtro
-   tessdata\       italiano e inglese per leggere le scansioni (OCR)
+   tessdata\       lettore di riserva delle scansioni: italiano e inglese

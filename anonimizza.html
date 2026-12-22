@@ -205,7 +205,7 @@ document.getElementById("spegni").onclick = async () => {
     </details>
     <details id="box-lingue" style="margin-top:10px">
       <summary>🌍 Lingue delle scansioni (OCR)</summary>
-      <p class="piccolo">Spunta le lingue in cui sono scritti i tuoi documenti scansionati (l'italiano è sempre attivo). Meglio poche: con troppe lingue l'OCR è più lento e sbaglia di più.
+      <p class="piccolo"><span id="comprese"></span>Spunta le lingue in cui sono scritti i tuoi documenti scansionati (l'italiano è sempre attivo). Meglio poche: con troppe lingue l'OCR è più lento e sbaglia di più.
         Una lingua che manca si può <b>scaricare</b> (qualche MB, dal sito ufficiale di Tesseract): serve internet solo per quel file, i tuoi documenti non escono dal computer.</p>
       <div id="elenco-lingue" class="chips">Carico…</div>
       <span id="msg-lingue" class="piccolo"></span>
@@ -512,12 +512,14 @@ async function caricaLingue() {
 }
 function mostraLingue(r) {
   if (r.errore) { $("msg-lingue").textContent = "⚠️ " + r.errore; return; }
-  const ordinate = [...r.lingue].sort((a, b) => (b.installata - a.installata));
+  const comprese = r.lingue.filter(l => l.compresa), nascoste = comprese.filter(l => l.usata).map(l => l.codice);
+  $("comprese").innerHTML = comprese.length ? `✅ <b>Già comprese, senza scegliere niente:</b> ${comprese.map(l => esc(l.nome.toLowerCase())).join(", ")}.<br><b>Solo per altri alfabeti:</b> ` : "";
+  const ordinate = r.lingue.filter(l => !l.compresa).sort((a, b) => (b.installata - a.installata));
   $("elenco-lingue").innerHTML = ordinate.map(l => l.installata
     ? `<label class="chip"><input type="checkbox" data-lingua="${l.codice}" ${l.usata ? "checked" : ""} ${l.codice === "ita" ? "disabled" : ""}> ${esc(l.nome)}</label>`
     : `<button class="chip" data-scarica="${l.codice}">⬇️ ${esc(l.nome)}</button>`).join(" ");
   document.querySelectorAll("[data-lingua]").forEach(c => c.onchange = async () => {
-    const lingue = [...document.querySelectorAll("[data-lingua]:checked")].map(x => x.dataset.lingua);
+    const lingue = [...nascoste, ...[...document.querySelectorAll("[data-lingua]:checked")].map(x => x.dataset.lingua)];
     const r = await (await fetch("/lingue/scegli", { method: "POST", body: JSON.stringify({ lingue }) })).json();
     if (r.errore) { $("msg-lingue").textContent = "⚠️ " + r.errore; caricaLingue(); return; }
     mostraLingue(r);

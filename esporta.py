@@ -349,8 +349,17 @@ def _scansione(p, vicino):
         d = pymupdf.open()
         q = d.new_page(width=p.rect.width, height=p.rect.height)
         q.insert_image(q.rect, stream=buf.getvalue())
-        tp = q.get_textpage_ocr(language=documenti._lingue(), dpi=300, full=True, tessdata=str(documenti.TESSDATA))
-        pezzi = _pezzi(q, vert, vicino, tp)
+        pezzi = None
+        if documenti._motore_nuovo():
+            try:
+                with documenti.lettore.pagina_scritta(q) as scritta:
+                    s = scritta[0]
+                    pezzi = _pezzi(s, vert, vicino, s.get_textpage(flags=pymupdf.TEXT_PRESERVE_WHITESPACE))
+            except Exception:
+                pezzi = None                                     # ci prova Tesseract
+        if pezzi is None:
+            tp = q.get_textpage_ocr(language=documenti._lingue(), dpi=300, full=True, tessdata=str(documenti.TESSDATA))
+            pezzi = _pezzi(q, vert, vicino, tp)
     for z in pezzi:                                              # una «I» da sola l'OCR la legge spesso come una riga verticale
         if z.testo.strip() == "|" and any(q is not z and abs(q.base - z.base) < .5 * q.dim and min(abs(q.x0 - z.x1), abs(z.x0 - q.x1)) < 1.5 * q.dim for q in pezzi):
             z.parti = [("I", z.parti[0][1])]

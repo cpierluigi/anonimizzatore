@@ -1,4 +1,5 @@
-"""Lingue dell'OCR (Tesseract): quali sono installate, quali usare, e scaricarne di nuove.
+"""Lingue dell'OCR di riserva (Tesseract): quali sono installate, quali usare, e scaricarne di nuove.
+Il motore principale e' in lettore.py e conosce gia' le lingue con l'alfabeto latino, il cinese e il giapponese.
 
 I file delle lingue stanno in tessdata/ accanto al programma. Sono i modelli «best» di Tesseract
 (i piu' precisi), presi dal sito ufficiale del progetto su GitHub. Scaricare una lingua e' l'unico
@@ -57,8 +58,11 @@ def stringa():
 
 def elenco():
     ci_sono, usate = set(installate()), set(scelte())
+    import lettore
+    comprese = lettore.CONOSCIUTE if lettore.pronto() else set()
     codici = list(LINGUE) + sorted(c for c in ci_sono if c not in LINGUE)
     return {"lingue": [{"codice": c, "nome": LINGUE.get(c, c), "installata": c in ci_sono, "usata": c in usate,
+                        "compresa": c in comprese,
                         "scarico": _in_corso.get(c)} for c in codici],
             "cartella": str(TESSDATA)}
 

@@ -167,9 +167,12 @@ class Scheda:
         p, limite = self.b.scaricati / nome, time.time() + secondi
         while time.time() < limite:
             if p.exists() and p.stat().st_size:
-                dati = p.read_bytes()
-                p.unlink()
-                return dati
+                try:
+                    dati = p.read_bytes()
+                    p.unlink()
+                    return dati
+                except PermissionError:          # Windows lo sta ancora controllando
+                    pass
             time.sleep(.1)
         raise AssertionError(f"«{nome}» non e' stato scaricato: {[f.name for f in self.b.scaricati.iterdir()]}; errori {self.errori}")
 

@@ -1,5 +1,7 @@
 # Novità dell’Anonimizzatore
 
+- **Versione 1.6**: le scansioni si leggono con un motore nuovo, PP-OCRv6, molto più preciso su foto storte, timbri, nomi stranieri e scrittura a mano ordinata. Lavora sul tuo computer, senza internet. Si installa da solo alla prima apertura (circa 80 MB).
+- Italiano, inglese, francese, spagnolo, tedesco, romeno, albanese e le altre lingue con il nostro alfabeto sono già comprese, con cinese e giapponese. Per arabo, ucraino, russo, hindi e altri alfabeti si usa ancora Tesseract, che resta anche di riserva.
 - **Versione 1.5.3**: Anonimizza toglie i dati anche da dove non si vedono. Nei PDF: segnalibri, link, livelli spenti, testo fuori dal ritaglio, descrizioni dei campi e delle figure. Nei Word: proprietà, testo cancellato nelle revisioni, testo alternativo, grafici e SmartArt. Se ne resta uno, il controllo finale te lo dice.
 - Una zona coperta a mano toglie anche il campo compilato e il commento che ci stanno sotto.
 - Le copie automatiche scadute dopo 7 giorni non si aprono più in nessun modo. Un altro sito aperto nel browser non può comandare il programma. La disinstallazione lascia i tuoi documenti salvati nella cartella del programma.
