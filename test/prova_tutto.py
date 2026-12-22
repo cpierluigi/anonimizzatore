@@ -17,6 +17,8 @@ QUI = Path(__file__).resolve().parent
 
 class Esito(unittest.TextTestResult):
     def getDescription(self, test):
+        if not hasattr(test, "_testMethodName"):             # errore nella preparazione o nella pulizia finale
+            return str(test)
         return f"{type(test).__name__}: {test._testMethodName.removeprefix('test_').replace('_', ' ')}"
 
 

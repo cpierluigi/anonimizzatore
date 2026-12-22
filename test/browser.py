@@ -89,7 +89,10 @@ class Browser:
     def chiudi(self):
         # solo il browser aperto da questi test, con i suoi figli
         subprocess.run(["taskkill", "/PID", str(self.p.pid), "/T", "/F"], capture_output=True)
-        self.p.wait(timeout=20)
+        try:
+            self.p.wait(timeout=60)
+        except subprocess.TimeoutExpired:                # PC molto occupato: finira' da solo
+            pass
         for _ in range(40):
             shutil.rmtree(self.cartella, ignore_errors=True)
             if not self.cartella.exists():

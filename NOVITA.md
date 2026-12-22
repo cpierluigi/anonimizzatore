@@ -1,5 +1,19 @@
 # Novità dell’Anonimizzatore
 
+- **Versione 1.9**: in Modifica aggiungi pagine bianche o prese da un altro PDF, e giri le pagine a destra o a sinistra (pulsanti sopra le miniature, oppure tasto destro).
+- Link a un sito, a un'email o a un'altra pagina: trascina sopra la scritta.
+- Frecce, linee ed ellissi in «Forme»; sottolineato, barrato e note in «Evidenzia».
+- I numeri di pagina possono cominciare da un numero scelto.
+- Da «Esporta»: PDF chiuso con una password (AES a 256 bit) e proprietà del documento (titolo, autore, argomento, parole chiave).
+- Corretto: in una pagina che arrivava sia ruotata sia ritagliata, dopo una modifica tornavano visibili i margini tagliati.
+- **Versione 1.8**: in Modifica il testo si cambia a paragrafi interi. Clicca, scrivi, e le righe vanno a capo da sole; grassetti, colori ed elenchi puntati restano. Puoi cambiare aspetto anche solo alle parole selezionate, e trascinare il pallino per stringere o allargare.
+- Trova e sostituisci (Ctrl + H), una parola alla volta o tutte insieme.
+- Gli oggetti scelti si spostano insieme, col mouse o con le frecce, e si allineano fra loro: anche linee, disegni e sfondi del PDF.
+- Ctrl + C copia il testo di quello che hai scelto.
+- **Versione 1.7**: in Modifica ora puoi scegliere ed eliminare qualsiasi cosa del foglio: linee, disegni, immagini, sfondi, scritte girate, annotazioni. Clicca, oppure trascina un riquadro: verso destra prende quello che sta tutto dentro, verso sinistra anche quello che tocca. Maiusc aggiunge, Canc elimina, Ctrl + Z rimette.
+- «Rendi ricercabile» legge le pagine scansionate: il foglio resta uguale, ma puoi cercare e copiare il testo.
+- «Cerca» (Ctrl + F) trova una parola in tutto il PDF, anche con maiuscole o accenti diversi e se è spezzata a fine riga.
+- Le scansioni capovolte o girate si leggono con le parole al posto giusto.
 - **Versione 1.6**: le scansioni si leggono con un motore nuovo, PP-OCRv6, molto più preciso su foto storte, timbri, nomi stranieri e scrittura a mano ordinata. Lavora sul tuo computer, senza internet. Si installa da solo alla prima apertura (circa 80 MB).
 - Italiano, inglese, francese, spagnolo, tedesco, romeno, albanese e le altre lingue con il nostro alfabeto sono già comprese, con cinese e giapponese. Per arabo, ucraino, russo, hindi e altri alfabeti si usa ancora Tesseract, che resta anche di riserva.
 - **Versione 1.5.3**: Anonimizza toglie i dati anche da dove non si vedono. Nei PDF: segnalibri, link, livelli spenti, testo fuori dal ritaglio, descrizioni dei campi e delle figure. Nei Word: proprietà, testo cancellato nelle revisioni, testo alternativo, grafici e SmartArt. Se ne resta uno, il controllo finale te lo dice.

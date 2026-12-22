@@ -191,7 +191,7 @@ if($('#inizio')&&$('#pagine')){
    const note=document.createElement('details');
    note.className='spiega';note.innerHTML='<summary>Altri suggerimenti</summary>';
    note.append(...panel.querySelectorAll('p'));
-   panel.innerHTML='<h2>'+icon('M4 4l16 8-7 2-2 7z')+' Modifica il documento</h2><div class="help">'+[['M4 5h16M12 5v14m-4 0h8','Correggi il testo','Fai clic su una riga per riscriverla. Trascinala per spostarla.'],['M3 4h18v16H3zM3 16l6-6 5 5 3-3 4 4','Gestisci le immagini','Seleziona un’immagine per ridimensionarla o eliminarla.'],['M5 3h14v18H5zM9 7h6m-6 4h6m-6 4h4','Organizza le pagine','Trascina le miniature a sinistra per cambiare l’ordine.']].map(([i,t,x])=>'<section>'+icon(i)+'<div><b>'+t+'</b><p>'+x+'</p></div></section>').join('')+'<hr><b>Scorciatoie</b><p>Annulla <kbd>Ctrl + Z</kbd></p><p>Zoom <kbd>Ctrl + rotella</kbd></p><p>Altri comandi <kbd>Tasto destro</kbd></p></div>';
+   panel.innerHTML='<h2>'+icon('M4 4l16 8-7 2-2 7z')+' Modifica il documento</h2><div class="help">'+[['M4 5h16M12 5v14m-4 0h8','Correggi il testo','Fai clic su una riga per riscriverla. Trascinala per spostarla.'],['M3 4h18v16H3zM3 16l6-6 5 5 3-3 4 4','Scegli qualsiasi cosa','Clicca immagini, linee e disegni, oppure trascina un riquadro. Canc elimina.'],['M5 3h14v18H5zM9 7h6m-6 4h6m-6 4h4','Organizza le pagine','Trascina le miniature a sinistra per cambiare l’ordine.']].map(([i,t,x])=>'<section>'+icon(i)+'<div><b>'+t+'</b><p>'+x+'</p></div></section>').join('')+'<hr><b>Scorciatoie</b><p>Annulla <kbd>Ctrl + Z</kbd></p><p>Cerca <kbd>Ctrl + F</kbd></p><p>Zoom <kbd>Ctrl + rotella</kbd></p><p>Altri comandi <kbd>Tasto destro</kbd></p></div>';
    panel.append(note);
  }
  for(const b of all('#info-pdf button,#barra button')){

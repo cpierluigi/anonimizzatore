@@ -89,11 +89,12 @@ def salva(r):
         return {"attivo": False}
     with _blocco:
         base = _cartella() / id_
-        if not base.with_suffix(".pdf").exists():
-            carico = _moduli()[tipo].file_caricati.get(id_)
+        carico = _moduli()[tipo].file_caricati.get(id_)
+        if not base.with_suffix(".pdf").exists() or carico and carico.get("cambiato"):
             if carico is None:
                 raise salva_pdf.Scaduto()
             _scrivi(base.with_suffix(".pdf"), carico["pdf"])
+            carico["cambiato"] = False
         _scrivi(base.with_suffix(".stato"), json.dumps({"stato": r.get("stato"), "immagini": r.get("immagini") or {}}).encode())
         quando = time.time()
         _scrivi(base.with_suffix(".info"), json.dumps({"id": id_, "tipo": tipo, "nome": str(r.get("nome") or "documento.pdf")[:200],

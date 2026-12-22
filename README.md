@@ -10,7 +10,7 @@ Programma per Windows, in italiano, che lavora **tutto sul tuo computer** (nessu
 - 🧹 **Dati nascosti**: togli autore, commenti, revisioni, allegati e script da PDF e Word.
 - 🖼️ **Immagini**: foto raddrizzate in PDF, PDF in immagini.
 - 🔓 **Sblocca**: salva una copia del PDF senza password e senza blocchi su stampa, copia e modifica. Se il PDF chiede una password per aprirsi, devi conoscerla: il programma non la cerca.
-- ✏️ **Modifica**: cambia le righe di un PDF, sposta o togli le immagini, aggiungi testo, logo, firma, disegni a penna, filigrana e numeri di pagina; riordina, estrai e ritaglia le pagine; esporta in Word, Excel o testo.
+- ✏️ **Modifica**: riscrive i paragrafi di un PDF andando a capo da solo, trova e sostituisce le parole, sposta, allinea o elimina qualsiasi oggetto (linee, disegni, immagini, sfondi) con un clic o un riquadro, cerca nel documento, rendi ricercabili le scansioni, aggiungi testo, logo, firma, disegni a penna, filigrana e numeri di pagina; riordina, aggiungi, gira, estrai e ritaglia le pagine; metti link, frecce, note e una password; esporta in Word, Excel o testo.
 - 📝 **Moduli**: trasforma un PDF in un modulo compilabile, con formati, calcoli automatici e firme.
 - 🎓 **Da elenco**: un Excel o un CSV e un PDF, e ottieni un documento compilato per ogni riga (attestati, autorizzazioni).
 - 💾 **Salvataggio automatico** in Modifica e Moduli: il lavoro non salvato si riprende, da una copia cifrata che resta sul PC.

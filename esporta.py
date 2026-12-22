@@ -420,7 +420,8 @@ def _leggi(doc, n, figure=True, excel=False):
         return note[k]
     p = doc[n]
     if p.rotation:
-        p.remove_rotation()
+        import fogli
+        p = fogli.raddrizza(p)
     W, H_ = p.rect.width, p.rect.height
     righe_h, righe_v, pieni = _linee(p)
     vert = [(v[0], v[1], v[2]) for v in righe_v]

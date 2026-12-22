@@ -313,6 +313,30 @@ class Scansioni(Nascosti):
             p.insert_text((320, 100 + i * 20), des[i], fontsize=11)
         self.assertEqual(self.l.testo(self.l.parole(p)).splitlines(), sin + des)
 
+    def test_rendi_ricercabile(self):
+        """Il foglio resta identico, il testo si trova dov'e' scritto, e una seconda lettura non lo raddoppia. In tutti i versi."""
+        import modifica
+        import pymupdf
+        for giro in (0, 90, 180, 270):
+            with self.subTest(giro=giro):
+                pdf, dove = finti.scansione(self.RIGHE, giro)
+                r = modifica.carica("a.pdf", pdf)
+                self.assertTrue(r["pagine"][0]["daLeggere"])
+                righe = modifica.leggi_scansione(r["id"], 0)["righe"]
+                dati, info = modifica.rendi_ricercabile(r["id"], {"0": righe})
+                self.assertGreater(info["parole"], 5)
+                with pymupdf.open(stream=pdf, filetype="pdf") as a, pymupdf.open(stream=dati, filetype="pdf") as b:
+                    self.assertEqual(a[0].get_pixmap(dpi=100).samples, b[0].get_pixmap(dpi=100).samples)
+                    b[0].remove_rotation()
+                    q = b[0].search_for("Zanzibarri")
+                self.assertEqual(len(q), 1)
+                self.assertEqual(len(modifica.cerca(r["id"], {"oggetti": [], "testo": "zanzibarri"})["trovati"]), 1)
+                if not giro:
+                    self.assertTrue(abs(q[0].x0 - dove["Zanzibarri"][0]) < 5 and abs(q[0].x1 - dove["Zanzibarri"][1]) < 7)
+                nuovo = modifica.carica("b.pdf", dati)["pagine"][0]
+                self.assertFalse(nuovo["daLeggere"])
+                self.assertEqual(nuovo["righe"], [])                 # il testo invisibile non diventa righe da riscrivere
+
     def test_esporta(self):
         import docx
         import esporta
@@ -457,6 +481,233 @@ class Modifica(unittest.TestCase):
         with zipfile.ZipFile(io.BytesIO(esporta.da_modifica(id_, {"formato": "xlsx", "oggetti": []})[0])) as z:
             foglio = z.read("xl/worksheets/sheet1.xml").decode()
         self.assertIn("<v>1250.50</v>", foglio)         # numero vero, non testo
+
+    def test_ogni_oggetto_si_toglie_da_solo(self):
+        """Tolto un oggetto cambia solo il suo pezzo di foglio, gli altri e le altre pagine restano. Anche nelle pagine girate."""
+        import numpy as np
+        import pymupdf
+
+        def foto(dati, n):
+            with pymupdf.open(stream=dati, filetype="pdf") as d:
+                d[n].remove_rotation()
+                k = d[n].get_pixmap(dpi=72)
+                return np.frombuffer(k.samples, np.uint8).reshape(k.height, k.width, -1).astype(int)
+        for giro in (0, 90):
+            id_ = self.m.carica("d.pdf", finti.disegni(giro))["id"]
+            tutti = self.m.oggetti_pagina(id_, 0)["oggetti"]
+            self.assertEqual({"disegno": sum(o[5] % 10 == 0 for o in tutti), "girata": sum(o[5] == 3 for o in tutti), "nota": sum(o[5] == 4 for o in tutti)},
+                             {"disegno": 7, "girata": 1, "nota": 1} if not giro else {"disegno": 7, "girata": sum(o[5] == 3 for o in tutti), "nota": 1})
+            prima = [foto(self.m.crea(id_, {"oggetti": [{"uid": 9, "tipo": "testo", "pagina": 1, "rect": [5, 5, 60, 20], "testo": "x"}]})[0], n) for n in (0, 1)]
+            for codice, x0, y0, x1, y1, che in tutti:
+                with self.subTest(giro=giro, codice=codice):
+                    dati = self.m.crea(id_, {"oggetti": [{"uid": 1, "tipo": "disegni", "pagina": 0, "rect": [0, 0, 1, 1], "via": True, "codici": [codice]},
+                                                         {"uid": 9, "tipo": "testo", "pagina": 1, "rect": [5, 5, 60, 20], "testo": "x"}]})[0]
+                    dopo = foto(dati, 0)
+                    y, x = np.where(np.abs(dopo - prima[0]).max(axis=2) > 8)
+                    self.assertTrue(len(x))
+                    if che < 10 and not giro:
+                        self.assertTrue(x.min() >= x0 - 2 and x.max() <= x1 + 2 and y.min() >= y0 - 2 and y.max() <= y1 + 2)
+                    np.testing.assert_array_equal(foto(dati, 1), prima[1])
+                    altri = self.m.oggetti_pagina(self.m.carica("e.pdf", dati)["id"], 0)["oggetti"]
+                    self.assertEqual(len(altri), len(tutti) - 1)
+                    if codice[0] != "g":                    # nel foglio girato anche questa scritta e' «girata», e si toglie
+                        self.assertIn("Testo sopra (il) disegno", finti.testo(dati))
+
+    def test_immagine_coperta_e_dati_tolti(self):
+        """Di due immagini sovrapposte sparisce solo quella scelta, anche dal file."""
+        import pymupdf
+        r = self.m.carica("d.pdf", finti.disegni())
+        figure = r["pagine"][0]["figure"]
+        self.assertEqual(len(figure), 2)
+        for i in (0, 1):
+            dati = self.m.crea(r["id"], {"oggetti": [{"uid": 1, "tipo": "figura", "pagina": 0, "indice": i, "rect": figure[i]["rect"], "via": True}]})[0]
+            with pymupdf.open(stream=dati, filetype="pdf") as d:
+                self.assertEqual([[round(v) for v in x["bbox"]] for x in d[0].get_image_info()], [[round(v) for v in figure[1 - i]["rect"]]])
+                self.assertEqual(sum(d.xref_get_key(x, "Subtype")[1] == "/Image" for x in range(1, d.xref_length())), 1)
+
+    def test_paragrafi_riconosciuti(self):
+        q = self.m.carica("p.pdf", finti.paragrafi())["pagine"][0]["paragrafi"]
+        self.assertEqual([(x["quante"], x["allinea"], len(x["stili"])) for x in q], [(3, 3, 2), (2, 0, 1), (3, 0, 1), (3, 0, 1)])
+        self.assertIn("che la frequenza è obbligatoria per tutti gli iscritti, salvo", q[0]["testo"])
+        self.assertEqual(q[1]["capo"]["testo"], "•")
+        self.assertTrue(q[1]["testo"].startswith("Portare"))
+        self.assertEqual(q[3]["testo"], "Istituto Inventato\nVia dei Test 12\n00100 Roma")       # le righe corte restano staccate
+        for pdf in (finti.lettera(), finti.tabella()):                                             # righe lontane e tabelle: niente paragrafi
+            self.assertEqual([p["paragrafi"] for p in self.m.carica("x.pdf", pdf)["pagine"] if p["paragrafi"]], [])
+
+    def test_paragrafo_riscritto(self):
+        import pymupdf
+        r = self.m.carica("p.pdf", finti.paragrafi())
+        q = r["pagine"][0]["paragrafi"][0]
+        nuovo = "Parola aggiunta 😀 " + q["testo"].replace("lunedì prossimo", "martedì 5 maggio, salvo imprevisti,")
+        n = len(nuovo.encode("utf-16-le")) // 2
+        c = {**q, "uid": 1, "tipo": "paragrafo", "pagina": 0, "testo": nuovo, "tratti": [[n, 0]], "righe": [{"p": [[nuovo, 0]], "fine": True}]}
+        dati = self.m.crea(r["id"], {"oggetti": [c]})[0]
+        t = " ".join(finti.testo(dati).split())
+        self.assertEqual(t.count("Con la presente si comunica"), 2)            # quello riscritto e l'altro, non un doppione
+        self.assertIn("martedì 5 maggio, salvo imprevisti, e che la frequenza è obbligatoria per tutti", t)
+        with pymupdf.open(stream=dati, filetype="pdf") as d:
+            righe = [x["bbox"] for b in d[0].get_text("dict")["blocks"] for x in b.get("lines", []) if 118 < x["bbox"][1] < 190]
+        self.assertTrue(all(x[0] > q["x0"] - 1 and x[2] < q["x1"] + 2 for x in righe), righe)      # dentro i margini di prima
+        self.assertGreaterEqual(len({round(x[3]) for x in righe}), 3)
+        via = self.m.crea(r["id"], {"oggetti": [{**c, "testo": "", "tratti": [], "righe": []}]})[0]
+        self.assertEqual(finti.testo(via).count("Con la presente"), 1)
+
+    def test_oggetti_spostati(self):
+        """Ogni oggetto arriva dove lo si porta, resta allo stesso livello e gli altri non si muovono."""
+        import numpy as np
+        import pymupdf
+        for giro in (0, 90):
+            id_ = self.m.carica("d.pdf", finti.disegni(giro))["id"]
+            tutti = self.m.oggetti_pagina(id_, 0)["oggetti"]
+            for o in tutti:
+                if o[5] % 10 in (3, 5):
+                    continue
+                with self.subTest(giro=giro, codice=o[0]):
+                    dati = self.m.crea(id_, {"oggetti": [{"tipo": "disegni", "pagina": 0, "rect": [0, 0, 1, 1], "codici": [], "mossi": {o[0]: [-13, 21]}}]})[0]
+                    dopo = {x[0]: x for x in self.m.oggetti_pagina(self.m.carica("e.pdf", dati)["id"], 0)["oggetti"]}
+                    self.assertEqual(len(dopo), len(tutti))
+                    for x in tutti:
+                        if o[5] < 10 and x[0][0] != "a":
+                            dx, dy = (-13, 21) if x[0] == o[0] else (0, 0)
+                            self.assertTrue(abs(dopo[x[0]][1] - x[1] - dx) < .6 and abs(dopo[x[0]][2] - x[2] - dy) < .6, (x, dopo[x[0]]))
+        # come fa Word: ogni cosa chiusa nel suo ritaglio. Spostata deve vedersi tutta, e quello che viene dopo resta nel suo
+        d = pymupdf.open()
+        p = d.new_page(width=200, height=200)
+        x = d.get_new_xref()
+        d.update_object(x, "<<>>")
+        d.update_stream(x, b"q 10 150 40 40 re W n q 1 0 0 rg 0 140 60 60 re f Q 0 0 1 rg 30 150 100 10 re f Q 0 1 0 rg 100 100 20 20 re f")
+        p.set_contents(x)
+        id_ = self.m.carica("w.pdf", d.tobytes())["id"]
+        dati = self.m.crea(id_, {"oggetti": [{"tipo": "disegni", "pagina": 0, "rect": [0, 0, 1, 1], "codici": [], "mossi": {"d0": [100, 100]}}]})[0]
+        with pymupdf.open(stream=dati, filetype="pdf") as d:
+            k = d[0].get_pixmap(dpi=72)
+            self.assertEqual([k.pixel(*q) for q in ((130, 130), (20, 20), (40, 45), (80, 45), (110, 90))],
+                             [(255, 0, 0), (255, 255, 255), (0, 0, 255), (255, 255, 255), (0, 255, 0)])
+
+    def _due_pagine(self):
+        import pymupdf
+        with pymupdf.open(stream=finti.paragrafi(), filetype="pdf") as d:
+            d.new_page().insert_text((72, 100), "PAGINA DUE")
+            d[0].insert_link({"kind": 1, "page": 1, "from": pymupdf.Rect(60, 300, 200, 320), "to": pymupdf.Point(0, 0)})
+            d[1].insert_link({"kind": 1, "page": 0, "from": pymupdf.Rect(60, 300, 200, 320), "to": pymupdf.Point(0, 0)})
+            d.set_toc([[1, "Uno", 1], [2, "Due", 2]])
+            return d.tobytes()
+
+    def test_pagina_ruotata_e_ritagliata(self):
+        """Dopo una modifica si vede la stessa parte di foglio, e i link restano sopra le loro scritte."""
+        import pymupdf
+        for giro in (90, 180, 270):
+            for ritaglio in (None, "[20 10 280 170]"):
+                for x, y in ((0, 0), (-30, 40)):
+                    with pymupdf.open() as d:
+                        p = d.new_page(width=300, height=200)
+                        p.insert_text((50, 60), "TOCCAMI")
+                        p.draw_rect(pymupdf.Rect(25, 45, 45, 65), fill=(1, 0, 0))
+                        p.insert_link({"kind": 2, "uri": "https://example.org", "from": p.search_for("TOCCAMI")[0]})
+                        if x:                                    # un foglio che non comincia da zero
+                            d.xref_set_key(p.xref, "MediaBox", f"[{x} {y} {x + 340} {y + 200}]")
+                        if ritaglio:
+                            d.xref_set_key(p.xref, "CropBox", ritaglio if not x else "[-10 50 280 170]")
+                        d.xref_set_key(p.xref, "Rotate", str(giro))
+                        pdf = d.tobytes()
+                    with pymupdf.open(stream=pdf, filetype="pdf") as d:
+                        prima = d[0].get_pixmap(dpi=72)
+                    id_ = self.m.carica("r.pdf", pdf)["id"]
+                    dati = self.m.crea(id_, {"oggetti": [{"tipo": "evidenzia", "pagina": 0, "rect": [1, 1, 5, 5]}]})[0]
+                    with pymupdf.open(stream=dati, filetype="pdf") as d, self.subTest(giro=giro, ritaglio=ritaglio, x=x):
+                        dopo = d[0].get_pixmap(dpi=72)
+                        self.assertEqual((dopo.width, dopo.height), (prima.width, prima.height))
+                        diversi = sum(abs(a - b) > 60 for a, b in zip(prima.samples, dopo.samples))
+                        self.assertLess(diversi, 150)            # solo il quadratino giallo aggiunto
+                        a, b = d[0].search_for("TOCCAMI")[0], d[0].get_links()[0]["from"]
+                        self.assertTrue(all(abs(v - w) < 1 for v, w in zip(a, b)), (a, b))
+
+    def test_pagine_aggiunte_e_girate(self):
+        import pymupdf
+        id_ = self.m.carica("p.pdf", self._due_pagine())["id"]
+        self.assertEqual(self.m.pagine_nuove("bianca", id_, 0)["primo"], 2)
+        r = self.m.pagine_nuove("altro_pdf", id_, "x.pdf", finti.disegni())
+        self.assertEqual((r["primo"], len(r["pagine"])), (3, 2))
+        oggetti = [{"tipo": "link", "pagina": 0, "rect": [72, 60, 200, 90], "url": "www.esempio.it"},
+                   {"tipo": "nota", "pagina": 0, "rect": [20, 20, 36, 36], "testo": "Ricorda"}]
+        a = self.m.pagine_nuove("ruota", id_, {"pagine": [0], "giro": 90, "oggetti": oggetti})
+        self.assertEqual((a["pagine"][0]["w"], a["pagine"][0]["h"]), (842, 595))
+        b = self.m.pagine_nuove("ruota", id_, {"pagine": [a["primo"]], "giro": -90})
+        self.assertEqual(len(b["pagine"][0]["paragrafi"]), 4)                          # tornata dritta: il testo si cambia ancora
+        a, b = a["primo"], b["primo"]
+        dati = self.m.crea(id_, {"ordine": [b, 2, 1, 3], "viene": {str(a): 0, str(b): a}, "aggiunte": True})[0]
+        with pymupdf.open(stream=dati, filetype="pdf") as d:
+            self.assertEqual(len(d), 4)
+            self.assertEqual([x[:3] for x in d.get_toc()], [[1, "Uno", 1], [2, "Due", 3]])
+            link = d[0].get_links()
+            self.assertEqual([x["page"] for x in link if x["kind"] == 1], [2])
+            esterno = next(x for x in link if x["kind"] == 2)
+            self.assertEqual((esterno["uri"], [round(v) for v in esterno["from"]]), ("https://www.esempio.it", [72, 60, 200, 90]))
+            self.assertEqual(d[2].get_links()[0]["page"], 0)                           # chi portava alla pagina girata ci porta ancora
+            self.assertEqual(next(d[0].annots()).info["content"], "Ricorda")
+        # aggiunte in fondo: l'ordine e' quello naturale, ma il PDF e' cambiato lo stesso
+        self.assertEqual(self.m.crea(id_, {"ordine": list(range(b + 1)), "aggiunte": True})[1]["pagine"], b + 1)
+        with pymupdf.open(stream=finti.lettera(), filetype="pdf") as d:
+            w = pymupdf.Widget()
+            w.field_name, w.field_type, w.rect = "nome", pymupdf.PDF_WIDGET_TYPE_TEXT, pymupdf.Rect(50, 300, 200, 320)
+            d[0].add_widget(w)
+            modulo = self.m.carica("m.pdf", d.tobytes())["id"]
+        with self.assertRaises(ValueError):
+            self.m.pagine_nuove("ruota", modulo, {"pagine": [0], "giro": 90})
+
+    def test_forme_note_numeri(self):
+        import pymupdf
+        id_ = self.m.carica("p.pdf", self._due_pagine())["id"]
+        dati = self.m.crea(id_, {"oggetti": [
+            {"tipo": "linea", "pagina": 1, "rect": [100, 400, 300, 400], "punti": [[0, 0], [1, 0]], "punta": 1, "spessore": 2, "colore": "#ff0000"},
+            {"tipo": "ellisse", "pagina": 1, "rect": [100, 500, 200, 560], "spessore": 0, "riempi": "#00ff00"},
+            {"tipo": "segna", "come": "sotto", "pagina": 1, "rect": [72, 88, 150, 104]}, {"tipo": "segna", "come": "barra", "pagina": 1, "rect": [72, 88, 150, 104]},
+            {"tipo": "link", "pagina": 1, "rect": [72, 600, 200, 620], "vaiA": 0},
+            {"tipo": "testo", "pagina": 0, "rect": [72, 700, 200, 714], "righe": ["n {n} di {tot}"], "dim": 10, "font": "helv", "primo": 7, "ripeti": "tutte"}],
+            "proprieta": {"titolo": "Titolo è"}})[0]
+        with pymupdf.open(stream=dati, filetype="pdf") as d:
+            k = d[1].get_pixmap(dpi=72)
+            self.assertEqual([k.pixel(*q) for q in ((150, 400), (294, 398), (100, 500), (150, 530))],
+                             [(255, 0, 0), (255, 0, 0), (255, 255, 255), (0, 255, 0)])          # linea, punta, angolo vuoto, ellisse piena
+            self.assertEqual([a.type[1] for a in d[1].annots()], ["Underline", "StrikeOut"])
+            self.assertIn("n 7 di 8", d[0].get_text())
+            self.assertIn("n 8 di 8", d[1].get_text())
+            self.assertEqual(d.metadata["title"], "Titolo è")
+        import fogli
+        self.assertEqual([fogli.indirizzo(x) for x in ("www.a.it", "a@b.it", "javascript:alert(1)", "file:///c:/x", "ciao", "a.it/b c")],
+                         ["https://www.a.it", "mailto:a@b.it", None, None, None, None])
+
+    def test_password_nuova(self):
+        import pymupdf
+        id_ = self.m.carica("p.pdf", finti.lettera())["id"]
+        for tutto in (True, False):
+            dati = self.m.crea(id_, {"protezione": {"password": "Perché€1", "stampa": True, "copia": tutto, "modifica": tutto}})[0]
+            self.assertNotIn(b"Gentile", dati)
+            with pymupdf.open(stream=dati, filetype="pdf") as d:
+                self.assertTrue(d.needs_pass)
+                self.assertFalse(d.authenticate("sbagliata"))
+                self.assertTrue(d.authenticate("Perché€1"))
+                self.assertIn("256-bit AES", d.metadata["encryption"])
+                self.assertEqual(bool(d.permissions & pymupdf.PDF_PERM_COPY), tutto)
+        with self.assertRaises(ValueError):
+            self.m.crea(id_, {"protezione": {"password": "abc"}})
+
+    def test_cerca(self):
+        import pymupdf
+        d = pymupdf.open()
+        p = d.new_page(width=595, height=842)
+        for i, t in enumerate(("La respon-", "sabilità è chiara: perché no?", "Seconda riga")):
+            p.insert_text((50, 100 + i * 14), t)
+        r = self.m.carica("c.pdf", d.tobytes())
+        cerca = lambda t, **k: self.m.cerca(r["id"], {"oggetti": [], "testo": t, **k})["trovati"]
+        self.assertEqual([len(cerca(t)) for t in ("RESPONSABILITA", "perche", "no? seconda", "zzz", "", "  ", ".")], [1, 1, 1, 0, 0, 0, 0])
+        self.assertEqual(len(cerca("responsabilità")[0][1]), 2)                     # due riquadri, uno per riga
+        x0, y0, x1, y1 = cerca("Seconda")[0][1][0]
+        a = cerca("Seconda", ritagli={"0": [40, 60, 400, 400]})[0][1][0]             # nel foglio ritagliato resta allo stesso posto
+        self.assertTrue(all(abs(v - w) < 1 for v, w in zip(a, (x0, y0, x1, y1))))
+        riga = {**r["pagine"][0]["righe"][2], "uid": 1, "tipo": "riga", "pagina": 0, "indice": 2, "testo": "Zanzibarri qui"}
+        self.assertEqual([len(cerca(t, oggetti=[riga])) for t in ("zanzibarri", "Seconda riga")], [1, 0])     # cerca nel lavoro fatto fin qui
 
     def test_chi_lavora_non_scade(self):
         import salva_pdf

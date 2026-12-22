@@ -21,10 +21,11 @@ class Pagine(unittest.TestCase):
         cls.addClassCleanup(cls.p.spegni)
         cls.b = browser.Browser()
         cls.addClassCleanup(cls.b.chiudi)
-        t = tempfile.TemporaryDirectory(prefix="anonimizzatore_test_")
+        t = tempfile.TemporaryDirectory(prefix="anonimizzatore_test_", ignore_cleanup_errors=True)
         cls.addClassCleanup(t.cleanup)
         cls.dir = Path(t.name)
-        for nome, dati in (("lettera.pdf", finti.lettera()), ("modulo.pdf", finti.modulo()), ("chiuso.pdf", finti.protetto("Perché€1")), ("bloccato.pdf", finti.protetto()), ("firma.png", finti.firma()), ("attestato.pdf", finti.attestato()), ("alunni.xlsx", finti.alunni())):
+        for nome, dati in (("lettera.pdf", finti.lettera()), ("modulo.pdf", finti.modulo()), ("chiuso.pdf", finti.protetto("Perché€1")), ("bloccato.pdf", finti.protetto()), ("firma.png", finti.firma()), ("attestato.pdf", finti.attestato()), ("alunni.xlsx", finti.alunni()), ("disegni.pdf", finti.disegni()), ("avviso.pdf", finti.paragrafi()),
+                            ("scansione.pdf", finti.scansione(["Il signor Zanzibarri scrive a", "Perché così è più facile"])[0])):
             (cls.dir / nome).write_bytes(dati)
 
     def setUp(self):
@@ -172,6 +173,196 @@ class Pagine(unittest.TestCase):
         for i, (x, y) in enumerate(punti):
             s.fai("Input.dispatchMouseEvent", type="mouseMoved" if i else "mousePressed", x=x, y=y, button="left", buttons=1, clickCount=1)
         s.fai("Input.dispatchMouseEvent", type="mouseReleased", x=x, y=y, button="left", clickCount=1)
+
+    def tasto(self, s, nome, codice, ctrl=False):
+        for t in ("keyDown", "keyUp"):
+            s.fai("Input.dispatchKeyEvent", type=t, key=nome, code=nome, windowsVirtualKeyCode=codice, modifiers=2 if ctrl else 0)
+
+    def test_selezione_universale(self):
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "disegni.pdf")
+        s.aspetta("doc&&disegni.get(doc.id+':0')")
+        scelti = lambda: s.js("[...gruppo.values()].map(o=>o.k+o.i).sort()")
+
+        def qui(x, y):
+            a, b, z = s.js("(r=>[r.x,r.y,scala])(elPagina(0).getBoundingClientRect())")
+            return a + x * z, b + y * z
+        for _ in range(40):                                       # appena aperto, il foglio si sta ancora sistemando
+            s.punto(*qui(80, 100))
+            if scelti() == ["disd2"]:
+                break
+            time.sleep(.2)
+        self.assertEqual(scelti(), ["disd2"])                       # la linea, anche se sta dentro un riquadro
+        s.punto(*qui(350, 280))
+        self.assertEqual(scelti(), [])                              # lo sfondo non si prende per sbaglio
+        self.trascina(s, [qui(20, 20), qui(100, 100), qui(210, 160)])
+        self.assertEqual(scelti(), ["disd1", "disd2", "disd3", "riga0"])           # verso destra: solo quello tutto dentro
+        self.trascina(s, [qui(390, 160), qui(300, 120), qui(185, 90)])
+        self.assertEqual(scelti(), ["disd1", "disd2", "disd4", "riga0"])           # verso sinistra: anche quello toccato
+        s.punto(*qui(350, 280))
+        s.punto(*qui(80, 100))
+        self.tasto(s, "Delete", 46)
+        self.assertEqual(s.js("oggetti.map(o=>o.codici)"), [["d2"]])
+        s.clic("#annulla")
+        self.assertEqual(s.js("modifiche().length"), 0)
+        s.clic("#ripristina")
+        s.clic("[data-modo=seleziona]")
+        for punto, atteso in (((290, 180), "disg0"), ((340, 240), "disa"), ((350, 280), "disd0")):       # girata, annotazione, sfondo
+            s.punto(*qui(*punto))
+            self.assertTrue(len(scelti()) == 1 and scelti()[0].startswith(atteso), scelti())
+        self.tasto(s, "Delete", 46)
+        self.tasto(s, "a", 65, True)
+        self.assertEqual(len(scelti()), 10)
+        self.tasto(s, "Escape", 27)
+        self.tasto(s, "Escape", 27)
+        self.assertEqual(s.js("[modo,gruppo.size]"), [None, 0])
+        s.clic("#crea")
+        import pymupdf
+        with pymupdf.open(stream=s.scaricato("disegni_modificato.pdf"), filetype="pdf") as d:
+            k = d[0].get_pixmap(dpi=72)
+            self.assertEqual(k.pixel(390, 290), (255, 255, 255))       # niente sfondo
+            self.assertGreater(min(k.pixel(80, 100)), 220)             # niente linea rossa: si vede il riquadro celeste
+
+    def test_paragrafo(self):
+        """Si scrive in mezzo a un paragrafo: va a capo da solo, il grassetto resta dov'era e se ne mette altro."""
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "avviso.pdf")
+        s.aspetta("doc&&document.querySelectorAll('.zona.paragrafo').length===4")
+        for _ in range(40):                                       # appena aperto, il foglio si sta ancora sistemando
+            s.clic(".zona.paragrafo")
+            if s.js("!!document.querySelector('div.penna')"):
+                break
+            time.sleep(.2)
+        self.assertEqual(s.js("modifiche().length"), 0)             # solo aperto: non e' una modifica
+        s.js("penna_metti(document.querySelector('div.penna'),[18,18])")
+        s.scrivi("tutti sono avvisati: qui ")
+        s.js("penna_metti(document.querySelector('div.penna'),[0,15])")
+        s.aspetta("segnoPar[1]===15")
+        s.clic("#t_grassetto")
+        self.assertEqual(s.js("[trova(scelto).testo.slice(0,48),trova(scelto).tratti.length,trova(scelto).tratti[0][0],document.activeElement.className]"),
+                         ["Con la presente situtti sono avvisati: qui  comu", 4, 15, "penna"])
+        self.tasto(s, "Escape", 27)
+        s.aspetta("!scrivendo")
+        prima = s.js("trova(scelto).righe.length")
+        x, y = s.js("(q=>[q.x+q.width/2,q.y+q.height/2])(document.querySelector('.maniglia').getBoundingClientRect())")
+        self.trascina(s, [(x, y), (x - 100, y), (x - 180, y)])      # piu' stretto: piu' righe
+        self.assertGreater(s.js("trova(scelto).righe.length"), prima)
+        s.js("scegli(null)")
+        # trova e sostituisci
+        self.tasto(s, "h", 72, True)
+        s.js("$('ce_testo').focus()")
+        s.scrivi("INFORMATICA")
+        s.aspetta("trovati.length===2")
+        s.js("$('ce_nuovo').focus()")
+        s.scrivi("cucina")
+        s.clic("#ce_tutti")
+        s.aspetta("$('ce_conta').innerText==='Nessuno'")
+        s.clic("#crea")
+        t = " ".join(finti.testo(s.scaricato("avviso_modificato.pdf")).split())
+        self.assertEqual((t.count("corso di cucina"), t.count("informatica")), (2, 0))
+        self.assertIn("la frequenza è obbligatoria per tutti", t)
+        for _ in range(12):
+            s.js("$('annulla').onclick()")
+        self.assertEqual(s.js("modifiche().length"), 0)
+
+    def test_pagine_nuove_e_forme(self):
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "avviso.pdf")
+        s.aspetta("doc&&document.querySelectorAll('.zona.paragrafo').length===4")
+        s.js("$('zoom').value='pagina';misura()")
+        time.sleep(.5)
+
+        def qui(x, y):
+            a, b, z = s.js("(r=>[r.x,r.y,scala])(elPagina(paginaOra()).getBoundingClientRect())")
+            return a + x * z, b + y * z
+
+        def voce(bottone, nome):
+            s.clic(bottone)
+            s.js(f"[...menuD.querySelectorAll('button')].find(b=>b.innerText.trim()==={nome!r}).click()")
+        voce("#btnForme", "Freccia")
+        self.trascina(s, [qui(300, 520), qui(350, 540), qui(420, 560)])
+        self.assertEqual(s.js("[trova(scelto).tipo,trova(scelto).punta]"), ["linea", 1])
+        voce("#btnSegna", "Sottolinea")
+        self.trascina(s, [qui(100, 60), qui(150, 80), qui(230, 95)])
+        self.assertEqual(s.js("oggetti.filter(c=>c.tipo==='segna').length"), 1)
+        self.tasto(s, "Escape", 27)
+        s.clic("[data-modo=link]")
+        self.trascina(s, [qui(72, 380), qui(100, 390), qui(300, 420)])
+        s.scrivi("www.esempio.it")
+        s.js("scegli(null)")
+        self.assertEqual(s.js("modifiche().length"), 3)
+        s.js("giraPagine([0],90)")
+        s.aspetta("!salvataggio&&ordine[0]===1")
+        self.assertEqual(s.js("[doc.pagine[1].w,modifiche().length]"), [842, 0])        # le modifiche sono gia' nella pagina girata
+        s.js("$('annulla').onclick()")
+        self.assertEqual(s.js("[ordine,modifiche().length]"), [[0], 3])
+        s.js("$('ripristina').onclick();paginaBianca(1)")
+        s.aspetta("!salvataggio&&ordine.length===2")
+        s.js("dopoQuale=ordine.at(-1)")
+        s.file("#fileAggiungi", self.dir / "lettera.pdf")
+        s.aspetta("!salvataggio&&ordine.length>2")
+        s.clic("#btnEsporta")
+        s.clic("#btnProteggi")
+        s.js("$('pr_una').value=$('pr_due').value='Prova123'")
+        s.clic("#dlgProteggi [type=submit]")
+        import pymupdf
+        with pymupdf.open(stream=s.scaricato("avviso_protetto.pdf"), filetype="pdf") as d:
+            self.assertTrue(d.needs_pass and d.authenticate("Prova123"))
+            self.assertEqual(len(d), s.js("ordine.length"))
+            self.assertEqual((round(d[0].rect.width), d[0].get_links()[0]["uri"], d[1].get_text()), (842, "https://www.esempio.it", ""))
+            self.assertIn("Gentile", d[2].get_text())
+
+    def test_gruppo_spostato(self):
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "disegni.pdf")
+        s.aspetta("doc&&disegni.get(doc.id+':0')")
+        time.sleep(.5)
+
+        def qui(x, y):
+            a, b, z = s.js("(r=>[r.x,r.y,scala])(elPagina(0).getBoundingClientRect())")
+            return a + x * z, b + y * z
+        self.trascina(s, [qui(20, 20), qui(100, 100), qui(210, 160)])
+        self.trascina(s, [qui(125, 75), qui(140, 90), qui(165, 115)])
+        self.assertEqual(s.js("oggetti.find(c=>c.tipo==='disegni').mossi"), {"d1": [40, 40], "d2": [40, 40], "d3": [40, 40]})
+        self.tasto(s, "ArrowRight", 39)
+        s.clic("[data-allinea=s]")
+        self.assertEqual(len(s.js("[...new Set([...gruppo.values()].map(o=>o.r[0].toFixed(1)))]")), 1)
+        s.clic("#crea")
+        import pymupdf
+        with pymupdf.open(stream=s.scaricato("disegni_modificato.pdf"), filetype="pdf") as d:
+            k = d[0].get_pixmap(dpi=72)
+            self.assertGreater(k.pixel(60, 60)[0], 250)              # da qui il riquadro celeste se n'e' andato
+            self.assertEqual(k.pixel(230, 180)[2], 255)              # ed e' arrivato qui
+
+    def test_scansione_ricercabile(self):
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "scansione.pdf")
+        s.aspetta("doc&&!$('btnLeggi').hidden")
+        self.tasto(s, "f", 70, True)
+        s.scrivi("zanzibarri")
+        s.aspetta("$('ce_conta').innerText==='Nessuno'&&$('ce_nota').innerText.includes('scansione')")
+        s.clic("#ce_nota button")
+        s.aspetta("$('ce_conta').innerText==='1 di 1'", 60)
+        self.assertEqual(s.js("[$('btnLeggi').hidden,daSalvare(),document.querySelectorAll('.segni .ora').length]"), [True, True, 1])
+        s.js("bozzeProva.giro()")
+        self.assertEqual(len(self.bozze()), 1)
+        s.clic("#crea")
+        self.assertIn("Zanzibarri", finti.testo(s.scaricato("scansione_ricercabile.pdf")))
+        self.assertFalse(s.js("daSalvare()"))
+
+    def test_cerca_nei_pdf_normali(self):
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "lettera.pdf")
+        s.aspetta("doc")
+        s.clic("#btnCerca")
+        s.scrivi("PAGINA")
+        s.aspetta("$('ce_conta').innerText.startsWith('1 di ')")
+        n = s.js("trovati.length")
+        self.assertGreater(n, 1)
+        self.tasto(s, "Enter", 13)
+        self.assertEqual(s.js("$('ce_conta').innerText"), f"2 di {n}")
+        self.tasto(s, "Escape", 27)
+        self.assertEqual(s.js("[$('cerca').hidden,trovati.length]"), [True, 0])
 
     def password(self, s, testo="Perché€1"):
         s.aspetta("document.querySelector('#dlgPassword')?.open")

@@ -2,4 +2,4 @@
 
 1.0 -> 1.1 per funzioni nuove, 1.1 -> 1.1.1 per sole correzioni, 2.0 per cambiamenti grossi.
 """
-VERSIONE = "1.6"
+VERSIONE = "1.9"

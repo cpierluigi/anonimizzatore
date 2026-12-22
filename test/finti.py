@@ -165,3 +165,49 @@ def scansione(righe, giro=0):
     p.insert_image(p.rect, stream=b.getvalue(), keep_proportion=False)
     p.set_rotation(giro)
     return doc.tobytes(), dove
+
+
+def disegni(giro=0):
+    """Due pagine piene di cose: d0 fondo colorato, d1 riquadro, d2 linea dentro, d3 cerchio dentro, d4 linea lunga, d5 e d6 immagini
+    sovrapposte, d7 e d8 dentro un modulo grafico usato anche a pagina 2; poi una scritta girata e un'annotazione."""
+    import pymupdf as m
+    d = m.open()
+    p = d.new_page(width=400, height=300)
+    p.draw_rect(p.rect, color=None, fill=(1, 1, .93))
+    p.draw_rect((50, 50, 200, 150), color=(0, 0, 0), fill=(.9, .9, 1))
+    p.draw_line((60, 100), (190, 100), color=(1, 0, 0), width=2)
+    p.draw_circle((125, 75), 15, color=(0, .5, 0))
+    p.draw_line((30, 125), (380, 125), color=(0, 0, 1))
+    p.insert_text((70, 140), "Testo sopra (il) disegno")
+    p.insert_text((300, 200), "Girata", rotate=90)
+    for k, r in ((90, (250, 20, 300, 53)), (160, (260, 25, 320, 65))):
+        px = m.Pixmap(m.csRGB, (0, 0, 30, 20))
+        px.clear_with(k)
+        p.insert_image(r, pixmap=px, keep_proportion=False)
+    with m.open() as f:
+        q = f.new_page(width=100, height=100)
+        q.draw_rect((10, 10, 50, 50), fill=(1, 0, 0))
+        q.draw_rect((60, 60, 90, 90), fill=(0, 1, 0))
+        p.show_pdf_page(m.Rect(220, 180, 280, 240), f, 0)
+        d.new_page(width=400, height=300).show_pdf_page(m.Rect(220, 180, 280, 240), f, 0)
+    p = d[0]
+    p.add_rect_annot((320, 220, 370, 260))
+    p.set_rotation(giro)
+    return d.tobytes()
+
+
+def paragrafi():
+    """Una lettera impaginata: titolo, giustificato con un grassetto in mezzo, elenco puntato, testo a sinistra, indirizzo stretto."""
+    import pymupdf as m
+    d = m.open()
+    p = d.new_page(width=595, height=842)
+    lungo = ("Con la presente si comunica che il corso di informatica comincia lunedì prossimo e che <b>la frequenza è obbligatoria</b> "
+             "per tutti gli iscritti, salvo diversa indicazione della segreteria, che resta aperta ogni mattina per le informazioni.")
+    p.insert_htmlbox(m.Rect(60, 60, 530, 100), "<h2 style='font-family:sans-serif'>Avviso agli studenti</h2>")
+    p.insert_htmlbox(m.Rect(60, 110, 530, 220), f"<p style='font-family:sans-serif;font-size:11px;text-align:justify'>{lungo}</p>")
+    p.insert_htmlbox(m.Rect(60, 230, 530, 330), "<ul style='font-family:sans-serif;font-size:11px'><li>Portare un documento di identità valido e la ricevuta del pagamento, "
+                     "che si ritira allo sportello del primo piano nelle ore di apertura.</li><li>Voce corta</li></ul>")
+    p.insert_htmlbox(m.Rect(60, 340, 530, 440), f"<p style='font-family:serif;font-size:12px'>{lungo.replace('<b>', '').replace('</b>', '')}</p>")
+    for i, t in enumerate(("Istituto Inventato", "Via dei Test 12", "00100 Roma")):
+        p.insert_text((400, 500 + i * 14), t, fontsize=11)
+    return d.tobytes()

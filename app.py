@@ -259,18 +259,44 @@ class Gestore(BaseHTTPRequestHandler):
             if self.path == "/modifica/carica":
                 return self._json(200, modifica.carica(self._nome(), self._leggi_o_errore(), self._id_richiesto()))
             if self.path in ("/modifica/sfondo", "/modifica/figura"):
-                r = self._leggi_json(256 * 1024) or {}
+                r = self._leggi_json(2 * 1024 * 1024) or {}
                 if self.path.endswith("figura"):
                     return self._json(200, modifica.figura(r.get("id", ""), r.get("pagina", 0), r.get("indice", 0)))
                 return self._json(200, modifica.sfondo(r.get("id", ""), r.get("pagina", 0), r.get("righe") or [], r.get("figure") or [],
-                                                       r.get("zoom") or 1.8))
+                                                       r.get("zoom") or 1.8, r.get("codici") or [], r.get("mossi") or None))
+            if self.path in ("/modifica/oggetti", "/modifica/leggi"):
+                r = self._leggi_json(1000) or {}
+                fai = modifica.oggetti_pagina if self.path.endswith("oggetti") else modifica.leggi_scansione
+                return self._json(200, fai(r.get("id", ""), r.get("pagina", 0)))
+            if self.path == "/modifica/aggiungi":
+                return self._json(200, modifica.pagine_nuove("altro_pdf", self.headers.get("X-Id", ""), self._nome(), self._leggi_o_errore()))
+            if self.path in ("/modifica/bianca", "/modifica/ruota", "/modifica/attuale"):
+                r = self._leggi_json(80 * 1024 * 1024)
+                if r is None:
+                    raise ValueError("Troppe immagini in una volta sola: salva il PDF, riaprilo e poi gira le pagine.")
+                if self.path.endswith("attuale"):
+                    return self._file(modifica.attuale(r.get("id", "")), "documento.pdf", "application/pdf", {})
+                if self.path.endswith("ruota"):
+                    return self._json(200, modifica.pagine_nuove("ruota", r.get("id", ""), r))
+                return self._json(200, modifica.pagine_nuove("bianca", r.get("id", ""), r.get("pagina", 0)))
+            if self.path == "/modifica/cerca":
+                r = self._leggi_json(80 * 1024 * 1024)
+                if r is None:
+                    raise ValueError("Troppe immagini in una volta sola: salva il PDF, riaprilo e poi cerca.")
+                return self._json(200, modifica.cerca(r.get("id", ""), r))
+            if self.path == "/modifica/ricercabile":
+                r = self._leggi_json(80 * 1024 * 1024)
+                if r is None:
+                    raise ValueError("Il documento è troppo lungo: dividilo prima con «Pagine».")
+                dati, info = modifica.rendi_ricercabile(r.get("id", ""), r.get("letto"))
+                return self._file(dati, str(r.get("nome") or "documento.pdf"), "application/pdf", info)
             if self.path == "/modifica/crea":
                 r = self._leggi_json(80 * 1024 * 1024)
                 if r is None:
                     raise ValueError("Troppe immagini in una volta sola: salva, poi riapri il PDF e aggiungi le altre.")
                 dati, info = modifica.crea(r.get("id", ""), r)
                 base = (r.get("nome") or "documento.pdf").strip().rsplit(".", 1)[0] or "documento"
-                return self._file(dati, base + "_modificato.pdf", "application/pdf", info)
+                return self._file(dati, base + ("_protetto.pdf" if r.get("protezione") else "_modificato.pdf"), "application/pdf", info)
             if self.path == "/modifica/estrai":
                 r = self._leggi_json(80 * 1024 * 1024)
                 if r is None:

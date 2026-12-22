@@ -109,12 +109,30 @@ def _tagli(vuote, centri, conta, alta, bordo):
     return [(a, max(b, a + 1)) for a, b in zip(inizi, fini)]
 
 
+def _versi(risultato):
+    """Per ogni riga: si legge da destra a sinistra (o dal basso in alto)? Succede nei fogli capovolti.
+    Lo dice l'ordine delle parole; le righe di un pezzo solo seguono le altre dello stesso tipo."""
+    import numpy as np
+    dati = []
+    for q, testo, parole in zip(risultato.boxes, risultato.txts, risultato.word_results):
+        q = np.array(q, dtype=np.float32)
+        verticale = np.linalg.norm(q[3] - q[0]) > 1.5 * np.linalg.norm(q[1] - q[0]) and len(testo.strip()) > 1
+        asse = q[2] - q[1] if verticale else q[1] - q[0]
+        verso = None
+        if parole and len(parole) > 1:
+            verso = float(np.dot(np.mean(parole[-1][2], axis=0) - np.mean(parole[0][2], axis=0), asse)) < 0
+        dati.append((verticale, verso, len(testo)))
+    solito = {v: sum(n if s else -n for w, s, n in dati if w == v and s is not None) > 0 for v in (True, False)}
+    return [solito[v] if s is None else s for v, s, _ in dati]
+
+
 def _righe(grigia, risultato):
     """[(testo, [(parola, quattro angoli in pixel)], quattro angoli della riga, sicurezza)]"""
     import cv2
     import numpy as np
     out = []
-    for q, testo, sicura, parole in zip(risultato.boxes, risultato.txts, risultato.scores, risultato.word_results):
+    versi = _versi(risultato)
+    for q, testo, sicura, parole, capovolta in zip(risultato.boxes, risultato.txts, risultato.scores, risultato.word_results, versi):
         testo = testo.replace("\u3000", " ").strip()
         if not testo:
             continue
@@ -122,9 +140,10 @@ def _righe(grigia, risultato):
         larga, alta = np.linalg.norm(q[1] - q[0]), np.linalg.norm(q[3] - q[0])
         dritta = np.array([p[2] for p in parole], dtype=np.float32).reshape(-1, 2) if parole else np.empty((0, 2), np.float32)
         if alta > 1.5 * larga and len(testo) > 1:           # scritta in verticale: la riga corre lungo il lato lungo
-            su = len(parole) > 1 and np.mean(parole[0][2], axis=0)[1] > np.mean(parole[-1][2], axis=0)[1]
-            q = q[[3, 0, 1, 2]] if su else q[[1, 2, 3, 0]]
+            q = q[[1, 2, 3, 0]]
             larga, alta = alta, larga
+        if capovolta:                                       # cosi' la riga raddrizzata va sempre nel verso in cui si legge
+            q = q[[2, 3, 0, 1]]
         if larga < 2 or alta < 2:
             continue
         bordo = .35 * alta / larga                          # un po' di spazio ai due lati
@@ -152,8 +171,16 @@ def _ordina(righe):
     """Mette in fila le righe dall'alto in basso; quelle alla stessa altezza da sinistra a destra (etichetta e valore,
     celle di una tabella). Le pagine a due colonne di testo si leggono una colonna alla volta.
     Restituisce [[riga, riga…], …]: un gruppo per ogni riga del foglio."""
+    import numpy as np
+    verso = np.sum([(r[2][1] - r[2][0]) for r in righe], axis=0) if righe else (1, 0)      # dove va la scrittura in questo foglio
+    if abs(verso[0]) >= abs(verso[1]):
+        gira = np.array([[1, 0], [0, 1]]) * (1 if verso[0] >= 0 else -1)
+    else:
+        gira = np.array([[0, 1], [-1, 0]]) * (1 if verso[1] >= 0 else -1)
+
     def limiti(r):
-        return float(r[2][:, 0].min()), float(r[2][:, 1].min()), float(r[2][:, 0].max()), float(r[2][:, 1].max())
+        q = r[2] @ gira.T
+        return float(q[:, 0].min()), float(q[:, 1].min()), float(q[:, 0].max()), float(q[:, 1].max())
 
     def fila(rr):
         file_ = []

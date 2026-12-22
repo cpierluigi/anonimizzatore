@@ -235,6 +235,9 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
    Meglio l'Excel del CSV: il CSV di Excel perde le lettere straniere (come s, l, d con i segni).
 
 8) ✏️ MODIFICA (http://127.0.0.1:8771/modifica)
+   - PARAGRAFI: clicca e scrivi, il testo va a capo da solo. Seleziona alcune parole per cambiare solo
+     quelle (grassetto, colore, misura). Il pallino in basso a destra cambia la larghezza. Per correggere
+     una riga sola: tasto destro, «Modifica solo questa riga»;
    - clicca una riga del PDF per riscriverla, trascinala per spostarla; le immagini del PDF si
      spostano, si ridimensionano e si tolgono. Quello che togli sparisce davvero dal file;
    - CARATTERI E COLORI ORIGINALI: a destra vedi quelli del PDF. Se un carattere manca su questo PC
@@ -253,9 +256,23 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
    - ESPORTA in WORD (testo, immagini e tabelle da riscrivere) o in EXCEL (tabelle in celle, numeri
      veri) o come TESTO semplice (.txt). Le scansioni si leggono con l'OCR: ricontrolla il testo. Nelle scansioni colori e
      immagini non passano; nei PDF complicati l'impaginazione puo' chiedere un ritocco;
+   - SELEZIONA qualsiasi cosa: clicca una linea, un disegno o un'immagine, oppure trascina un riquadro
+     da un punto vuoto. Verso destra prende quello che sta tutto dentro, verso sinistra anche quello
+     che tocca. Maiusc aggiunge o toglie, Ctrl + A sceglie tutto, Canc elimina, Ctrl + C copia
+     il testo. Trascina quello che hai scelto, o usa le frecce, per spostarlo. Con il pulsante
+     «Seleziona» prendi anche gli sfondi e le scansioni a tutta pagina;
+   - CERCA (Ctrl + F): trova una parola in tutto il documento, senza badare a maiuscole e accenti.
+     Con «Sostituisci» (Ctrl + H) la cambi, una alla volta o tutte insieme;
+   - RENDI RICERCABILE: nelle scansioni legge il testo e lo mette, invisibile, sopra la foto. Il foglio
+     resta uguale, ma puoi cercare e copiare. Ci vogliono circa 5 secondi a pagina;
    - TASTO DESTRO sul foglio, su un oggetto o su una miniatura: i comandi adatti a quel punto
      (c'e' anche in «Moduli» e in «Pagine»);
-   - LIMITI: il testo si cambia riga per riga, le righe vicine non si spostano da sole. Nelle
+   - PAGINE: con i pulsanti sopra le miniature, o col tasto destro, aggiungi una pagina bianca o le pagine
+     di un altro PDF e giri le pagine. Quelle girate tengono dentro le modifiche già fatte;
+   - «Forme»: riquadri, ellissi, linee e frecce (Maiusc le tiene dritte). «Evidenzia»: sottolinea, barra e note;
+   - «Link»: trascina sopra una scritta e scegli il sito, l'email o la pagina che si apre;
+   - «Esporta» ha anche «PDF con password» e «Proprietà del documento». Una password dimenticata non si recupera;
+   - LIMITI: se un paragrafo si allunga, quello che sta sotto non si sposta da solo: trascinalo. Nelle
      scansioni il testo e' una foto: usa «Cancella» e poi «Testo».
    - «Salva PDF» scarica nome_modificato.pdf. L'originale non si tocca.
 
