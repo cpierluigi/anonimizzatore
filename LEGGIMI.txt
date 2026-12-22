@@ -115,17 +115,22 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
      «Seleziona» prendi anche gli sfondi e le scansioni a tutta pagina;
    - CERCA (Ctrl + F): trova una parola in tutto il documento, senza badare a maiuscole e accenti.
      Con «Sostituisci» (Ctrl + H) la cambi, una alla volta o tutte insieme;
-   - RENDI RICERCABILE: nelle scansioni legge il testo e lo mette, invisibile, sopra la foto. Il foglio
-     resta uguale, ma puoi cercare e copiare. Ci vogliono circa 5 secondi a pagina;
+   - LEGGI IL TESTO: nelle scansioni riconosce le parole e te le mostra in risalto. Trascina sopra
+     per sceglierle: poi le copi, le cerchi nel PDF o su Google (escono dal PC solo le parole scelte).
+     Il foglio resta uguale. Ci vogliono circa 5 secondi a pagina;
+   - ALTRO: qui trovi penna, forme, link, ritaglio, estrai, numeri di pagina, filigrana e password;
    - TASTO DESTRO sul foglio, su un oggetto o su una miniatura: i comandi adatti a quel punto
      (c'e' anche in «Moduli» e in «Pagine»);
    - PAGINE: con i pulsanti sopra le miniature, o col tasto destro, aggiungi una pagina bianca o le pagine
      di un altro PDF e giri le pagine. Quelle girate tengono dentro le modifiche già fatte;
-   - «Forme»: riquadri, ellissi, linee e frecce (Maiusc le tiene dritte). «Evidenzia»: sottolinea, barra e note;
-   - «Link»: trascina sopra una scritta e scegli il sito, l'email o la pagina che si apre;
-   - «Esporta» ha anche «PDF con password» e «Proprietà del documento». Una password dimenticata non si recupera;
-   - LIMITI: se un paragrafo si allunga, quello che sta sotto non si sposta da solo: trascinalo. Nelle
-     scansioni il testo e' una foto: usa «Cancella» e poi «Testo».
+   - In «Altro»: riquadri, ellissi, linee e frecce (Maiusc le tiene dritte). «Evidenzia»: sottolinea, barra e note;
+   - «Link»: trascina sopra una scritta e scegli il sito, l'email o la pagina che si apre. Quelli che ci
+     sono gia' si cambiano o si tolgono col tasto destro;
+   - In «Altro» ci sono anche «Password» e «Titolo e autore». Una password dimenticata non si recupera;
+   - se un paragrafo si allunga, quello che c'e' sotto scende da solo (a destra c'e' la spunta per
+     spegnerlo). Non passa alla pagina dopo: se non ci sta piu', il programma te lo dice;
+   - LIMITI: nelle tabelle le righe non si allargano da sole. Nelle scansioni il testo e' una foto:
+     usa «Cancella» e poi «Testo».
    - «Salva PDF» scarica nome_modificato.pdf. L'originale non si tocca.
 
 9) 🔓 SBLOCCA (http://127.0.0.1:8771/sblocca)

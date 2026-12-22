@@ -1,5 +1,12 @@
 # Novità dell’Anonimizzatore
 
+- **Versione 1.10**: in Modifica, quando un paragrafo si allunga quello che c'è sotto scende da solo (testi, immagini, disegni, link e campi), e risale se lo accorci. Si può spegnere con una spunta a destra.
+- Le scansioni lette si vedono con il testo in risalto: trascini sulle parole per copiarle, cercarle nel PDF o cercarle su Google. Il pulsante ora si chiama «Leggi il testo».
+- I link che ci sono già nel PDF si cambiano, si spostano e si tolgono: tasto destro sulla scritta.
+- Le scritte girate e le sfumature si spostano, come tutto il resto.
+- Le pagine con i campi di un modulo si girano anche da Modifica, e i campi restano da compilare.
+- Barra più semplice: in vista i comandi che si usano di più, gli altri in «Altro» con la spiegazione. L'avviso sui caratteri mancanti compare solo sulla scritta interessata.
+- Corretto: riordinando le pagine un modulo non si compilava più; cambiando una scritta spariva il suo link; il testo dentro un campo sembrava una scritta normale.
 - **Versione 1.9**: in Modifica aggiungi pagine bianche o prese da un altro PDF, e giri le pagine a destra o a sinistra (pulsanti sopra le miniature, oppure tasto destro).
 - Link a un sito, a un'email o a un'altra pagina: trascina sopra la scritta.
 - Frecce, linee ed ellissi in «Forme»; sottolineato, barrato e note in «Evidenzia».

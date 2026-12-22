@@ -495,8 +495,8 @@ class Modifica(unittest.TestCase):
         for giro in (0, 90):
             id_ = self.m.carica("d.pdf", finti.disegni(giro))["id"]
             tutti = self.m.oggetti_pagina(id_, 0)["oggetti"]
-            self.assertEqual({"disegno": sum(o[5] % 10 == 0 for o in tutti), "girata": sum(o[5] == 3 for o in tutti), "nota": sum(o[5] == 4 for o in tutti)},
-                             {"disegno": 7, "girata": 1, "nota": 1} if not giro else {"disegno": 7, "girata": sum(o[5] == 3 for o in tutti), "nota": 1})
+            self.assertEqual({"disegno": sum(o[5] % 10 == 0 for o in tutti), "girata": sum(o[5] == 6 for o in tutti), "nota": sum(o[5] == 4 for o in tutti)},
+                             {"disegno": 7, "girata": 1, "nota": 1} if not giro else {"disegno": 7, "girata": sum(o[5] == 6 for o in tutti), "nota": 1})
             prima = [foto(self.m.crea(id_, {"oggetti": [{"uid": 9, "tipo": "testo", "pagina": 1, "rect": [5, 5, 60, 20], "testo": "x"}]})[0], n) for n in (0, 1)]
             for codice, x0, y0, x1, y1, che in tutti:
                 with self.subTest(giro=giro, codice=codice):
@@ -653,8 +653,46 @@ class Modifica(unittest.TestCase):
             w.field_name, w.field_type, w.rect = "nome", pymupdf.PDF_WIDGET_TYPE_TEXT, pymupdf.Rect(50, 300, 200, 320)
             d[0].add_widget(w)
             modulo = self.m.carica("m.pdf", d.tobytes())["id"]
-        with self.assertRaises(ValueError):
-            self.m.pagine_nuove("ruota", modulo, {"pagine": [0], "giro": 90})
+        n = self.m.pagine_nuove("ruota", modulo, {"pagine": [0], "giro": 90})["primo"]
+        with pymupdf.open(stream=self.m.crea(modulo, {"ordine": [*range(1, n), n], "viene": {str(n): 0}, "aggiunte": True})[0], filetype="pdf") as d:
+            self.assertTrue(d.is_form_pdf)                                             # girata e in un altro posto: si compila ancora
+            self.assertEqual([w.field_name for w in d[-1].widgets()], ["nome"])
+
+    def test_scritte_spostate_come_sono(self):
+        """Le scritte dritte e girate, il campo e i disegni si spostano senza riscriverli: stesso carattere, e il resto fermo."""
+        import pymupdf
+        r = self.m.carica("v.pdf", finti.verbale())
+        righe, tutti = r["pagine"][0]["righe"], self.m.oggetti_pagina(r["id"], 0)
+        self.assertNotIn("Inventato", [x["testo"] for x in righe])                     # il testo di un campo non e' una scritta del foglio
+        self.assertEqual((tutti["fisse"], sorted(o[5] for o in tutti["oggetti"])), ([], [0, 6, 7]))
+        k = next(i for i, x in enumerate(righe) if x["testo"] == "Visita il sito")
+        mossi = {f"r{k}": [0, 40], **{o[0]: [0, 40] for o in tutti["oggetti"]}}
+        dati = self.m.crea(r["id"], {"oggetti": [{"uid": 1, "tipo": "disegni", "pagina": 0, "rect": [0, 0, 1, 1], "codici": [], "mossi": mossi}]})[0]
+        with pymupdf.open(stream=finti.verbale(), filetype="pdf") as a, pymupdf.open(stream=dati, filetype="pdf") as b:
+            for testo, giu in (("Visita il sito", 40), ("Girata", 40), ("Riquadro con testo", 0), ("La commissione", 0), ("Pagina 1", 0)):
+                self.assertAlmostEqual(b[0].search_for(testo)[0].y0 - a[0].search_for(testo)[0].y0, giu, delta=.1, msg=testo)
+            self.assertAlmostEqual(next(b[0].widgets()).rect.y0, 370, delta=.1)
+            self.assertAlmostEqual(b[0].get_drawings()[0]["rect"].y0, 265, delta=.1)
+            self.assertEqual({f[3] for f in b[0].get_fonts()}, {f[3] for f in a[0].get_fonts()})
+
+    def test_link_del_pdf(self):
+        """I link che ci sono gia' si cambiano, si spostano e si tolgono; cambiando la scritta restano."""
+        import pymupdf
+        r = self.m.carica("v.pdf", finti.verbale())
+        pagina = r["pagine"][0]
+        vero = pagina["link"][0]
+        self.assertEqual((vero["url"], [round(v) for v in vero["rect"]]), ("https://example.com/scuola", [60, 288, 205, 304]))
+
+        def dopo(*oggetti):
+            with pymupdf.open(stream=self.m.crea(r["id"], {"oggetti": list(oggetti)})[0], filetype="pdf") as d:
+                return [(x["uri"], round(x["from"].y0)) for x in d[0].get_links()]
+        mio = {"uid": 1, "tipo": "link", "pagina": 0, "originale": vero["x"], "rect": vero["rect"], "url": vero["url"]}
+        self.assertEqual(dopo({**mio, "url": "www.esempio.it", "nuovo": True}), [("https://www.esempio.it", 288)])
+        self.assertEqual(dopo({**mio, "rect": [60, 388, 205, 404]}), [("https://example.com/scuola", 388)])
+        altro = {"uid": 9, "tipo": "testo", "pagina": 0, "rect": [60, 500, 200, 520], "testo": "x"}
+        self.assertEqual(dopo({**mio, "via": True}, altro), [])
+        k = next(i for i, x in enumerate(pagina["righe"]) if x["testo"] == "Visita il sito")
+        self.assertEqual(dopo({**pagina["righe"][k], "uid": 2, "tipo": "riga", "pagina": 0, "indice": k, "testo": "Guarda il sito"}), [("https://example.com/scuola", 288)])
 
     def test_forme_note_numeri(self):
         import pymupdf

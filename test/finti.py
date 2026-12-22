@@ -196,6 +196,26 @@ def disegni(giro=0):
     return d.tobytes()
 
 
+def verbale():
+    """Due paragrafi, un riquadro col testo, un link, una scritta girata, un campo e il numero di pagina in fondo."""
+    import pymupdf
+    d = pymupdf.open()
+    p = d.new_page()
+    testo = "Il consiglio inventato si riunisce alle ore nove per discutere il calendario delle prove e la scelta dei libri. Tutti approvano la proposta e fissano la data del prossimo incontro."
+    p.insert_textbox((60, 85, 535, 150), testo, fontsize=11, fontname="tiro")
+    p.insert_textbox((60, 150, 535, 215), testo.replace("Il consiglio", "La commissione"), fontsize=11, fontname="tiro")
+    p.draw_rect((60, 225, 300, 265), color=(0, .4, .7), fill=(.9, .95, 1))
+    p.insert_text((70, 250), "Riquadro con testo", fontsize=12)
+    p.insert_text((60, 300), "Visita il sito", fontsize=12)
+    p.insert_link({"kind": pymupdf.LINK_URI, "from": pymupdf.Rect(60, 288, 205, 304), "uri": "https://example.com/scuola"})
+    p.insert_text((500, 330), "Girata", fontsize=12, rotate=90)
+    w = pymupdf.Widget()
+    w.field_name, w.field_type, w.rect, w.field_value = "nome", pymupdf.PDF_WIDGET_TYPE_TEXT, pymupdf.Rect(60, 330, 250, 350), "Inventato"
+    p.add_widget(w)
+    p.insert_text((280, 820), "Pagina 1", fontsize=9)
+    return d.tobytes()
+
+
 def paragrafi():
     """Una lettera impaginata: titolo, giustificato con un grassetto in mezzo, elenco puntato, testo a sinistra, indirizzo stretto."""
     import pymupdf as m

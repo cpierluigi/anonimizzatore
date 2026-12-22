@@ -284,6 +284,11 @@ class Gestore(BaseHTTPRequestHandler):
                 if r is None:
                     raise ValueError("Troppe immagini in una volta sola: salva il PDF, riaprilo e poi cerca.")
                 return self._json(200, modifica.cerca(r.get("id", ""), r))
+            if self.path == "/modifica/parole":
+                r = self._leggi_json(80 * 1024 * 1024)
+                if r is None:
+                    raise ValueError("Troppe immagini in una volta sola: salva il PDF, riaprilo e riprova.")
+                return self._json(200, modifica.parole(r.get("id", ""), r))
             if self.path == "/modifica/ricercabile":
                 r = self._leggi_json(80 * 1024 * 1024)
                 if r is None:

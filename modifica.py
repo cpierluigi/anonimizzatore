@@ -206,8 +206,9 @@ def _pulisci_vecchi():
 def _righe(p):
     """Pezzi di testo modificabili: parti di riga con lo stesso aspetto. L'ordine e' sempre lo stesso."""
     import pymupdf
+    import oggetti as selezione
     righe = []
-    for blocco, b in enumerate(p.get_text("dict", flags=pymupdf.TEXT_PRESERVE_LIGATURES | pymupdf.TEXT_PRESERVE_WHITESPACE)["blocks"]):
+    for blocco, b in enumerate(selezione.testo_del_foglio(p, "dict", pymupdf.TEXT_PRESERVE_LIGATURES | pymupdf.TEXT_PRESERVE_WHITESPACE)["blocks"]):
         del_blocco = []
         for riga in b.get("lines", []):
             if abs(riga["dir"][0] - 1) > 1e-3 or abs(riga["dir"][1]) > 1e-3:
@@ -282,13 +283,14 @@ def _pagina(doc, n):
 
 def descrivi(doc, n):
     """Quello che la pagina web deve sapere della pagina n, e i pezzi di testo per il riepilogo dei caratteri."""
+    import fogli
     import paragrafi
     import ricercabile
     p = _pagina(doc, n)
     righe, figure = _righe(p), _figure(p)
     for f in figure:
         del f["xref"]
-    return ({"w": p.rect.width, "h": p.rect.height, "righe": righe, "figure": figure, "paragrafi": paragrafi.trova(righe),
+    return ({"w": p.rect.width, "h": p.rect.height, "righe": righe, "figure": figure, "paragrafi": paragrafi.trova(righe), "link": fogli.link_presenti(p),
              "scansione": len(righe) < 3 and any(f["fondo"] and f["rect"][2] - f["rect"][0] > 3 for f in figure),
              "daLeggere": ricercabile.da_leggere(p)},
             [(x["originale"], x["colore"], len(x["testo"])) for x in righe])
@@ -345,17 +347,21 @@ def _punto_solo(info, n):
 def _togli(p, righe, figure, codici=(), mossi=None):
     """Toglie dal file le righe e le immagini indicate (indici) e gli altri oggetti (codici), e nient'altro.
     Restituisce la pagina, che puo' essere stata riletta."""
+    import fogli
     import pymupdf
     import oggetti as selezione
     if not righe and not figure and not codici and not mossi:
         return p
     _niente_in_sospeso(p)
-    tutte, info = _righe(p) if righe else [], _figure(p) if figure else []      # gli indici sono quelli del file di partenza
+    mossi = {k: v for k, v in (mossi or {}).items() if not (k[:1] == "r" and k[1:].isdigit() and int(k[1:]) in set(righe))}
+    a_parte = any(k[:1] == "r" for k in mossi)
+    tutte, info = _righe(p) if righe or a_parte else [], _figure(p) if figure else []      # gli indici sono quelli del file di partenza
     codici, figure = list(codici), sorted({n for n in figure if 0 <= n < len(info)})
     coperte = [n for n in figure if _punto_solo(info, n) is None]
     if coperte:
         codici += selezione.immagini(p, [info[n]["rect"] for n in coperte])
         figure = [n for n in figure if n not in coperte]
+    testi = selezione.testi_mossi(p, mossi, tutte)
     p = selezione.togli(p, codici, mossi)
     if righe:
         for n in sorted(set(righe)):
@@ -365,13 +371,13 @@ def _togli(p, righe, figure, codici=(), mossi=None):
                 m = min(.12 * r["dim"], (x1 - x0) / 4)        # una striscia sottile: le righe e le parole vicine non si toccano
                 p.add_redact_annot(pymupdf.Rect(x0 + m, r["base"] - .30 * r["dim"], x1 - m, r["base"] - .22 * r["dim"]),
                                    fill=False, cross_out=False)
-        p.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_NONE, graphics=0, text=pymupdf.PDF_REDACT_TEXT_REMOVE)
+        fogli.ferma_link(p, lambda p=p: p.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_NONE, graphics=0, text=pymupdf.PDF_REDACT_TEXT_REMOVE))
     if figure:
         for n in figure:
             punto = _punto_solo(info, n)
             p.add_redact_annot(pymupdf.Rect(punto[0] - .1, punto[1] - .1, punto[0] + .1, punto[1] + .1), fill=False, cross_out=False)
-        p.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_REMOVE, graphics=0, text=pymupdf.PDF_REDACT_TEXT_NONE)
-    return p
+        fogli.ferma_link(p, lambda p=p: p.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_REMOVE, graphics=0, text=pymupdf.PDF_REDACT_TEXT_NONE))
+    return selezione.sposta_testi(p, testi)
 
 
 @_serializza_pdf
@@ -379,7 +385,22 @@ def oggetti_pagina(id_, pagina):
     """Tutto quello che si puo' scegliere oltre alle scritte e alle immagini semplici: codice, riquadro e tipo."""
     import oggetti as selezione
     p = _pagina(_apri(id_), pagina)
-    return selezione.elenco(p, [f["rect"] for f in _figure(p) if not f["fondo"] and f["sposta"]])
+    return selezione.elenco(p, [f["rect"] for f in _figure(p) if not f["fondo"] and f["sposta"]], _righe(p))
+
+
+@_serializza_pdf
+def parole(id_, r):
+    """Le parole di una pagina, anche quelle invisibili messe sopra le scansioni: [[parola, x0, y0, x1, y1, riga], …] nell'ordine di lettura."""
+    doc = _apri(id_)
+    n = int(_num(r.get("pagina"), -1, 1e6, -1))
+    if r.get("oggetti"):
+        doc = _costruisci(id_, {"oggetti": r["oggetti"], "immagini": r.get("immagini")})[0]
+    out, riga, prima = [], -1, None
+    for x0, y0, x1, y1, w, blocco, linea, _ in _pagina(doc, n).get_text("words"):
+        if (blocco, linea) != prima:
+            riga, prima = riga + 1, (blocco, linea)
+        out.append([w, round(x0, 2), round(y0, 2), round(x1, 2), round(y1, 2), riga])
+    return {"parole": out[:20000]}
 
 
 def _semplice(c):
@@ -781,6 +802,7 @@ def _ritagli(r, doc, posti):
 
 def _ritaglia(p, q):
     """Accorcia la pagina. Quello che resta fuori viene tolto dal file, non solo nascosto."""
+    import fogli
     import pymupdf
     R = p.rect
     _niente_in_sospeso(p)
@@ -790,17 +812,15 @@ def _ritaglia(p, q):
     for w in list(p.widgets() or []):
         if not w.rect.intersects(q):
             p.delete_widget(w)
-    for x in p.get_links():
-        if not x["from"].intersects(q):
-            p.delete_link(x)
+    fogli.togli_link(p, lambda z: not z.intersects(q))
     fuori = [pymupdf.Rect(R.x0, R.y0, R.x1, q.y0), pymupdf.Rect(R.x0, q.y1, R.x1, R.y1),
              pymupdf.Rect(R.x0, q.y0, q.x0, q.y1), pymupdf.Rect(q.x1, q.y0, R.x1, q.y1)]
     fuori = [f for f in fuori if f.width > .5 and f.height > .5]
     for f in fuori:
         p.add_redact_annot(f, fill=False, cross_out=False)
     if fuori:
-        p.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_PIXELS, graphics=pymupdf.PDF_REDACT_LINE_ART_REMOVE_IF_COVERED,
-                           text=pymupdf.PDF_REDACT_TEXT_REMOVE)
+        fogli.ferma_link(p, lambda: p.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_PIXELS, text=pymupdf.PDF_REDACT_TEXT_REMOVE,
+                                                           graphics=pymupdf.PDF_REDACT_LINE_ART_REMOVE_IF_COVERED))
     angolo = p.cropbox.tl                            # la pagina poteva essere gia' ritagliata
     for nome in ("TrimBox", "BleedBox", "ArtBox"):
         p.parent.xref_set_key(p.xref, nome, "null")
@@ -933,13 +953,22 @@ def _costruisci(id_, r):
         p = _togli(p, [_indice(c) for c in miei if c.get("tipo") == "riga"] + [x for c in miei if c.get("tipo") == "paragrafo" for x in _indici(c)], [_indice(c) for c in miei if c.get("tipo") == "figura"],
                    [x for c in miei if c.get("tipo") == "disegni" for x in c.get("codici") or []],
                    {k: v for c in miei if c.get("tipo") == "disegni" for k, v in (c.get("mossi") or {}).items()})
+        # tolta tutta una scritta, se ne va anche il link che le stava sopra (gli altri link restano)
+        vuote = {x for c in miei if c.get("tipo") in ("riga", "paragrafo") and not str(c.get("testo") or "").strip()
+                 for x in ([_indice(c)] if c["tipo"] == "riga" else _indici(c))}
+        if vuote:
+            def scoperto(z):
+                sotto = {k for k, v in enumerate(vecchie) if v["rect"][0] < z.x1 and v["rect"][2] > z.x0 and z.y0 < (v["rect"][1] + v["rect"][3]) / 2 < z.y1}
+                return sotto and sotto <= vuote
+            fogli.togli_link(p, scoperto)
         cancella = [c for c in miei if c.get("tipo") == "cancella"]
         if cancella:
             _niente_in_sospeso(p)
+            fogli.togli_link(p, lambda z: any((z & _rettangolo(c)).get_area() > z.get_area() / 2 for c in cancella))
             for c in cancella:
                 p.add_redact_annot(_rettangolo(c), fill=_colore(c.get("colore"), (1, 1, 1)), cross_out=False)
-            p.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_PIXELS, graphics=pymupdf.PDF_REDACT_LINE_ART_REMOVE_IF_COVERED,
-                               text=pymupdf.PDF_REDACT_TEXT_REMOVE)
+            fogli.ferma_link(p, lambda p=p: p.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_PIXELS, text=pymupdf.PDF_REDACT_TEXT_REMOVE,
+                                                                   graphics=pymupdf.PDF_REDACT_LINE_ART_REMOVE_IF_COVERED))
         if not p.is_wrapped:
             p.wrap_contents()                        # altrimenti seguirei le trasformazioni lasciate aperte dalla pagina
         # «dietro» va in fondo ogni volta: l'ultima messa e' la piu' bassa

@@ -24,7 +24,7 @@ class Pagine(unittest.TestCase):
         t = tempfile.TemporaryDirectory(prefix="anonimizzatore_test_", ignore_cleanup_errors=True)
         cls.addClassCleanup(t.cleanup)
         cls.dir = Path(t.name)
-        for nome, dati in (("lettera.pdf", finti.lettera()), ("modulo.pdf", finti.modulo()), ("chiuso.pdf", finti.protetto("Perché€1")), ("bloccato.pdf", finti.protetto()), ("firma.png", finti.firma()), ("attestato.pdf", finti.attestato()), ("alunni.xlsx", finti.alunni()), ("disegni.pdf", finti.disegni()), ("avviso.pdf", finti.paragrafi()),
+        for nome, dati in (("lettera.pdf", finti.lettera()), ("modulo.pdf", finti.modulo()), ("chiuso.pdf", finti.protetto("Perché€1")), ("bloccato.pdf", finti.protetto()), ("firma.png", finti.firma()), ("attestato.pdf", finti.attestato()), ("alunni.xlsx", finti.alunni()), ("disegni.pdf", finti.disegni()), ("avviso.pdf", finti.paragrafi()), ("verbale.pdf", finti.verbale()),
                             ("scansione.pdf", finti.scansione(["Il signor Zanzibarri scrive a", "Perché così è più facile"])[0])):
             (cls.dir / nome).write_bytes(dati)
 
@@ -68,11 +68,12 @@ class Pagine(unittest.TestCase):
         s = self.apri("/modifica")
         s.file("#file", self.dir / "raro.pdf")
         s.aspetta("doc")
-        self.assertIn("manca il carattere Inventato", s.js("$('esito').innerText"))
+        self.assertNotIn("manca", s.js("$('esito').innerText"))              # aprendo non allarma: lo dice la scritta, quando la cambi
         self.assertIn("google.com/search", s.js("document.querySelector('#aspettoDoc a').href"))
         self.cambia_riga(s, "Attestato", "Zeta Quinta")
         self.assertEqual(s.js("$('t_font').value"), "originale")
         self.assertIn("#00857C", s.js("$('t_origine').innerText"))
+        self.assertIn("Inventato non è su questo PC", s.js("$('t_origine').innerText"))
         s.js("$('t_colore').value='#ff0000';$('t_colore').dispatchEvent(new Event('input'));$('t_colore').dispatchEvent(new Event('change'))")
         self.assertEqual(s.js("oggetti[0].colore"), "#ff0000")
         s.js("document.querySelector('#t_colore_tinte button').click()")                    # si torna al colore originale
@@ -223,6 +224,50 @@ class Pagine(unittest.TestCase):
             self.assertEqual(k.pixel(390, 290), (255, 255, 255))       # niente sfondo
             self.assertGreater(min(k.pixel(80, 100)), 220)             # niente linea rossa: si vede il riquadro celeste
 
+    def test_quello_sotto_scende(self):
+        """Un paragrafo si allunga: scendono paragrafo, riquadro, link, scritta girata e campo; il numero di pagina no. Annulla rimette tutto."""
+        import pymupdf
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "verbale.pdf")
+        s.aspetta("doc&&disegni.get(doc.id+':0')&&document.querySelectorAll('.zona.paragrafo').length===2")
+        aggiunta = " Si decide anche di aggiornare il sito e di invitare le famiglie alla presentazione del progetto finale, con una lettera."
+        s.js(f"(c=>{{scegli(c.uid);sostituisci(c,c.testo.length,c.testo.length,{aggiunta!r});componi(c);fatto()}})(prendi(0,'paragrafo',0))")
+        giu = s.js("oggetti.find(c=>c.tipo==='paragrafo').alta-doc.pagine[0].paragrafi[0].indici.length*trova(scelto).passo")
+        self.assertGreater(giu, 10)
+        s.clic("#crea")
+        with pymupdf.open(stream=s.scaricato("verbale_modificato.pdf"), filetype="pdf") as d, pymupdf.open(stream=finti.verbale(), filetype="pdf") as a:
+            for testo, atteso in (("La commissione", giu), ("Riquadro con testo", giu), ("Visita il sito", giu), ("Girata", giu), ("Pagina 1", 0)):
+                self.assertAlmostEqual(d[0].search_for(testo)[0].y0 - a[0].search_for(testo)[0].y0, atteso, delta=.2, msg=testo)
+            self.assertAlmostEqual(d[0].get_links()[0]["from"].y0, 288 + giu, delta=.2)
+            self.assertAlmostEqual(next(d[0].widgets()).rect.y0, 330 + giu, delta=.2)
+        s.clic("#annulla")
+        self.assertEqual(s.js("[modifiche().length,Object.keys(mossiDi(0)).length]"), [0, 0])
+        s.js("cambiaLink(0,doc.pagine[0].link[0].x)")
+        s.js("$('k_url').value='www.esempio.it';$('k_url').dispatchEvent(new Event('input'))")
+        self.assertEqual(s.js("modifiche().map(c=>[c.tipo,c.nuovo])"), [["link", True]])
+        s.clic("#p_originale")
+        self.assertEqual(s.js("modifiche().length"), 0)
+
+    def test_dentro_una_tabella_non_scende(self):
+        """In una cella il testo che si allunga non spinge le altre righe: se esce dal riquadro, lo dice."""
+        import pymupdf
+        testo = "Il consiglio inventato si riunisce alle ore nove per discutere il calendario delle prove."
+        with pymupdf.open() as d:
+            p = d.new_page()
+            for i in range(3):
+                p.draw_line((50, 80 + 60 * i), (530, 80 + 60 * i))
+            for x in (50, 290, 530):
+                p.draw_line((x, 80), (x, 200))
+            for i in range(4):
+                p.insert_textbox((55 + 240 * (i % 2), 85 + 60 * (i // 2), 280 + 240 * (i % 2), 138 + 60 * (i // 2)), testo, fontsize=10)
+            (self.dir / "griglia.pdf").write_bytes(d.tobytes())
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "griglia.pdf")
+        s.aspetta("doc&&disegni.get(doc.id+':0')&&document.querySelectorAll('.zona.paragrafo').length===4")
+        s.js("(c=>{scegli(c.uid);sostituisci(c,c.testo.length,c.testo.length,' '+c.testo+' '+c.testo);componi(c);fatto()})(prendi(0,'paragrafo',0))")
+        self.assertEqual(s.js("Object.keys(mossiDi(0)).length"), 0)
+        self.assertIn("più lungo del suo riquadro", s.js("$('esito').innerText"))
+
     def test_paragrafo(self):
         """Si scrive in mezzo a un paragrafo: va a capo da solo, il grassetto resta dov'era e se ne mette altro."""
         s = self.apri("/modifica")
@@ -279,13 +324,15 @@ class Pagine(unittest.TestCase):
         def voce(bottone, nome):
             s.clic(bottone)
             s.js(f"[...menuD.querySelectorAll('button')].find(b=>b.innerText.trim()==={nome!r}).click()")
-        voce("#btnForme", "Freccia")
+        s.clic("#btnAltro")
+        s.clic("#menuAltro [data-modo=freccia]")
         self.trascina(s, [qui(300, 520), qui(350, 540), qui(420, 560)])
         self.assertEqual(s.js("[trova(scelto).tipo,trova(scelto).punta]"), ["linea", 1])
         voce("#btnSegna", "Sottolinea")
         self.trascina(s, [qui(100, 60), qui(150, 80), qui(230, 95)])
         self.assertEqual(s.js("oggetti.filter(c=>c.tipo==='segna').length"), 1)
         self.tasto(s, "Escape", 27)
+        s.clic("#btnAltro")
         s.clic("[data-modo=link]")
         self.trascina(s, [qui(72, 380), qui(100, 390), qui(300, 420)])
         s.scrivi("www.esempio.it")
@@ -301,7 +348,7 @@ class Pagine(unittest.TestCase):
         s.js("dopoQuale=ordine.at(-1)")
         s.file("#fileAggiungi", self.dir / "lettera.pdf")
         s.aspetta("!salvataggio&&ordine.length>2")
-        s.clic("#btnEsporta")
+        s.clic("#btnAltro")
         s.clic("#btnProteggi")
         s.js("$('pr_una').value=$('pr_due').value='Prova123'")
         s.clic("#dlgProteggi [type=submit]")
@@ -343,6 +390,12 @@ class Pagine(unittest.TestCase):
         s.aspetta("$('ce_conta').innerText==='Nessuno'&&$('ce_nota').innerText.includes('scansione')")
         s.clic("#ce_nota button")
         s.aspetta("$('ce_conta').innerText==='1 di 1'", 60)
+        s.aspetta("document.querySelectorAll('.lente .luce').length===2")              # le due righe lette sono in risalto
+        x0, y0, x1, y1 = s.js("""(async()=>{const v=await paroleDi(0),b=elPagina(0).getBoundingClientRect(),m=w=>[b.x+(w[1]+w[3])/2*scala,b.y+(w[2]+w[4])/2*scala];
+            return [...m(v.find(w=>w[0]==='signor')),...m(v.find(w=>w[0]==='Zanzibarri'))]})()""")
+        self.trascina(s, [(x0, y0), ((x0 + x1) / 2, y0), (x1, y1)])
+        s.aspetta("document.querySelectorAll('.azioni button').length===3")
+        self.assertEqual(s.js("testoLente()"), "signor Zanzibarri")
         self.assertEqual(s.js("[$('btnLeggi').hidden,daSalvare(),document.querySelectorAll('.segni .ora').length]"), [True, True, 1])
         s.js("bozzeProva.giro()")
         self.assertEqual(len(self.bozze()), 1)
@@ -405,6 +458,7 @@ class Pagine(unittest.TestCase):
         s.file("#file", self.dir / "chiuso.pdf")
         self.password(s)
         s.aspetta("typeof doc!=='undefined'&&doc&&document.querySelector('.pagina img')")
+        s.clic("#btnAltro")
         s.clic("[data-modo=penna]")
         x, y = s.js("(r=>[r.x,r.y])(document.querySelector('.pagina').getBoundingClientRect())")
         self.trascina(s, [(x + 100 + i * 5, y + 260 + i % 7 * 4) for i in range(40)])
